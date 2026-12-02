@@ -1,6 +1,13 @@
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import type { ComponentType, ReactNode, SVGProps } from 'react';
 
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
     BookOpenTextIcon,
     BugAntIcon,
@@ -74,17 +81,19 @@ export default function AppLayout({ current, children }: { current: NavKey; chil
                         <span>Relatar um Bug</span>
                     </button>
 
-                    <button
-                        type="button"
-                        className="flex w-full items-center gap-3 rounded-xl p-2 transition-colors hover:bg-zinc-50"
-                    >
-                        <Avatar initials={auth?.initials ?? ''} />
-                        <div className="min-w-0 flex-1 text-start">
-                            <p className="truncate text-sm font-medium text-charcoal">{auth?.name}</p>
-                            <p className="truncate text-xs text-zinc-400">{auth?.email}</p>
-                        </div>
-                        <ChevronUpDownIcon className="size-4 text-zinc-400" />
-                    </button>
+                    <UserMenu align="start">
+                        <button
+                            type="button"
+                            className="flex w-full items-center gap-3 rounded-xl p-2 transition-colors hover:bg-zinc-50"
+                        >
+                            <Avatar initials={auth?.initials ?? ''} />
+                            <div className="min-w-0 flex-1 text-start">
+                                <p className="truncate text-sm font-medium text-charcoal">{auth?.name}</p>
+                                <p className="truncate text-xs text-zinc-400">{auth?.email}</p>
+                            </div>
+                            <ChevronUpDownIcon className="size-4 text-zinc-400" />
+                        </button>
+                    </UserMenu>
                 </div>
             </aside>
 
@@ -103,12 +112,14 @@ export default function AppLayout({ current, children }: { current: NavKey; chil
                         <BugAntIcon className="size-5" />
                     </button>
 
-                    <button
-                        type="button"
-                        className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-zinc-50"
-                    >
-                        <Avatar initials={auth?.initials ?? ''} />
-                    </button>
+                    <UserMenu align="end">
+                        <button
+                            type="button"
+                            className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-zinc-50"
+                        >
+                            <Avatar initials={auth?.initials ?? ''} />
+                        </button>
+                    </UserMenu>
                 </div>
             </header>
 
@@ -134,6 +145,22 @@ export default function AppLayout({ current, children }: { current: NavKey; chil
                 </div>
             </nav>
         </div>
+    );
+}
+
+/// Every destination but logout is disabled until those screens are ported.
+function UserMenu({ align, children }: { align: 'start' | 'end'; children: ReactNode }) {
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
+            <DropdownMenuContent align={align} side="top" className="w-56">
+                <DropdownMenuItem disabled>Configurações</DropdownMenuItem>
+                <DropdownMenuItem disabled>Catálogo de Serviços</DropdownMenuItem>
+                <DropdownMenuItem disabled>Relatar um Bug</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => router.post('/logout')}>Sair</DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 }
 
