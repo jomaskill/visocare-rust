@@ -15,7 +15,7 @@ pub struct UpdatePassword {
     pub current_password: Password,
     #[validate(
         required.message("Informe a nova senha."),
-        password(min = 10, letters, mixed_case, numbers).message(
+        password.message(
             "A nova senha deve ter pelo menos 10 caracteres, com letras maiúsculas, minúsculas e números."
         ),
         confirmed.message("A confirmação da senha não coincide."),

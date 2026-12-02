@@ -25,6 +25,7 @@ interface Council {
 
 interface Props {
     councils: Council[];
+    plan: string;
     profile: {
         name: string;
         title: string | null;
@@ -58,7 +59,7 @@ function formatCpf(value: string) {
         .replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4');
 }
 
-export default function Profile({ councils, profile, electronicTerms }: Props) {
+export default function Profile({ councils, plan, profile, electronicTerms }: Props) {
     const [tab, setTab] = useState<TabKey>('profile');
 
     return (
@@ -139,11 +140,25 @@ export default function Profile({ councils, profile, electronicTerms }: Props) {
                 )}
 
                 {tab === 'subscription' && (
-                    <Placeholder
-                        tab="subscription"
-                        title="Plano"
-                        body="O beta é fechado e gratuito. A gestão de plano ainda não foi portada para esta versão."
-                    />
+                    <section
+                        id="settings-panel-subscription"
+                        role="tabpanel"
+                        aria-labelledby="settings-tab-subscription"
+                        className="space-y-6"
+                    >
+                        <Card>
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <CardTitle>Seu plano</CardTitle>
+                                    <p className="mt-0.5 text-xs text-zinc-400">O plano associado à sua conta</p>
+                                </div>
+                                <Badge color="rose">{plan}</Badge>
+                            </div>
+                            <p className="text-sm text-zinc-500">
+                                A gestão e a cobrança da assinatura estarão disponíveis em breve.
+                            </p>
+                        </Card>
+                    </section>
                 )}
             </div>
         </AppLayout>

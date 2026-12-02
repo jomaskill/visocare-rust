@@ -1,5 +1,6 @@
 use laravel::foundation::ApplicationBuilder;
 use laravel::head::{Head, Icon, ImageType, OgType, Robots, TwitterCard};
+use laravel::validation::PasswordRule;
 use laravel::{Application, inertia, model};
 
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
@@ -10,6 +11,9 @@ pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_migrations(laravel::db::migrations!("database/migrations"))
         .with_schema(laravel::db::schema!("database/schema"))
+        .with_services(|app| {
+            app.instance(PasswordRule::min(10).letters().mixed_case().numbers());
+        })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
         })
