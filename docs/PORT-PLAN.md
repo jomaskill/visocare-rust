@@ -32,6 +32,7 @@ investigation before it can be estimated).
 | shadcn/ui | dropdown-menu, dialog, tooltip, sonner, button on the VisoCare palette |
 | Settings · Perfil | Professional data, electronic-terms acceptance, signature pad |
 | Settings · Segurança — senha | Password change with current-password check, production strength rules |
+| Password reset | `/forgot-password`, `/reset-password/{token}`, pt-BR reset e-mail, shared auth layout |
 | Settings · Plano | Plan badge from `beta_tester_at` and Spatie plan roles; `roles` + `model_has_roles` tables |
 
 ---
@@ -59,7 +60,7 @@ What the PHP app does today, by domain. Paths are relative to `../viso`.
 | Feature | Source |
 | --- | --- |
 | Login / logout | Fortify + `pages/auth/login.blade.php` — ported |
-| Password reset | Fortify views `pages/auth/{forgot,reset}-password` |
+| Password reset | Fortify views `pages/auth/{forgot,reset}-password` — ported |
 | Email verification | `pages/auth/verify-email` |
 | Two-factor challenge | `pages/auth/two-factor-challenge`, `settings/⚡two-factor-setup-modal` |
 | Password confirmation | `pages/auth/confirm-password` |
@@ -286,7 +287,7 @@ once their foundations land.
 
 ### 3.8 Account and onboarding
 
-- **8.1 Password reset** · Fortify `forgot`/`reset` views · depends: none · `next`
+- **8.1 Password reset** · Fortify `forgot`/`reset` views · depends: none · `done`
 - **8.2 Email verification** · `verify-email` · depends: none
 - **8.3 Google sign-in** · `AuthenticateWithGoogle` · depends: F6
 - **8.4 Invite registration** · `Auth/InviteRegister` · depends: F10
@@ -317,6 +318,7 @@ Anyone picking up work right now can take any of these without waiting:
 
 | Piece | Why it's free |
 | --- | --- |
+| 1.5 Plano | static content |
 | 8.1 Password reset | framework has reset tokens and mail |
 | 8.2 Email verification | framework has verification |
 | 10.1 Purge stale leads | `leads` is ported |

@@ -1,6 +1,7 @@
 use laravel::auth::{Authenticatable, RememberToken};
 use laravel::db::{self, col};
 use laravel::hash::PasswordHash;
+use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
@@ -121,6 +122,12 @@ impl SubscriptionPlan {
             Self::Pro => 1,
             Self::Beta => 2,
         }
+    }
+}
+
+impl From<&User> for Address {
+    fn from(user: &User) -> Self {
+        Address::new(&user.email).with_name(&user.name)
     }
 }
 
