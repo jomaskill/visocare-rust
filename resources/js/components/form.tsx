@@ -1,4 +1,11 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+import {
+    type ButtonHTMLAttributes,
+    type InputHTMLAttributes,
+    type ReactNode,
+    type SelectHTMLAttributes,
+    useState,
+} from 'react';
 
 import { cn } from '@/lib/utils';
 
@@ -48,6 +55,38 @@ export function Input({ invalid, className, ...props }: InputHTMLAttributes<HTML
             className={cn(controlClasses, 'h-10 px-3 py-2', invalid && 'border-red-500 shadow-none', className)}
             {...props}
         />
+    );
+}
+
+export function PasswordInput({
+    invalid,
+    className,
+    ...props
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { invalid?: boolean }) {
+    const [visible, setVisible] = useState(false);
+
+    return (
+        <div className="relative">
+            <Input
+                type={visible ? 'text' : 'password'}
+                invalid={invalid}
+                className={cn('pe-10', className)}
+                {...props}
+            />
+            <button
+                type="button"
+                onClick={() => setVisible((open) => !open)}
+                aria-label={visible ? 'Ocultar senha' : 'Mostrar senha'}
+                aria-pressed={visible}
+                className="absolute end-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-zinc-800/5 hover:text-zinc-800"
+            >
+                {visible ? (
+                    <EyeOff aria-hidden="true" className="size-4" />
+                ) : (
+                    <Eye aria-hidden="true" className="size-4" />
+                )}
+            </button>
+        </div>
     );
 }
 

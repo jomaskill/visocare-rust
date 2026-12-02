@@ -26,6 +26,7 @@ pub fn routes(route: &mut Router) {
         route.put("/settings/signature", settings::signature::store);
         route.delete("/settings/signature", settings::signature::destroy);
         route.post("/settings/electronic-terms", settings::electronic_terms::store);
+        route.put("/settings/password", settings::password::update);
     });
 
     route.fallback(async || laravel::abort(404));
