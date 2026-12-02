@@ -6,11 +6,15 @@ use laravel::prelude::*;
 use laravel::time::{Dates, civil};
 use laravel::validation::invalid;
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 
-use crate::models::{Patient, User};
+use crate::models::{Patient, PatientFollowUpStatus, User};
 use crate::rules::Cpf;
 use crate::support::address::Uf;
-use crate::support::legal_time;
+use crate::support::{legal_time, whatsapp};
+
+pub mod contacts;
+pub mod follow_up;
 
 #[laravel::input(fills = Patient)]
 #[validate(authenticated)]
@@ -71,6 +75,7 @@ struct PatientRow {
     follow_up_label: &'static str,
     last_contacted: Option<String>,
     next_contact: Option<String>,
+    whatsapp_url: Option<String>,
 }
 
 pub async fn index(
@@ -103,6 +108,7 @@ pub async fn index(
                 search => search.unwrap_or_default(),
                 filter => filters.filtro.unwrap_or(PatientFilter::All),
             },
+            followUpStatuses => PatientFollowUpStatus::ALL.map(|status| json!({ "value": status.value(), "label": status.label() })),
         },
     ))
 }
@@ -136,6 +142,11 @@ pub async fn store(
 
 fn row(patient: Patient) -> PatientRow {
     PatientRow {
+        whatsapp_url: patient
+            .phone
+            .as_deref()
+            .and_then(whatsapp::usable_digits)
+            .map(|digits| whatsapp::url(&digits, whatsapp::GREETING)),
         id: patient.id,
         initial: patient
             .name

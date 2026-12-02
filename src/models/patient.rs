@@ -97,6 +97,11 @@ impl Patient {
         }
     }
 
+    /// Whether the patient is one of the professional's, still in daily use.
+    pub fn is_active_for(&self, user: &User) -> bool {
+        self.user_id == Some(user.id) && !self.is_archived()
+    }
+
     pub fn is_archived(&self) -> bool {
         self.deleted_at.is_some()
     }

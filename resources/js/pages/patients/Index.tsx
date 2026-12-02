@@ -1,10 +1,18 @@
 import { router } from '@inertiajs/react';
-import { Archive, MessagesSquare, Plus, Search, Users, X } from 'lucide-react';
+import { Archive, MessageSquareText, MessagesSquare, Plus, RefreshCw, Search, Users, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { EmptyState, emptyStateActionClasses } from '@/components/empty-state';
+import { WhatsAppIcon } from '@/components/icons';
 import { Pagination, type PaginationLink } from '@/components/pagination';
+import { ContactDialog } from '@/components/patients/contact-dialog';
 import { NewPatientDialog } from '@/components/patients/new-patient-dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import AppLayout from '@/layouts/app';
 
 interface PatientRow {
@@ -16,7 +24,10 @@ interface PatientRow {
     followUpLabel: string;
     lastContacted: string | null;
     nextContact: string | null;
+    whatsappUrl: string | null;
 }
+
+type FollowUpStatus = PatientRow['followUpStatus'];
 
 interface Props {
     patients: {
@@ -27,17 +38,19 @@ interface Props {
         search: string;
         filter: 'all' | 'archived';
     };
+    followUpStatuses: { value: FollowUpStatus; label: string }[];
 }
 
-const statusTones: Record<PatientRow['followUpStatus'], string> = {
+const statusTones: Record<FollowUpStatus, string> = {
     a_contatar: 'bg-[#FAF5F5] text-[#C18080]',
     aguardando_resposta: 'bg-amber-50 text-amber-600',
     sem_interesse: 'bg-zinc-100 text-zinc-500',
 };
 
-export default function Index({ patients, filters }: Props) {
+export default function Index({ patients, filters, followUpStatuses }: Props) {
     const [search, setSearch] = useState(filters.search);
     const [creating, setCreating] = useState(false);
+    const [contacting, setContacting] = useState<number | null>(null);
     const archived = filters.filter === 'archived';
 
     useSearch(search, filters);
@@ -64,6 +77,7 @@ export default function Index({ patients, filters }: Props) {
                 </div>
 
                 <NewPatientDialog open={creating} onOpenChange={setCreating} />
+                <ContactDialog patientId={contacting} onClose={() => setContacting(null)} />
 
                 <div data-tour="patients-search" className="relative">
                     <Search
@@ -92,7 +106,15 @@ export default function Index({ patients, filters }: Props) {
 
                 <div className="space-y-3" data-tour="patients-list">
                     {patients.data.length > 0 ? (
-                        patients.data.map((patient) => <PatientCard key={patient.id} patient={patient} />)
+                        patients.data.map((patient) => (
+                            <PatientCard
+                                key={patient.id}
+                                patient={patient}
+                                archived={archived}
+                                followUpStatuses={followUpStatuses}
+                                onContact={() => setContacting(patient.id)}
+                            />
+                        ))
                     ) : (
                         <Empty
                             search={filters.search}
@@ -133,7 +155,23 @@ function useSearch(search: string, filters: Props['filters']) {
     }, [search, filters.filter]);
 }
 
-function PatientCard({ patient }: { patient: PatientRow }) {
+const quickAction = 'inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors';
+
+function PatientCard({
+    patient,
+    archived,
+    followUpStatuses,
+    onContact,
+}: {
+    patient: PatientRow;
+    archived: boolean;
+    followUpStatuses: Props['followUpStatuses'];
+    onContact: () => void;
+}) {
+    function setFollowUp(status: FollowUpStatus) {
+        router.put(`/patients/${patient.id}/follow-up`, { status }, { preserveScroll: true });
+    }
+
     return (
         <div className="rounded-2xl border border-zinc-100 bg-white shadow-sm transition-all hover:border-muted-beige hover:shadow-md">
             <div className="flex items-center gap-4 p-4">
@@ -163,6 +201,48 @@ function PatientCard({ patient }: { patient: PatientRow }) {
                     )}
                 </div>
             </div>
+
+            {!archived && (
+                <div className="flex flex-wrap gap-1.5 border-t border-zinc-50 px-4 py-2">
+                    <button
+                        type="button"
+                        onClick={onContact}
+                        className={`${quickAction} bg-[#FAF5F5] text-[#C18080] hover:bg-[#F3ECEC]`}
+                    >
+                        <MessageSquareText aria-hidden="true" className="size-3" />
+                        Registrar contato
+                    </button>
+                    {patient.whatsappUrl && (
+                        <a
+                            href={patient.whatsappUrl}
+                            target="_blank"
+                            rel="noopener"
+                            className={`${quickAction} bg-emerald-50 text-emerald-600 hover:bg-emerald-100`}
+                        >
+                            <WhatsAppIcon className="size-3" />
+                            WhatsApp
+                        </a>
+                    )}
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <button
+                                type="button"
+                                className={`${quickAction} bg-zinc-50 text-zinc-500 hover:bg-zinc-100`}
+                            >
+                                <RefreshCw aria-hidden="true" className="size-3" />
+                                Mudar estado
+                            </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start">
+                            {followUpStatuses.map((status) => (
+                                <DropdownMenuItem key={status.value} onSelect={() => setFollowUp(status.value)}>
+                                    {status.label}
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
+            )}
         </div>
     );
 }
