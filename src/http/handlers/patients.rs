@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::models::{Patient, User};
 use crate::rules::Cpf;
+use crate::support::address::Uf;
 use crate::support::legal_time;
 
 #[laravel::input(fills = Patient)]
@@ -37,11 +38,9 @@ pub struct NewPatient {
     pub bairro: Option<String>,
     #[validate(max_length(100))]
     pub cidade: Option<String>,
-    #[validate(one_of(
-        "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE",
-        "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"
-    ).message("Selecione uma UF válida."))]
-    pub uf: Option<String>,
+    #[fill(skip)]
+    #[validate(invalid = "Selecione uma UF válida.")]
+    pub uf: Option<Uf>,
     #[validate(max_length(2000))]
     pub notes: Option<String>,
 }
@@ -120,9 +119,12 @@ pub async fn store(
 
     let slug = Patient::unique_slug(&input.name, &user, None).await?;
 
+    let uf = input.uf.map(Uf::code);
+
     create!(Patient {
         user: &user,
         slug: slug,
+        uf: uf,
         ..input
     })
     .await?;
