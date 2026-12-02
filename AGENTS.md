@@ -34,6 +34,33 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - Write expressive, direct, idiomatic Rust. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.
 - Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`app.get`, `app.post`, etc.) with subsystem fakes (`queue::fake`, `mail::fake`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
 
+## Porting from the Livewire app
+
+This application is a port of the Livewire/Blade VisoCare app (`../viso`), and
+it runs against that app's **existing production database** (Laravel Cloud
+Postgres) while the port is underway. Two rules follow from that:
+
+- **The PHP app owns the schema.** Every migration here creates a table only
+  when it is missing (`tx.schema().has_table(..)`), so `migrate` is a no-op in
+  production and still builds local and test databases. Never write a migration
+  that alters or drops a table the PHP app maintains—port the column into the
+  table's own create migration instead, so a fresh database matches production
+  column for column.
+- **One migration per table, created whole.** Because production already has the
+  final shape, there is no reason to replay the PHP app's column-by-column
+  history. Reproduce the table's production shape in a single create migration,
+  including columns a ported surface does not read yet.
+
+Sessions, cache and queues are **not** shared: Laravel PHP stores
+`sessions.last_activity` and `cache.expiration` as unix integers where this
+framework stores timestamps, and session payloads are not interchangeable. In
+production those run on Redis (`SESSION_DRIVER`, `CACHE_STORE`,
+`QUEUE_CONNECTION`); the database tables here exist for local work and tests.
+
+Read the source of truth in `../viso` (Blade views, Livewire components, Flux
+component stubs under `vendor/livewire/flux`) rather than guessing at markup,
+classes or copy.
+
 ## Skills
 
 Load the relevant skill under `.agents/skills/` when working on these areas:
