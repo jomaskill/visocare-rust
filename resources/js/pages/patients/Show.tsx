@@ -2,6 +2,7 @@ import { ClipboardList } from 'lucide-react';
 
 import { EmptyState } from '@/components/empty-state';
 import { WhatsAppIcon } from '@/components/icons';
+import { ContactHistory, type ContactEntry } from '@/components/patients/contact-history';
 import AppLayout from '@/layouts/app';
 
 type Category =
@@ -44,6 +45,7 @@ interface Props {
         whatsappUrl: string | null;
     };
     procedures: Procedure[];
+    contacts: ContactEntry[];
 }
 
 const categoryTones: Record<Category, string> = {
@@ -70,7 +72,7 @@ const photoTones: Record<PhotoLabel, string> = {
 };
 
 /** The Livewire `patients.show` record: identity header and clinical timeline. */
-export default function Show({ patient, procedures }: Props) {
+export default function Show({ patient, procedures, contacts }: Props) {
     return (
         <AppLayout current="pacientes">
             <div className="mx-auto max-w-4xl space-y-6 pb-6">
@@ -113,6 +115,8 @@ export default function Show({ patient, procedures }: Props) {
                         </div>
                     )}
                 </div>
+
+                <ContactHistory patientId={patient.id} contacts={contacts} />
 
                 {procedures.length === 0 ? (
                     <EmptyState

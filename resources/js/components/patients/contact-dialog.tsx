@@ -1,11 +1,24 @@
 import { useForm } from '@inertiajs/react';
+import { useEffect } from 'react';
 
 import { Field, FieldError, Label, Textarea } from '@/components/form';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 
-/** The Livewire contact modal: logs that the clinic reached out to a patient. */
-export function ContactDialog({ patientId, onClose }: { patientId: number | null; onClose: () => void }) {
-    const { data, setData, post, processing, errors, reset, clearErrors } = useForm({ body: '' });
+export interface ContactTarget {
+    patientId: number;
+    contact?: { id: number; body: string };
+}
+
+/** The Livewire contact modal: logs a new contact, or rewrites one already logged. */
+export function ContactDialog({ target, onClose }: { target: ContactTarget | null; onClose: () => void }) {
+    const { data, setData, post, put, processing, errors, reset, clearErrors } = useForm({ body: '' });
+    const editing = target?.contact;
+
+    useEffect(() => {
+        if (target) {
+            setData('body', target.contact?.body ?? '');
+        }
+    }, [target]);
 
     function close() {
         reset();
@@ -16,18 +29,25 @@ export function ContactDialog({ patientId, onClose }: { patientId: number | null
     function submit(event: React.FormEvent) {
         event.preventDefault();
 
-        post(`/patients/${patientId}/contacts`, {
-            preserveScroll: true,
-            onSuccess: close,
-        });
+        if (!target) {
+            return;
+        }
+
+        const options = { preserveScroll: true, onSuccess: close };
+
+        if (editing) {
+            put(`/patients/${target.patientId}/contacts/${editing.id}`, options);
+        } else {
+            post(`/patients/${target.patientId}/contacts`, options);
+        }
     }
 
     return (
-        <Dialog open={patientId !== null} onOpenChange={(open) => !open && close()}>
+        <Dialog open={target !== null} onOpenChange={(open) => !open && close()}>
             <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto rounded-2xl p-3 sm:w-full sm:max-w-2xl sm:p-6">
                 <form onSubmit={submit} noValidate className="space-y-4">
                     <DialogTitle className="pe-10 font-serif text-lg font-semibold text-charcoal">
-                        Registrar contato
+                        {editing ? 'Editar contato' : 'Registrar contato'}
                     </DialogTitle>
 
                     <Field>
