@@ -18,6 +18,22 @@ pub struct User {
     pub updated_at: Timestamp,
 }
 
+impl User {
+    /// The first letter of the first and last name parts, for the avatar.
+    pub fn initials(&self) -> String {
+        let mut parts = self.name.split_whitespace();
+
+        let first = parts.next().and_then(|part| part.chars().next());
+        let last = parts.next_back().and_then(|part| part.chars().next());
+
+        match (first, last) {
+            (Some(first), Some(last)) => format!("{first}{last}").to_uppercase(),
+            (Some(first), None) => first.to_uppercase().to_string(),
+            _ => String::new(),
+        }
+    }
+}
+
 #[factory(User)]
 pub struct UserFactory;
 
