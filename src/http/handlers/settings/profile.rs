@@ -54,10 +54,13 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
         _ => None,
     };
 
+    let plan = user.subscription_plan().await?.label();
+
     Ok(inertia::render(
         "settings/Profile",
         props! {
             councils,
+            plan,
             profile => json!({
                 "name": user.name,
                 "title": user.title,

@@ -33,6 +33,7 @@ investigation before it can be estimated).
 | Settings · Perfil | Professional data, electronic-terms acceptance, signature pad |
 | Settings · Segurança — senha | Password change with current-password check, production strength rules |
 | Password reset | `/forgot-password`, `/reset-password/{token}`, pt-BR reset e-mail, shared auth layout |
+| Settings · Plano | Plan badge from `beta_tester_at` and Spatie plan roles; `roles` + `model_has_roles` tables |
 
 ---
 
@@ -139,7 +140,7 @@ What the PHP app does today, by domain. Paths are relative to `../viso`.
 | Perfil | `pages/settings/⚡profile` — ported |
 | Segurança | `pages/settings/⚡security` (password ported), `⚡two-factor-setup-modal`, `⚡google-connection` |
 | Integrações | `pages/settings/⚡google-calendar` |
-| Plano | `pages/settings/⚡subscription`, `SubscriptionPlan` |
+| Plano | `pages/settings/⚡subscription`, `SubscriptionPlan` — ported |
 | Service catalog | `pages/settings/⚡service-catalog` (515 lines), `service_catalog_items` |
 | Appearance | `pages/settings/⚡appearance` |
 | Delete account | `pages/settings/⚡delete-user-modal` |
@@ -183,7 +184,7 @@ first.
 | F9 | `UserReturnInterval` + return projection | returns, dashboard opportunities | `todo` |
 | F10 | `Invitation` model + invite mail/WhatsApp link | admin, invite registration | `todo` |
 | F11 | Money (BRL) and CPF input masks as shared components | patient form, plans, prepaid contract | partly done (`support::identity`) |
-| F12 | Admin role on `User` + policy | §3.9 | `todo` |
+| F12 | Admin role on `User` + policy | §3.9 | partly done (`roles`, `model_has_roles`) |
 
 > **F4 is the one real unknown.** Three ported surfaces need server-rendered
 > PDFs. Spike it before promising any of them: check whether a Rust crate
@@ -203,7 +204,7 @@ once their foundations land.
 - **1.2 Segurança — two-factor** · `⚡two-factor-setup-modal`, `two-factor/⚡recovery-codes` · depends: F7
 - **1.3 Segurança — Google account** · `⚡google-connection` · depends: F6
 - **1.4 Integrações — Google Calendar** · `⚡google-calendar` · depends: F6
-- **1.5 Plano** · `⚡subscription` · depends: none · `next`
+- **1.5 Plano** · `⚡subscription` · depends: none · `done`
 - **1.6 Delete account** · `⚡delete-user-modal` · depends: F1 (cascades through patient data)
 - **1.7 Service catalog** · `⚡service-catalog` · depends: F8
 
@@ -318,6 +319,7 @@ Anyone picking up work right now can take any of these without waiting:
 | Piece | Why it's free |
 | --- | --- |
 | 1.5 Plano | static content |
+| 8.1 Password reset | framework has reset tokens and mail |
 | 8.2 Email verification | framework has verification |
 | 10.1 Purge stale leads | `leads` is ported |
 | 10.3 Sitemap + robots | no model work |
