@@ -32,8 +32,9 @@ investigation before it can be estimated).
 | shadcn/ui | dropdown-menu, dialog, tooltip, sonner, button on the VisoCare palette |
 | Settings · Perfil | Professional data, electronic-terms acceptance, signature pad |
 | Settings · Segurança — senha | Password change with current-password check, production strength rules |
-| Password reset | `/forgot-password`, `/reset-password/{token}`, pt-BR reset e-mail, shared auth layout |
 | Settings · Plano | Plan badge from `beta_tester_at` and Spatie plan roles; `roles` + `model_has_roles` tables |
+| Password reset | `/forgot-password`, `/reset-password/{token}`, pt-BR reset e-mail, shared auth layout |
+| F1 · Patient model | `patients`, `patient_contacts`, `Patient::for_user`, slugs, contract/challenge/age helpers |
 
 ---
 
@@ -173,7 +174,7 @@ first.
 
 | # | Foundation | Unblocks | Status |
 | --- | --- | --- | --- |
-| F1 | `Patient` model + `patients`, `patient_contacts` tables, `for_user` scoping | all of §3.2 onward | `todo` |
+| F1 | `Patient` model + `patients`, `patient_contacts` tables, `for_user` scoping | all of §3.2 onward | `done` |
 | F2 | Object storage (private R2/S3 disk, short-lived URLs) — `Services/StorageService` | photos, documents, archives | `todo` |
 | F3 | `Procedure`, `ProcedurePhoto`, `ProcedureReturn` models + tables | §3.3, gallery, dashboard | `todo` |
 | F4 | HTML→PDF rendering (replaces dompdf) | prontuário, plan PDF, signed documents | `spike` |
@@ -210,7 +211,7 @@ once their foundations land.
 
 ### 3.2 Patients
 
-- **2.1 Listing, search, filters** · `Patients/Index` + view · depends: F1
+- **2.1 Listing, search, filters** · `Patients/Index` + view · depends: F1 · `next`
 - **2.2 New patient modal** · `Index::savePatient`, `patient-combobox.js` · depends: 2.1, F11
 - **2.3 Row actions** — follow-up status, contact log, archive · `Actions/Patients/*` · depends: 2.1
 - **2.4 Show page shell** — header, identity, timeline · `Patients/Show` · depends: 2.1, F3
@@ -318,11 +319,9 @@ Anyone picking up work right now can take any of these without waiting:
 
 | Piece | Why it's free |
 | --- | --- |
-| 1.5 Plano | static content |
-| 8.1 Password reset | framework has reset tokens and mail |
 | 8.2 Email verification | framework has verification |
 | 10.1 Purge stale leads | `leads` is ported |
 | 10.3 Sitemap + robots | no model work |
-| F1 Patient model | nothing before it |
+| 2.1 Patient listing | F1 is done |
 | F2 Storage | nothing before it |
 | F4 PDF spike | nothing before it, and it gates three screens |
