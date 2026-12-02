@@ -1,5 +1,5 @@
-use laravel::db::Condition;
-use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
+use laravel::db::{self, Condition};
+use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model, update};
 use laravel::prelude::*;
 use laravel::time::{Timestamp, civil};
 use serde::{Deserialize, Serialize};
@@ -95,6 +95,32 @@ impl Patient {
             slug = format!("{base}-{counter}");
             counter += 1;
         }
+    }
+
+    /// Whether the patient is one of the professional's, still in daily use.
+    pub fn is_active_for(&self, user: &User) -> bool {
+        self.user_id == Some(user.id) && !self.is_archived()
+    }
+
+    /// Logs that the clinic reached out, and moves the patient to waiting for
+    /// their reply.
+    pub async fn record_contact(&mut self, body: &str) -> laravel::Result<PatientContact> {
+        db::transaction(async |_| {
+            let contact = create!(PatientContact {
+                patient: &*self,
+                body: body
+            })
+            .await?;
+
+            update!(self {
+                last_contacted_at: laravel::now(),
+                follow_up_status: PatientFollowUpStatus::AguardandoResposta,
+            })
+            .await?;
+
+            Ok(contact)
+        })
+        .await
     }
 
     pub fn is_archived(&self) -> bool {
