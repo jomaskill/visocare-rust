@@ -2,7 +2,17 @@ import { router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { Badge } from '@/components/badge';
-import { Description, Field, FieldError, Input, Label, Optional, PrimaryButton, Select } from '@/components/form';
+import {
+    Description,
+    Field,
+    FieldError,
+    Input,
+    Label,
+    Optional,
+    PasswordInput,
+    PrimaryButton,
+    Select,
+} from '@/components/form';
 import { SignaturePad } from '@/components/signature-pad';
 import AppLayout from '@/layouts/app';
 
@@ -103,11 +113,21 @@ export default function Profile({ councils, profile, electronicTerms }: Props) {
                 )}
 
                 {tab === 'security' && (
-                    <Placeholder
-                        tab="security"
-                        title="Segurança"
-                        body="Senha, autenticação em dois fatores e conta Google ainda não foram portadas para esta versão."
-                    />
+                    <section
+                        id="settings-panel-security"
+                        role="tabpanel"
+                        aria-labelledby="settings-tab-security"
+                        className="space-y-6"
+                    >
+                        <PasswordForm />
+                        <Card>
+                            <CardTitle>Autenticação em dois fatores</CardTitle>
+                            <p className="text-sm text-zinc-500">
+                                A autenticação em dois fatores e a conta Google ainda não foram portadas para esta
+                                versão.
+                            </p>
+                        </Card>
+                    </section>
                 )}
 
                 {tab === 'integrations' && (
@@ -237,6 +257,78 @@ function ProfessionalData({ councils, profile }: Pick<Props, 'councils' | 'profi
             <PrimaryButton onClick={() => patch('/settings/profile')} disabled={processing}>
                 Salvar dados
             </PrimaryButton>
+        </Card>
+    );
+}
+
+function PasswordForm() {
+    const { data, setData, put, processing, errors, reset } = useForm({
+        current_password: '',
+        password: '',
+        password_confirmation: '',
+    });
+
+    function submit(event: React.FormEvent) {
+        event.preventDefault();
+
+        put('/settings/password', {
+            preserveState: true,
+            preserveScroll: true,
+            onFinish: () => reset(),
+        });
+    }
+
+    return (
+        <Card>
+            <div>
+                <CardTitle>Senha</CardTitle>
+                <p className="mt-0.5 text-xs text-zinc-400">
+                    Verifique se sua conta está usando uma senha longa e aleatória para permanecer segura
+                </p>
+            </div>
+
+            <form onSubmit={submit} className="space-y-6">
+                <Field>
+                    <Label htmlFor="current_password">Senha atual</Label>
+                    <PasswordInput
+                        id="current_password"
+                        value={data.current_password}
+                        onChange={(event) => setData('current_password', event.target.value)}
+                        autoComplete="current-password"
+                        invalid={!!errors.current_password}
+                        required
+                    />
+                    <FieldError>{errors.current_password}</FieldError>
+                </Field>
+
+                <Field>
+                    <Label htmlFor="password">Nova senha</Label>
+                    <PasswordInput
+                        id="password"
+                        value={data.password}
+                        onChange={(event) => setData('password', event.target.value)}
+                        autoComplete="new-password"
+                        invalid={!!errors.password}
+                        required
+                    />
+                    <FieldError>{errors.password}</FieldError>
+                </Field>
+
+                <Field>
+                    <Label htmlFor="password_confirmation">Confirmar senha</Label>
+                    <PasswordInput
+                        id="password_confirmation"
+                        value={data.password_confirmation}
+                        onChange={(event) => setData('password_confirmation', event.target.value)}
+                        autoComplete="new-password"
+                        required
+                    />
+                </Field>
+
+                <PrimaryButton type="submit" disabled={processing}>
+                    Salvar
+                </PrimaryButton>
+            </form>
         </Card>
     );
 }
