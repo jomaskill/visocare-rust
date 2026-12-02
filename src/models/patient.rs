@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use laravel::time::{Timestamp, civil};
 use serde::{Deserialize, Serialize};
 
-use crate::models::{PatientContact, User};
+use crate::models::{PatientContact, Procedure, User};
 
 #[model]
 pub struct Patient {
@@ -41,6 +41,8 @@ pub struct Patient {
     pub user: BelongsTo<Option<User>>,
     #[has_many]
     pub contacts: HasMany<PatientContact>,
+    #[has_many]
+    pub procedures: HasMany<Procedure>,
 }
 
 /// The contract identifies the patient as CONTRATANTE with these;
