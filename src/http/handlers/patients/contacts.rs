@@ -2,6 +2,7 @@ use laravel::auth::Authenticated;
 use laravel::inertia;
 use laravel::prelude::*;
 
+use crate::actions;
 use crate::models::{Patient, User};
 
 #[laravel::input]
@@ -18,7 +19,7 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     laravel::abort_unless(patient.is_active_for(&user), 404)?;
 
-    patient.record_contact(&input.body).await?;
+    actions::patients::record_contact(&mut patient, &input.body).await?;
 
     inertia::flash("toast", "Contato registrado!")?;
 
