@@ -15,6 +15,7 @@ import {
 } from '@/components/form';
 import { SignaturePad } from '@/components/signature-pad';
 import AppLayout from '@/layouts/app';
+import { formatCpf } from '@/lib/masks';
 
 interface Council {
     value: string;
@@ -49,15 +50,6 @@ const tabs = [
 ] as const;
 
 type TabKey = (typeof tabs)[number]['key'];
-
-function formatCpf(value: string) {
-    const digits = value.replace(/\D/g, '').slice(0, 11);
-
-    return digits
-        .replace(/^(\d{3})(\d)/, '$1.$2')
-        .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
-        .replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4');
-}
 
 export default function Profile({ councils, plan, profile, electronicTerms }: Props) {
     const [tab, setTab] = useState<TabKey>('profile');

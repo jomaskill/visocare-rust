@@ -4,6 +4,7 @@ import {
     type InputHTMLAttributes,
     type ReactNode,
     type SelectHTMLAttributes,
+    type TextareaHTMLAttributes,
     useState,
 } from 'react';
 
@@ -87,6 +88,20 @@ export function PasswordInput({
                 )}
             </button>
         </div>
+    );
+}
+
+export function Textarea({
+    invalid,
+    className,
+    ...props
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }) {
+    return (
+        <textarea
+            aria-invalid={invalid || undefined}
+            className={cn(controlClasses, 'resize-none px-3 py-2', invalid && 'border-red-500 shadow-none', className)}
+            {...props}
+        />
     );
 }
 

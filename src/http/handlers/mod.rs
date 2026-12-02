@@ -1,3 +1,4 @@
+pub mod cep;
 pub mod dashboard;
 pub mod landing;
 pub mod password_reset;

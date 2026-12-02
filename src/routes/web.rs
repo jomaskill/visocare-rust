@@ -3,7 +3,7 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    dashboard, landing, password_reset, password_reset_link, patients, privacy, session, settings, waitlist,
+    cep, dashboard, landing, password_reset, password_reset_link, patients, privacy, session, settings, waitlist,
 };
 
 pub fn routes(route: &mut Router) {
@@ -30,6 +30,8 @@ pub fn routes(route: &mut Router) {
         route.post("/logout", session::destroy);
         route.get("/inicio", dashboard::show);
         route.get("/patients", patients::index);
+        route.post("/patients", patients::store);
+        route.get("/cep/{cep}", cep::show);
 
         route.get("/settings", settings::profile::show);
         route.patch("/settings/profile", settings::profile::update);

@@ -1,9 +1,10 @@
 import { router } from '@inertiajs/react';
-import { Archive, MessagesSquare, Search, Users, X } from 'lucide-react';
+import { Archive, MessagesSquare, Plus, Search, Users, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { EmptyState, emptyStateActionClasses } from '@/components/empty-state';
 import { Pagination, type PaginationLink } from '@/components/pagination';
+import { NewPatientDialog } from '@/components/patients/new-patient-dialog';
 import AppLayout from '@/layouts/app';
 
 interface PatientRow {
@@ -36,6 +37,7 @@ const statusTones: Record<PatientRow['followUpStatus'], string> = {
 
 export default function Index({ patients, filters }: Props) {
     const [search, setSearch] = useState(filters.search);
+    const [creating, setCreating] = useState(false);
     const archived = filters.filter === 'archived';
 
     useSearch(search, filters);
@@ -43,12 +45,25 @@ export default function Index({ patients, filters }: Props) {
     return (
         <AppLayout current="pacientes">
             <div className="mx-auto max-w-4xl space-y-5 pb-6" data-tour-page="patients">
-                <div data-tour="patients-header">
-                    <h1 className="font-serif text-2xl font-semibold text-charcoal">
-                        {archived ? 'Pacientes arquivados' : 'Pacientes'}
-                    </h1>
-                    <p className="mt-0.5 text-sm text-zinc-400">Gerencie seus pacientes</p>
+                <div className="flex items-center justify-between" data-tour="patients-header">
+                    <div>
+                        <h1 className="font-serif text-2xl font-semibold text-charcoal">
+                            {archived ? 'Pacientes arquivados' : 'Pacientes'}
+                        </h1>
+                        <p className="mt-0.5 text-sm text-zinc-400">Gerencie seus pacientes</p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setCreating(true)}
+                        data-tour="patients-create"
+                        className="flex items-center gap-2 rounded-xl bg-[#C18080] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all active:scale-95"
+                    >
+                        <Plus aria-hidden="true" className="size-4" />
+                        Novo
+                    </button>
                 </div>
+
+                <NewPatientDialog open={creating} onOpenChange={setCreating} />
 
                 <div data-tour="patients-search" className="relative">
                     <Search
@@ -79,7 +94,12 @@ export default function Index({ patients, filters }: Props) {
                     {patients.data.length > 0 ? (
                         patients.data.map((patient) => <PatientCard key={patient.id} patient={patient} />)
                     ) : (
-                        <Empty search={filters.search} archived={archived} onClear={() => setSearch('')} />
+                        <Empty
+                            search={filters.search}
+                            archived={archived}
+                            onClear={() => setSearch('')}
+                            onCreate={() => setCreating(true)}
+                        />
                     )}
                 </div>
 
@@ -147,7 +167,17 @@ function PatientCard({ patient }: { patient: PatientRow }) {
     );
 }
 
-function Empty({ search, archived, onClear }: { search: string; archived: boolean; onClear: () => void }) {
+function Empty({
+    search,
+    archived,
+    onClear,
+    onCreate,
+}: {
+    search: string;
+    archived: boolean;
+    onClear: () => void;
+    onCreate: () => void;
+}) {
     if (search) {
         return (
             <EmptyState
@@ -186,6 +216,11 @@ function Empty({ search, archived, onClear }: { search: string; archived: boolea
             eyebrow="Seu cuidado começa aqui"
             title="Cadastre seu primeiro paciente"
             description="Crie um prontuário organizado para reunir procedimentos, fotos, documentos e planos de tratamento."
-        />
+        >
+            <button type="button" onClick={onCreate} className={emptyStateActionClasses}>
+                <Plus aria-hidden="true" className="size-4" />
+                Cadastrar primeiro paciente
+            </button>
+        </EmptyState>
     );
 }

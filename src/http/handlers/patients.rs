@@ -1,12 +1,50 @@
 use laravel::auth::Authenticated;
 use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
+use laravel::model::create;
 use laravel::prelude::*;
-use laravel::time::Dates;
+use laravel::time::{Dates, civil};
+use laravel::validation::invalid;
 use serde::{Deserialize, Serialize};
 
 use crate::models::{Patient, User};
+use crate::rules::Cpf;
 use crate::support::legal_time;
+
+#[laravel::input(fills = Patient)]
+#[validate(authenticated)]
+pub struct NewPatient {
+    #[validate(required.message("Informe o nome do paciente."), max_length(255))]
+    pub name: String,
+    #[validate(max_length(50))]
+    pub phone: Option<String>,
+    #[validate(max_length(14), Cpf)]
+    pub cpf: Option<String>,
+    #[validate(
+        date.message("Informe uma data de nascimento válida."),
+        before_today.message("A data de nascimento deve ser anterior a hoje."),
+    )]
+    pub birth_date: Option<civil::Date>,
+    #[validate(max_length(9))]
+    pub cep: Option<String>,
+    #[validate(max_length(255))]
+    pub logradouro: Option<String>,
+    #[validate(max_length(20))]
+    pub numero: Option<String>,
+    #[validate(max_length(100))]
+    pub complemento: Option<String>,
+    #[validate(max_length(100))]
+    pub bairro: Option<String>,
+    #[validate(max_length(100))]
+    pub cidade: Option<String>,
+    #[validate(one_of(
+        "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE",
+        "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"
+    ).message("Selecione uma UF válida."))]
+    pub uf: Option<String>,
+    #[validate(max_length(2000))]
+    pub notes: Option<String>,
+}
 
 #[laravel::query]
 #[derive(Serialize)]
@@ -68,6 +106,30 @@ pub async fn index(
             },
         },
     ))
+}
+
+/// The PHP app sends the professional to the new patient's page; until that
+/// page is ported, they stay on the list...
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    Valid(input): Valid<NewPatient>,
+) -> laravel::Result<Redirect> {
+    if input.birth_date.is_some_and(|born| born < civil::date(1900, 1, 1)) {
+        invalid!(birth_date => "Informe uma data de nascimento válida.");
+    }
+
+    let slug = Patient::unique_slug(&input.name, &user, None).await?;
+
+    create!(Patient {
+        user: &user,
+        slug: slug,
+        ..input
+    })
+    .await?;
+
+    inertia::flash("toast", "Paciente cadastrado!")?;
+
+    Ok(Redirect::back())
 }
 
 fn row(patient: Patient) -> PatientRow {
