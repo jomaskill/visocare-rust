@@ -37,13 +37,7 @@ pub enum LeadProfession {
 }
 
 impl LeadProfession {
-    pub const ALL: [Self; 5] = [
-        Self::Dentist,
-        Self::Doctor,
-        Self::Biomedical,
-        Self::Nurse,
-        Self::Other,
-    ];
+    pub const ALL: [Self; 5] = [Self::Dentist, Self::Doctor, Self::Biomedical, Self::Nurse, Self::Other];
 
     pub fn value(self) -> &'static str {
         match self {

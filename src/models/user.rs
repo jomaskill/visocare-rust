@@ -1,7 +1,9 @@
 use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::prelude::*;
 use laravel::time::Timestamp;
+use serde::{Deserialize, Serialize};
 
 #[model]
 #[derive(Authenticatable)]
@@ -14,8 +16,150 @@ pub struct User {
     pub password: PasswordHash,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
+    pub title: Option<String>,
+    pub council: Option<ProfessionalCouncil>,
+    pub council_registration: Option<String>,
+    pub cpf: Option<String>,
+    pub signature_data: Option<String>,
+    pub electronic_terms_accepted_at: Option<Timestamp>,
+    pub electronic_terms_version: Option<String>,
+    pub electronic_terms_hash: Option<String>,
+    pub electronic_terms_ip: Option<String>,
+    pub electronic_terms_user_agent: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+}
+
+impl User {
+    /// The first letter of the first and last name parts, for the avatar.
+    pub fn initials(&self) -> String {
+        let mut parts = self.name.split_whitespace();
+
+        let first = parts.next().and_then(|part| part.chars().next());
+        let last = parts.next_back().and_then(|part| part.chars().next());
+
+        match (first, last) {
+            (Some(first), Some(last)) => format!("{first}{last}").to_uppercase(),
+            (Some(first), None) => first.to_uppercase().to_string(),
+            _ => String::new(),
+        }
+    }
+
+    /// An acceptance only counts while it names the wording currently on offer.
+    pub fn has_accepted_electronic_terms(&self, current_version: &str) -> bool {
+        self.electronic_terms_accepted_at.is_some() && self.electronic_terms_version.as_deref() == Some(current_version)
+    }
+
+    /// The council and registration as they are printed on signed documents.
+    pub fn professional_registration(&self) -> Option<String> {
+        let council = self.council?;
+        let registration = self.council_registration.as_deref()?;
+
+        Some(council.formatted_registration(registration))
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "lowercase")]
+pub enum ProfessionalCouncil {
+    Cro,
+    Crm,
+    Coren,
+    Crbm,
+}
+
+impl ProfessionalCouncil {
+    pub const ALL: [Self; 4] = [Self::Cro, Self::Crm, Self::Coren, Self::Crbm];
+
+    pub fn value(self) -> &'static str {
+        match self {
+            Self::Cro => "cro",
+            Self::Crm => "crm",
+            Self::Coren => "coren",
+            Self::Crbm => "crbm",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|council| council.value() == value.trim().to_lowercase())
+    }
+
+    pub fn acronym(self) -> &'static str {
+        match self {
+            Self::Cro => "CRO",
+            Self::Crm => "CRM",
+            Self::Coren => "COREN",
+            Self::Crbm => "CRBM",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Cro => "Conselho Regional de Odontologia",
+            Self::Crm => "Conselho Regional de Medicina",
+            Self::Coren => "Conselho Regional de Enfermagem",
+            Self::Crbm => "Conselho Regional de Biomedicina",
+        }
+    }
+
+    pub fn registration_example(self) -> &'static str {
+        match self {
+            Self::Cro => "MG-069427",
+            Self::Crm => "MG-123456",
+            Self::Coren => "MG-123456-ENF",
+            Self::Crbm => "3-12345",
+        }
+    }
+
+    /// Accepts any registration shaped like a registry number, rejecting only
+    /// one written under a different council's acronym.
+    pub fn accepts_registration(self, registration: &str) -> bool {
+        let registration = registration.trim();
+
+        if registration.is_empty() || registration.chars().count() > 50 {
+            return false;
+        }
+
+        let allowed =
+            |character: char| character.is_alphabetic() || character.is_numeric() || " ./-".contains(character);
+
+        if !registration.chars().all(allowed) || !registration.chars().any(char::is_numeric) {
+            return false;
+        }
+
+        match leading_acronym(registration) {
+            Some(acronym) => acronym == self.acronym(),
+            None => true,
+        }
+    }
+
+    /// `CRO MG-069427`, whether or not the professional typed the acronym.
+    pub fn formatted_registration(self, registration: &str) -> String {
+        let registration = registration.trim();
+
+        let number = match leading_acronym(registration) {
+            Some(acronym) => registration[acronym.len()..].trim_start_matches([' ', '.', '/', '-']),
+            None => registration,
+        };
+
+        format!("{} {}", self.acronym(), number.trim())
+    }
+}
+
+/// The council acronym a registration opens with, when it is followed by a
+/// separator, as in `CRO MG-069427` but not `CROMG`...
+fn leading_acronym(registration: &str) -> Option<&'static str> {
+    let upper = registration.to_uppercase();
+
+    ["COREN", "CRBM", "CRO", "CRM"].into_iter().find(|acronym| {
+        upper.starts_with(acronym)
+            && upper[acronym.len()..]
+                .chars()
+                .next()
+                .is_some_and(|character| " ./-".contains(character))
+    })
 }
 
 #[factory(User)]

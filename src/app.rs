@@ -1,4 +1,5 @@
 use laravel::foundation::ApplicationBuilder;
+use laravel::head::{Head, Icon, ImageType, OgType, Robots, TwitterCard};
 use laravel::{Application, inertia, model};
 
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
@@ -11,6 +12,24 @@ pub fn configure() -> ApplicationBuilder {
         .with_schema(laravel::db::schema!("database/schema"))
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
+        })
+        .with_head(|head, config| {
+            head.defaults(
+                Head::new()
+                    .title_template("%s — VisoCare")
+                    .canonical()
+                    .og_type(OgType::Website)
+                    .og_site_name(&config.app.name)
+                    .og_locale("pt_BR")
+                    .twitter_card(TwitterCard::SummaryLargeImage)
+                    .theme_color("#FAF8F5")
+                    .icon(Icon::new("/favicon.ico"))
+                    .icon(Icon::new("/favicon.webp").mime(ImageType::Webp))
+                    .apple_touch_icon(Icon::new("/apple-touch-icon.webp"))
+                    .manifest("/site.webmanifest"),
+            );
+
+            head.errors(Head::new().robots([Robots::NoIndex, Robots::Follow]));
         })
         .with_routing(|routing, _| {
             routing

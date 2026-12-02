@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
 
 @source '../js';
 
@@ -7,8 +8,139 @@
 @source not '../../target';
 
 @theme {
-    --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+    --color-ivory: #faf8f5;
+    --color-ivory-deep: #f2ede7;
+    --color-ink: #1c1614;
+    --color-ink-soft: #2a2220;
+    --color-ink-muted: #6b5a56;
+    --color-rose: #c18080;
+    --color-rose-deep: #8f5757;
+    --color-rose-soft: #dbcac5;
+    --color-warm-grey: #8a7570;
+    --color-hairline: #e8ddd9;
+    --color-panel-dark: #261e1b;
+
+    /* The signed-in application shell keeps the palette the Livewire app used. */
+    --color-rose-quartz: #faf5f5;
+    --color-charcoal: #2c2c2c;
+    --color-deep-rose: #c18080;
+    --color-deep-rose-hover: #a96a6a;
+    --color-muted-beige: #dbcac5;
+    --color-muted-beige-light: #ede4e1;
+    --color-accent-content: #c18080;
+
+    /* shadcn/ui's token names, mapped onto the palette above so copied-in
+       components inherit VisoCare's colors instead of shadcn's neutrals. */
+    --color-background: #faf5f5;
+    --color-foreground: #2c2c2c;
+    --color-card: #ffffff;
+    --color-card-foreground: #2c2c2c;
+    --color-popover: #ffffff;
+    --color-popover-foreground: #2c2c2c;
+    --color-primary: #c18080;
+    --color-primary-foreground: #ffffff;
+    --color-secondary: #f3ecec;
+    --color-secondary-foreground: #2c2c2c;
+    --color-muted: #f3ecec;
+    --color-muted-foreground: #a08480;
+    --color-accent: #f3ecec;
+    --color-accent-foreground: #2c2c2c;
+    --color-destructive: #b3261e;
+    --color-destructive-foreground: #ffffff;
+    --color-border: #e8dedd;
+    --color-input: #e8dedd;
+    --color-ring: #c18080;
+
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji';
+    --font-body: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Cormorant Garamond', ui-serif, Georgia, serif;
+    --font-serif: 'Playfair Display', ui-serif, Georgia, serif;
+
+    --animate-fade-up: viso-fade-up 0.7s ease 0.1s forwards;
+}
+
+/* Inside the application shell, zinc is the warm scale the Livewire app
+   mapped it to, so Flux-derived markup keeps its exact colors. The marketing
+   pages outside the shell keep Tailwind's own zinc. */
+[data-app-shell] {
+    --color-zinc-50: #faf5f5;
+    --color-zinc-100: #f3ecec;
+    --color-zinc-200: #e8dedd;
+    --color-zinc-300: #dbcac5;
+    --color-zinc-400: #c4adab;
+    --color-zinc-500: #a08480;
+    --color-zinc-600: #7a5e5b;
+    --color-zinc-700: #5a3f3d;
+    --color-zinc-800: #3d2726;
+    --color-zinc-900: #2c2c2c;
+    --color-zinc-950: #1a1615;
+}
+
+/* Neutral line-art face behind the photo-documentation mockup. It is a
+   drawing shipped in public/, never a patient photo. */
+@utility bg-face-sketch {
+    background-image: url('/face-draw.webp');
+    background-size: 185%;
+    background-position: 50% 42%;
+    background-color: #ffffff;
+}
+
+@layer base {
+    body {
+        background-color: var(--color-ivory);
+        color: var(--color-ink);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-rose-deep);
+        outline-offset: 3px;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        html {
+            scroll-behavior: smooth;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+        .reveal {
+            animation: viso-reveal linear both;
+            animation-timeline: view();
+            animation-range: entry 0% entry 40%;
+        }
+
+        /* A keyboard-focused descendant must never sit at opacity: 0 while its
+           ancestor hasn't scrolled far enough into view — the focus ring itself
+           would be invisible. */
+        .reveal:has(:focus-visible) {
+            animation-play-state: paused;
+            opacity: 1;
+        }
+    }
+}
+
+@keyframes viso-reveal {
+    from {
+        opacity: 0;
+        transform: translateY(1.25rem);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes viso-fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(1rem);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }

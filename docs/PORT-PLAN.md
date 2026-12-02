@@ -1,0 +1,326 @@
+# VisoCare port plan
+
+The inventory of the Livewire app (`../viso`) and the order in which it becomes
+this one. Read [AGENTS.md](../AGENTS.md#porting-from-the-livewire-app) first —
+it holds the rules that make a port safe against the live database.
+
+## How to use this file
+
+- **One piece per branch.** A piece is a few hours of work: one screen slice, or
+  one foundation. If a piece needs more than ~600 lines of new code, split it
+  and add the sub-pieces here.
+- **Check the dependencies before starting.** Every piece lists what must exist
+  first. If a dependency is not `done`, either port it first or pick another
+  piece — don't stub it and move on.
+- **Read the source, don't guess.** Blade views, Livewire components and Flux
+  stubs under `../viso/vendor/livewire/flux/stubs` are the source of truth for
+  markup, classes and copy.
+- **Mark the piece `done` here in the same commit** that finishes it.
+- **Verify before committing:** `cargo fmt --check`, `cargo clippy
+  --all-targets`, `cargo test`, `npm run types:check`, `npm run check`.
+
+Status legend: `done` · `next` · `todo` · `spike` (unknown, needs
+investigation before it can be estimated).
+
+## Done so far
+
+| Piece | What landed |
+| --- | --- |
+| Landing page | `/`, `/privacidade`, waitlist signup with honeypot, time-trap, dedup, throttle |
+| Login | `/login`, `/logout`, session guard, login throttle, founder seeder |
+| App shell | Sidebar, mobile header, bottom tab bar, account dropdown |
+| shadcn/ui | dropdown-menu, dialog, tooltip, sonner, button on the VisoCare palette |
+| Settings · Perfil | Professional data, electronic-terms acceptance, signature pad |
+
+---
+
+## 1. Feature inventory
+
+What the PHP app does today, by domain. Paths are relative to `../viso`.
+
+### 1.1 Public surfaces
+
+| Feature | Source | Notes |
+| --- | --- | --- |
+| Landing page | `resources/views/landing.blade.php` | ported |
+| Privacy policy | `resources/views/privacidade.blade.php` | ported |
+| Waitlist signup | `Http/Controllers/JoinWaitlistController` | ported |
+| Public signing | `Livewire/PublicSign` (651 lines) | signed URL, identity challenge, guardian flow |
+| Signature verification | `Http/Controllers/Signatures/VerifyController` | `/verificar/{code}`, public integrity check |
+| Signed document download | `Http/Controllers/Signatures/DownloadSignedDocumentController` | signed URL, short-lived |
+| Public treatment plan | `Livewire/TreatmentPlans/PublicView` | `/orcamento/{token}` |
+| Invite registration | `Livewire/Auth/InviteRegister` | signed URL, creates the professional |
+| Sitemap / robots | `Http/Controllers/Seo/*` | cached headers |
+
+### 1.2 Authentication
+
+| Feature | Source |
+| --- | --- |
+| Login / logout | Fortify + `pages/auth/login.blade.php` — ported |
+| Password reset | Fortify views `pages/auth/{forgot,reset}-password` |
+| Email verification | `pages/auth/verify-email` |
+| Two-factor challenge | `pages/auth/two-factor-challenge`, `settings/⚡two-factor-setup-modal` |
+| Password confirmation | `pages/auth/confirm-password` |
+| Google sign-in | `Actions/Auth/AuthenticateWithGoogle`, `Services/GoogleOAuth`, `oauth_identities` |
+| Google account linking | `Actions/Auth/{LinkGoogleAccount,UnlinkGoogleAccount,LinkGoogleAccountByVerifiedEmail}` |
+
+### 1.3 Patients
+
+| Feature | Source |
+| --- | --- |
+| Patient list, search, filters | `Livewire/Patients/Index` |
+| Create / edit patient | `Patients/Index::savePatient`, `Patients/Show::saveEdit` |
+| Patient record page | `Livewire/Patients/Show` (384 lines, 676-line view) |
+| Follow-up status | `Actions/Patients/UpdatePatientFollowUp`, `PatientFollowUpStatus` |
+| Contact log | `Livewire/Patients/Contacts`, `Actions/Patients/{Record,Update,Delete}PatientContact` |
+| Return intervals | `Actions/Patients/{SaveReturnIntervals,PreviewReturnIntervalImpact,ResetFollowUpCycle}` |
+| Archive + erasure | `Actions/Patients/{ArchivePatient,PurgePatientRecords}`, `patient_erasures` |
+| Prontuário (PDF) | `Livewire/Patients/Prontuario`, `Support/Rendering` |
+| CPF audit | `Actions/Patients/AuditPatientCpfs`, `Console/Commands/AuditPatientCpf` |
+
+### 1.4 Procedures and photos
+
+| Feature | Source |
+| --- | --- |
+| New procedure (multi-step) | `Livewire/Procedures/Create` (307 lines, 329-line view) |
+| Edit procedure | `Livewire/Procedures/Edit` |
+| Photo upload + labels | `Patients/Show::uploadPhotos`, `PhotoLabel`, `procedure_photos` |
+| Face marking | `Actions/Procedures/SaveProcedureMarking`, `resources/js/face-marking-engine.js` (44 KB), `Support/Documents/FaceMarkerModel` |
+| Before/after gallery | `Livewire/Gallery/BeforeAfter` (282 lines, 424-line view) |
+| Returns | `Livewire/Procedures/Returns`, `procedure_returns` |
+| Procedure agreement | `Livewire/Procedures/Agreement`, `procedure_agreements` |
+
+### 1.5 Agreements and signatures
+
+| Feature | Source |
+| --- | --- |
+| Agreements hub | `Livewire/Patients/Agreements/Hub` |
+| Anamnese | `Agreements/Anamnese` |
+| Image authorization | `Agreements/ImageAuthorization` |
+| Service contract | `Agreements/ContratoServicos` |
+| Prepaid contract | `Agreements/ContratoPagamentoAntecipado` (433 lines) |
+| Withdrawal / interruption | `Agreements/DesistenciaInterrupcao` |
+| Signing core | `Actions/Signatures/*` (14 actions), `Support/Signatures/*` |
+| Signing links | `Actions/Signatures/{IssueSigningLink,OpenSigningLink,ConsumeSigningLink}`, `signing_link_issuances` |
+| Identity challenge | `Actions/Signatures/{ConfirmSignerIdentity,DeclarePatientIdentity}`, `IdentityChallengeOutcome` |
+| Archiving + integrity | `Support/Signatures/{DocumentArchiver,ContentHash,DocumentIntegrity}`, `Actions/Signatures/VerifyArchiveIntegrity` |
+
+### 1.6 Agenda
+
+| Feature | Source |
+| --- | --- |
+| Calendar | `Livewire/Agenda`, `Livewire/Dashboard` (466 lines), `resources/js/calendar-drag.js` |
+| Appointment form | `Livewire/Scheduling/AppointmentForm` |
+| Today / tomorrow lists | `Livewire/Scheduling/{TodayAgenda,TomorrowList}` |
+| Confirm / outcome | `Actions/Scheduling/{ConfirmAppointment,RecordAppointmentOutcome,Undo*}` |
+| Move appointment | `Actions/Scheduling/{MoveAppointment,FindOverlappingAppointment}` |
+| WhatsApp confirmation | `Support/Messaging/WhatsAppLink`, `Actions/Scheduling/RecordWhatsAppOpened` |
+| Google Calendar sync | 25 actions under `Actions/Scheduling`, 7 jobs under `app/Jobs`, `google_calendar_connections`, `unlinked_google_slots`, webhook controller |
+
+### 1.7 Documents, plans, reports
+
+| Feature | Source |
+| --- | --- |
+| Document centre | `Livewire/Documents/Index`, `Actions/Documents/ListPatientDocuments` |
+| Document printing | `Http/Controllers/Documents/PrintController` |
+| Share links | `Actions/Documents/AuthorizeShareLink`, `resources/js/signing-link-share.js` |
+| Treatment plans | `Livewire/TreatmentPlans/{Index,Create,Edit,PublicView}` |
+| Plan PDF | `Http/Controllers/TreatmentPlans/PdfController`, `Support/Rendering/TreatmentPlanPdf` |
+| Statistics | `Livewire/Statistics/Index`, `Actions/Statistics/SummarizeProcedureYear` |
+| Bug reports | `Livewire/Reports/BugReportForm`, `bug_reports` |
+| Guided tour | `Livewire/AppTour`, `resources/js/app-tour.js` (15 KB) |
+
+### 1.8 Settings
+
+| Feature | Source |
+| --- | --- |
+| Perfil | `pages/settings/⚡profile` — ported |
+| Segurança | `pages/settings/⚡security`, `⚡two-factor-setup-modal`, `⚡google-connection` |
+| Integrações | `pages/settings/⚡google-calendar` |
+| Plano | `pages/settings/⚡subscription`, `SubscriptionPlan` |
+| Service catalog | `pages/settings/⚡service-catalog` (515 lines), `service_catalog_items` |
+| Appearance | `pages/settings/⚡appearance` |
+| Delete account | `pages/settings/⚡delete-user-modal` |
+
+### 1.9 Admin
+
+| Feature | Source |
+| --- | --- |
+| User list | `Livewire/Admin/UserList` |
+| Lead list + invites | `Livewire/Admin/LeadList`, `Actions/Leads/{InviteLead,SendInviteLink}` |
+| WhatsApp invite | `Http/Controllers/Admin/InvitationWhatsAppController`, `Support/Invitations/*` |
+| Network diagnostics | `Http/Controllers/Admin/NetworkDiagnosticsController` |
+| Bug report attachments | `Http/Controllers/Reports/DownloadBugReportAttachmentController` |
+
+### 1.10 Scheduled and console work
+
+`PurgeStaleLeads`, `PurgeExpiredPatientRecords`, `BackfillAppointments`,
+`BackfillLeadUsers`, `BackfillSignatureArchives`, `VerifySignatureArchives`,
+`CheckLaunchReadiness`, `CheckSignatureConfiguration`, `SeedDefaultCatalogs`,
+`GenerateSlugs`, `StampBetaTesters`, `MigrateFaceDrawingData`,
+`AuditPatientCpf`.
+
+---
+
+## 2. Foundations
+
+These unblock whole domains. A screen piece that depends on an unfinished
+foundation is the one case where an agent should stop and port the foundation
+first.
+
+| # | Foundation | Unblocks | Status |
+| --- | --- | --- | --- |
+| F1 | `Patient` model + `patients`, `patient_contacts` tables, `for_user` scoping | all of §3.2 onward | `todo` |
+| F2 | Object storage (private R2/S3 disk, short-lived URLs) — `Services/StorageService` | photos, documents, archives | `todo` |
+| F3 | `Procedure`, `ProcedurePhoto`, `ProcedureReturn` models + tables | §3.3, gallery, dashboard | `todo` |
+| F4 | HTML→PDF rendering (replaces dompdf) | prontuário, plan PDF, signed documents | `spike` |
+| F5 | Signature core: `signature_events`, `pending_signatures`, content hash, archiver, QR, append-only guards | §3.4, public signing, verification | `todo` |
+| F6 | Google OAuth + Calendar client | sign-in, settings integrations, agenda sync | `todo` |
+| F7 | TOTP two-factor + recovery codes | settings Segurança | `todo` |
+| F8 | `ServiceCatalogItem` + default catalog seeding | procedure form, treatment plans | `todo` |
+| F9 | `UserReturnInterval` + return projection | returns, dashboard opportunities | `todo` |
+| F10 | `Invitation` model + invite mail/WhatsApp link | admin, invite registration | `todo` |
+| F11 | Money (BRL) and CPF input masks as shared components | patient form, plans, prepaid contract | partly done (`support::identity`) |
+| F12 | Admin role on `User` + policy | §3.9 | `todo` |
+
+> **F4 is the one real unknown.** Three ported surfaces need server-rendered
+> PDFs. Spike it before promising any of them: check whether a Rust crate
+> renders the existing Blade-derived HTML faithfully, or whether those
+> documents move to a different generation path entirely.
+
+---
+
+## 3. Port tree
+
+Order within a domain matters; domains themselves can be worked in parallel
+once their foundations land.
+
+### 3.1 Settings (continues)
+
+- **1.1 Segurança — password change** · `pages/settings/⚡security` · depends: none · `next`
+- **1.2 Segurança — two-factor** · `⚡two-factor-setup-modal`, `two-factor/⚡recovery-codes` · depends: F7
+- **1.3 Segurança — Google account** · `⚡google-connection` · depends: F6
+- **1.4 Integrações — Google Calendar** · `⚡google-calendar` · depends: F6
+- **1.5 Plano** · `⚡subscription` · depends: none
+- **1.6 Delete account** · `⚡delete-user-modal` · depends: F1 (cascades through patient data)
+- **1.7 Service catalog** · `⚡service-catalog` · depends: F8
+
+### 3.2 Patients
+
+- **2.1 Listing, search, filters** · `Patients/Index` + view · depends: F1
+- **2.2 New patient modal** · `Index::savePatient`, `patient-combobox.js` · depends: 2.1, F11
+- **2.3 Row actions** — follow-up status, contact log, archive · `Actions/Patients/*` · depends: 2.1
+- **2.4 Show page shell** — header, identity, timeline · `Patients/Show` · depends: 2.1, F3
+  - **2.4.1 Edit patient** · `Show::openEdit/saveEdit` · depends: 2.4
+  - **2.4.2 Photo upload** · `Show::uploadPhotos` · depends: 2.4, F2, F3
+  - **2.4.3 Photo gallery + comparison** · `Show::openGallery/openComparison` · depends: 2.4.2
+  - **2.4.4 Delete procedure** · `Show::deleteProcedure` · depends: 2.4, F3
+  - **2.4.5 Follow-up panel** · `Show::saveFollowUp` · depends: 2.4, F9
+- **2.5 Contacts screen** · `Patients/Contacts` · depends: 2.3
+- **2.6 Return intervals** · `Actions/Patients/SaveReturnIntervals` · depends: F9
+- **2.7 Prontuário PDF** · `Patients/Prontuario` · depends: 2.4, F4
+- **2.8 Archive + erasure** · `ArchivePatient`, `PurgePatientRecords`, `patient_erasures` · depends: 2.3
+
+### 3.3 Procedures
+
+- **3.1 New procedure — steps 1–2** (service, category, date, value) · `Procedures/Create` · depends: F3, F8
+- **3.2 New procedure — photos step** · `Create::updatedNewPhotos` · depends: 3.1, F2
+- **3.3 New procedure — face marking** · `SaveProcedureMarking`, `face-marking-engine.js` · depends: 3.2 · **large, split again when started**
+- **3.4 New procedure — return step** · `Create::expectedReturnDate` · depends: 3.1, F9
+- **3.5 Edit procedure** · `Procedures/Edit` · depends: 3.1
+- **3.6 Returns list** · `Procedures/Returns` · depends: F9
+- **3.7 Before/after gallery** · `Gallery/BeforeAfter` · depends: 2.4.3
+
+### 3.4 Agreements and signatures
+
+- **4.1 Signature core** · `Actions/Signatures/RecordSignatureEvent`, `Support/Signatures/*` · depends: F5 · **do first**
+- **4.2 Agreements hub** · `Agreements/Hub` · depends: 4.1, 2.4
+- **4.3 Image authorization** · `Agreements/ImageAuthorization` · depends: 4.2 · *smallest agreement — port it first as the pattern*
+- **4.4 Anamnese** · `Agreements/Anamnese` · depends: 4.3
+- **4.5 Service contract** · `Agreements/ContratoServicos` · depends: 4.3
+- **4.6 Withdrawal / interruption** · `Agreements/DesistenciaInterrupcao` · depends: 4.3
+- **4.7 Prepaid contract** · `Agreements/ContratoPagamentoAntecipado` · depends: 4.3, F11 · **large**
+- **4.8 Procedure agreement** · `Procedures/Agreement` · depends: 4.3, 3.1
+- **4.9 Signing links** · `IssueSigningLink`, `signing-link-share.js` · depends: 4.1
+- **4.10 Public signing page** · `Livewire/PublicSign` · depends: 4.9 · **large, split by step**
+- **4.11 Identity challenge** · `ConfirmSignerIdentity`, `DeclarePatientIdentity` · depends: 4.10
+- **4.12 Public verification** · `Signatures/VerifyController` · depends: 4.1
+- **4.13 Signed document download** · `DownloadSignedDocumentController` · depends: 4.1, F2
+- **4.14 Archive integrity command** · `VerifySignatureArchives` · depends: 4.1
+
+### 3.5 Agenda
+
+- **5.1 Appointment model + tables** · `appointments`, `appointment_removals` · depends: F1
+- **5.2 Today / tomorrow lists** · `Scheduling/{TodayAgenda,TomorrowList}` · depends: 5.1
+- **5.3 Appointment form** · `Scheduling/AppointmentForm` · depends: 5.1
+- **5.4 Confirm, outcome, undo** · `Actions/Scheduling/{Confirm,RecordOutcome,Undo*}` · depends: 5.2
+- **5.5 WhatsApp confirmation link** · `Support/Messaging/WhatsAppLink` · depends: 5.2
+- **5.6 Calendar grid** · `Livewire/Agenda`, `Support/Scheduling/WeekTimeGrid` · depends: 5.1
+- **5.7 Drag to move** · `calendar-drag.js`, `MoveAppointment` · depends: 5.6
+- **5.8 Link procedure to appointment** · `LinkProcedureToAppointment` · depends: 5.1, 3.1
+- **5.9 Google Calendar connection** · `ConnectGoogleCalendar` · depends: F6, 1.4
+- **5.10 Export to Google** · `SyncAppointmentToGoogle`, `ExportAppointmentToGoogle` job · depends: 5.9
+- **5.11 Import from Google** · `ReconcileGoogleCalendarEvents`, `unlinked_google_slots` · depends: 5.9
+- **5.12 Webhook + channel renewal** · `GoogleCalendarWebhookController`, `RenewGoogleCalendarChannels` · depends: 5.11
+
+### 3.6 Dashboard
+
+- **6.1 Today panel** · `Livewire/Dashboard` · depends: 5.2
+- **6.2 Period navigation** · `Dashboard::show{Previous,Next,Current}Period` · depends: 6.1
+- **6.3 Opportunities** (overdue returns, pending docs) · depends: 6.1, F9, 4.2
+- **6.4 Day detail** · `Dashboard::openDayDetail` · depends: 6.1
+
+### 3.7 Documents and plans
+
+- **7.1 Document centre** · `Documents/Index`, `ListPatientDocuments` · depends: 4.2
+- **7.2 Share links** · `AuthorizeShareLink` · depends: 7.1, 4.9
+- **7.3 Printing** · `Documents/PrintController` · depends: 7.1, F4
+- **7.4 Treatment plan list** · `TreatmentPlans/Index` · depends: F1, F8
+- **7.5 Create plan** · `TreatmentPlans/Create` · depends: 7.4, F11
+- **7.6 Edit plan** · `TreatmentPlans/Edit` · depends: 7.5
+- **7.7 Public plan view** · `TreatmentPlans/PublicView` · depends: 7.5
+- **7.8 Plan PDF** · `TreatmentPlans/PdfController` · depends: 7.5, F4
+- **7.9 Statistics** · `Statistics/Index` · depends: 3.1
+
+### 3.8 Account and onboarding
+
+- **8.1 Password reset** · Fortify `forgot`/`reset` views · depends: none
+- **8.2 Email verification** · `verify-email` · depends: none
+- **8.3 Google sign-in** · `AuthenticateWithGoogle` · depends: F6
+- **8.4 Invite registration** · `Auth/InviteRegister` · depends: F10
+- **8.5 Guided tour** · `AppTour`, `app-tour.js` · depends: most screens — do late
+- **8.6 Bug report** · `Reports/BugReportForm` · depends: F2
+
+### 3.9 Admin
+
+- **9.1 Admin role + policy** · depends: F12
+- **9.2 User list** · `Admin/UserList` · depends: 9.1
+- **9.3 Lead list** · `Admin/LeadList` · depends: 9.1
+- **9.4 Invite a lead** · `InviteLead`, `SendInviteLink` · depends: 9.3, F10
+- **9.5 WhatsApp invite** · `InvitationWhatsAppController` · depends: 9.4
+- **9.6 Network diagnostics** · `Admin/NetworkDiagnosticsController` · depends: 9.1
+
+### 3.10 Maintenance
+
+- **10.1 Purge stale leads** · `PurgeStaleLeads` · depends: none — leads are ported
+- **10.2 Purge expired patient records** · `PurgeExpiredPatientRecords` · depends: 2.8
+- **10.3 SEO sitemap + robots** · `Seo/*` · depends: none
+- **10.4 Launch readiness check** · `CheckLaunchReadiness` · depends: most of the above
+
+---
+
+## 4. Starting points that are not blocked
+
+Anyone picking up work right now can take any of these without waiting:
+
+| Piece | Why it's free |
+| --- | --- |
+| 1.1 Segurança — password change | framework has password updates |
+| 1.5 Plano | static content |
+| 8.1 Password reset | framework has reset tokens and mail |
+| 8.2 Email verification | framework has verification |
+| 10.1 Purge stale leads | `leads` is ported |
+| 10.3 Sitemap + robots | no model work |
+| F1 Patient model | nothing before it |
+| F2 Storage | nothing before it |
+| F4 PDF spike | nothing before it, and it gates three screens |
