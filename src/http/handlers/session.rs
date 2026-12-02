@@ -4,7 +4,7 @@ use laravel::head::{self, Head};
 use laravel::inertia::{self, Inertia, Page};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
-use laravel::validation::ValidRequest;
+use laravel::validation::{ValidRequest, invalid};
 
 use crate::http::handlers::dashboard;
 use crate::models::User;
@@ -40,18 +40,21 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
     let limit = Limit::per_minute(5);
     let key = format!("login:{}|{}", login.email, login.request().ip());
 
-    rate_limit::check(&key, limit).await??;
+    if let Err(throttled) = rate_limit::check(&key, limit).await? {
+        let seconds = throttled.retry_after().as_secs().max(1);
 
-    if let Err(error) = auth
-        .attempt(&login.email, &login.password)
-        .remember(login.remember)
-        .await
-    {
-        rate_limit::hit(&key, limit).await?;
-
-        return Err(error);
+        invalid!(email => format!(
+            "O número limite de tentativas de login foi atingido. Tente novamente em {seconds} segundos."
+        ));
     }
 
+    let Some(user) = auth.validate(&login.email, &login.password).await? else {
+        rate_limit::hit(&key, limit).await?;
+
+        invalid!(email => "As credenciais indicadas não coincidem com as registradas no sistema.");
+    };
+
+    auth.login(&user).remember(login.remember).await?;
     rate_limit::clear(&key).await?;
 
     Ok(Redirect::intended(dashboard::show, ()))

@@ -31,6 +31,28 @@ async fn wrong_credentials_are_rejected(app: Application) -> laravel::Result<()>
     app.post("/login")
         .form([("email", "marina@exemplo.com.br"), ("password", "errada")])
         .await
+        .assert_invalid_messages(&[(
+            "email",
+            "As credenciais indicadas não coincidem com as registradas no sistema.",
+        )])
+        .assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn repeated_failures_are_throttled(app: Application) -> laravel::Result<()> {
+    create!(User::factory() { email: "marina@exemplo.com.br" }).await?;
+
+    for _ in 0..5 {
+        app.post("/login")
+            .form([("email", "marina@exemplo.com.br"), ("password", "errada")])
+            .await;
+    }
+
+    app.post("/login")
+        .form([("email", "marina@exemplo.com.br"), ("password", "password")])
+        .await
         .assert_invalid(&["email"])
         .assert_guest();
 
