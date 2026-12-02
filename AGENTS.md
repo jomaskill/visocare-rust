@@ -61,6 +61,10 @@ Read the source of truth in `../viso` (Blade views, Livewire components, Flux
 component stubs under `vendor/livewire/flux`) rather than guessing at markup,
 classes or copy.
 
+[`docs/PORT-PLAN.md`](docs/PORT-PLAN.md) lists every feature the PHP app has and
+the order the port follows. Pick a piece from its tree, check its dependencies
+are `done`, and mark the piece `done` in the same commit that finishes it.
+
 ## Skills
 
 Load the relevant skill under `.agents/skills/` when working on these areas:
