@@ -37,12 +37,13 @@ interface NavItem {
     label: string;
     icon: ComponentType<SVGProps<SVGSVGElement>>;
     onMobileBar: boolean;
+    href?: string;
 }
 
 const items: NavItem[] = [
-    { key: 'painel', label: 'Painel', icon: LayoutGridIcon, onMobileBar: true },
+    { key: 'painel', label: 'Painel', icon: LayoutGridIcon, onMobileBar: true, href: '/inicio' },
     { key: 'agenda', label: 'Agenda', icon: CalendarDaysIcon, onMobileBar: true },
-    { key: 'pacientes', label: 'Pacientes', icon: UsersIcon, onMobileBar: true },
+    { key: 'pacientes', label: 'Pacientes', icon: UsersIcon, onMobileBar: true, href: '/patients' },
     { key: 'documentos', label: 'Documentos', icon: DocumentTextIcon, onMobileBar: true },
     { key: 'fotos', label: 'Fotos', icon: PhotoIcon, onMobileBar: true },
     { key: 'orcamentos', label: 'Orçamentos', icon: CurrencyDollarIcon, onMobileBar: true },
@@ -143,15 +144,17 @@ export default function AppLayout({ current, children }: { current: NavKey; chil
                     {items
                         .filter((item) => item.onMobileBar)
                         .map((item) => (
-                            <span
+                            <NavLink
                                 key={item.key}
+                                href={item.href}
+                                aria-current={item.key === current ? 'page' : undefined}
                                 className={`flex min-w-[3.5rem] flex-col items-center gap-0.5 rounded-xl px-3 py-1 transition-colors ${
                                     item.key === current ? 'text-deep-rose' : 'text-zinc-400'
                                 }`}
                             >
                                 <item.icon className="size-6" />
                                 <span className="text-[10px] font-medium">{item.label}</span>
-                            </span>
+                            </NavLink>
                         ))}
                 </div>
             </nav>
@@ -183,7 +186,8 @@ function SidebarItem({ item, current }: { item: NavItem; current: NavKey }) {
     const active = item.key === current;
 
     return (
-        <span
+        <NavLink
+            href={item.href}
             aria-current={active ? 'page' : undefined}
             className={`relative my-px flex h-8 w-full items-center gap-3 rounded-lg border px-3 py-0 text-start ${
                 active
@@ -193,7 +197,29 @@ function SidebarItem({ item, current }: { item: NavItem; current: NavKey }) {
         >
             <item.icon className="size-4" />
             <div className="flex-1 truncate text-sm font-medium">{item.label}</div>
-        </span>
+        </NavLink>
+    );
+}
+
+/// Screens that aren't ported yet have no href and render as plain text.
+function NavLink({
+    href,
+    children,
+    ...props
+}: {
+    href?: string;
+    children: ReactNode;
+    className?: string;
+    'aria-current'?: 'page';
+}) {
+    if (!href) {
+        return <span {...props}>{children}</span>;
+    }
+
+    return (
+        <Link href={href} {...props}>
+            {children}
+        </Link>
     );
 }
 

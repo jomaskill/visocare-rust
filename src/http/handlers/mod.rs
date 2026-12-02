@@ -1,7 +1,9 @@
+pub mod cep;
 pub mod dashboard;
 pub mod landing;
 pub mod password_reset;
 pub mod password_reset_link;
+pub mod patients;
 pub mod privacy;
 pub mod session;
 pub mod settings;

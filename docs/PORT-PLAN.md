@@ -35,6 +35,8 @@ investigation before it can be estimated).
 | Settings · Plano | Plan badge from `beta_tester_at` and Spatie plan roles; `roles` + `model_has_roles` tables |
 | Password reset | `/forgot-password`, `/reset-password/{token}`, pt-BR reset e-mail, shared auth layout |
 | F1 · Patient model | `patients`, `patient_contacts`, `Patient::for_user`, slugs, contract/challenge/age helpers |
+| Patients · listing | `/patients` with search, archived view, follow-up badge, pagination; Painel/Pacientes nav links |
+| Patients · new patient | Modal with shared identity fields, CEP autofill via ViaCEP, CPF/CEP/phone masks |
 
 ---
 
@@ -184,7 +186,7 @@ first.
 | F8 | `ServiceCatalogItem` + default catalog seeding | procedure form, treatment plans | `todo` |
 | F9 | `UserReturnInterval` + return projection | returns, dashboard opportunities | `todo` |
 | F10 | `Invitation` model + invite mail/WhatsApp link | admin, invite registration | `todo` |
-| F11 | Money (BRL) and CPF input masks as shared components | patient form, plans, prepaid contract | partly done (`support::identity`) |
+| F11 | Money (BRL) and CPF input masks as shared components | patient form, plans, prepaid contract | partly done (`support::identity`, `lib/masks.ts`: CPF, CEP, phone) |
 | F12 | Admin role on `User` + policy | §3.9 | partly done (`roles`, `model_has_roles`) |
 
 > **F4 is the one real unknown.** Three ported surfaces need server-rendered
@@ -211,9 +213,10 @@ once their foundations land.
 
 ### 3.2 Patients
 
-- **2.1 Listing, search, filters** · `Patients/Index` + view · depends: F1 · `next`
-- **2.2 New patient modal** · `Index::savePatient`, `patient-combobox.js` · depends: 2.1, F11
-- **2.3 Row actions** — follow-up status, contact log, archive · `Actions/Patients/*` · depends: 2.1
+- **2.1 Listing, search, filters** · `Patients/Index` + view · depends: F1 · `done`
+  - **2.1.1 Data filters and row badges** — the Docs pendentes, Retorno em atraso, Com orçamento, Procedimento recente and Sem atividade recente tabs, plus the return, docs, last-procedure and budget badges · depends: 2.1, 3.1, 4.2, 7.4, F9
+- **2.2 New patient modal** · `Index::savePatient`, `x-patient-identity-fields`, `CepLookupService` · depends: 2.1, F11 · `done`
+- **2.3 Row actions** — follow-up status, contact log, archive · `Actions/Patients/*` · depends: 2.1 · `next`
 - **2.4 Show page shell** — header, identity, timeline · `Patients/Show` · depends: 2.1, F3
   - **2.4.1 Edit patient** · `Show::openEdit/saveEdit` · depends: 2.4
   - **2.4.2 Photo upload** · `Show::uploadPhotos` · depends: 2.4, F2, F3
@@ -322,6 +325,6 @@ Anyone picking up work right now can take any of these without waiting:
 | 8.2 Email verification | framework has verification |
 | 10.1 Purge stale leads | `leads` is ported |
 | 10.3 Sitemap + robots | no model work |
-| 2.1 Patient listing | F1 is done |
+| 2.3 Row actions | 2.1 is done |
 | F2 Storage | nothing before it |
 | F4 PDF spike | nothing before it, and it gates three screens |

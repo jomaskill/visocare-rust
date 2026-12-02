@@ -1,0 +1,226 @@
+import { router } from '@inertiajs/react';
+import { Archive, MessagesSquare, Plus, Search, Users, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+
+import { EmptyState, emptyStateActionClasses } from '@/components/empty-state';
+import { Pagination, type PaginationLink } from '@/components/pagination';
+import { NewPatientDialog } from '@/components/patients/new-patient-dialog';
+import AppLayout from '@/layouts/app';
+
+interface PatientRow {
+    id: number;
+    name: string;
+    initial: string;
+    phone: string | null;
+    followUpStatus: 'a_contatar' | 'aguardando_resposta' | 'sem_interesse';
+    followUpLabel: string;
+    lastContacted: string | null;
+    nextContact: string | null;
+}
+
+interface Props {
+    patients: {
+        data: PatientRow[];
+        links: PaginationLink[];
+    };
+    filters: {
+        search: string;
+        filter: 'all' | 'archived';
+    };
+}
+
+const statusTones: Record<PatientRow['followUpStatus'], string> = {
+    a_contatar: 'bg-[#FAF5F5] text-[#C18080]',
+    aguardando_resposta: 'bg-amber-50 text-amber-600',
+    sem_interesse: 'bg-zinc-100 text-zinc-500',
+};
+
+export default function Index({ patients, filters }: Props) {
+    const [search, setSearch] = useState(filters.search);
+    const [creating, setCreating] = useState(false);
+    const archived = filters.filter === 'archived';
+
+    useSearch(search, filters);
+
+    return (
+        <AppLayout current="pacientes">
+            <div className="mx-auto max-w-4xl space-y-5 pb-6" data-tour-page="patients">
+                <div className="flex items-center justify-between" data-tour="patients-header">
+                    <div>
+                        <h1 className="font-serif text-2xl font-semibold text-charcoal">
+                            {archived ? 'Pacientes arquivados' : 'Pacientes'}
+                        </h1>
+                        <p className="mt-0.5 text-sm text-zinc-400">Gerencie seus pacientes</p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setCreating(true)}
+                        data-tour="patients-create"
+                        className="flex items-center gap-2 rounded-xl bg-[#C18080] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all active:scale-95"
+                    >
+                        <Plus aria-hidden="true" className="size-4" />
+                        Novo
+                    </button>
+                </div>
+
+                <NewPatientDialog open={creating} onOpenChange={setCreating} />
+
+                <div data-tour="patients-search" className="relative">
+                    <Search
+                        aria-hidden="true"
+                        className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400"
+                    />
+                    <input
+                        type="search"
+                        value={search}
+                        onChange={(event) => setSearch(event.target.value)}
+                        placeholder="Buscar por nome, telefone ou CPF..."
+                        aria-label="Buscar pacientes"
+                        className="block h-10 w-full appearance-none rounded-lg border border-zinc-200 border-b-zinc-300/80 bg-white ps-9 pe-10 text-base text-zinc-700 shadow-xs placeholder-zinc-400 sm:text-sm [&::-webkit-search-cancel-button]:hidden"
+                    />
+                    {search && (
+                        <button
+                            type="button"
+                            onClick={() => setSearch('')}
+                            aria-label="Limpar busca"
+                            className="absolute end-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-800/5 hover:text-zinc-800"
+                        >
+                            <X aria-hidden="true" className="size-4" />
+                        </button>
+                    )}
+                </div>
+
+                <div className="space-y-3" data-tour="patients-list">
+                    {patients.data.length > 0 ? (
+                        patients.data.map((patient) => <PatientCard key={patient.id} patient={patient} />)
+                    ) : (
+                        <Empty
+                            search={filters.search}
+                            archived={archived}
+                            onClear={() => setSearch('')}
+                            onCreate={() => setCreating(true)}
+                        />
+                    )}
+                </div>
+
+                <Pagination links={patients.links} />
+            </div>
+        </AppLayout>
+    );
+}
+
+function useSearch(search: string, filters: Props['filters']) {
+    const first = useRef(true);
+
+    useEffect(() => {
+        if (first.current) {
+            first.current = false;
+            return;
+        }
+
+        const timeout = window.setTimeout(() => {
+            router.get(
+                '/patients',
+                {
+                    busca: search || undefined,
+                    filtro: filters.filter === 'all' ? undefined : filters.filter,
+                },
+                { preserveState: true, preserveScroll: true, replace: true },
+            );
+        }, 300);
+
+        return () => window.clearTimeout(timeout);
+    }, [search, filters.filter]);
+}
+
+function PatientCard({ patient }: { patient: PatientRow }) {
+    return (
+        <div className="rounded-2xl border border-zinc-100 bg-white shadow-sm transition-all hover:border-muted-beige hover:shadow-md">
+            <div className="flex items-center gap-4 p-4">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-full border border-muted-beige bg-[#FAF5F5]">
+                    <span className="text-sm font-semibold text-[#C18080]">{patient.initial}</span>
+                </div>
+
+                <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium text-charcoal">{patient.name}</p>
+                    {patient.phone && <p className="truncate text-xs text-zinc-400">{patient.phone}</p>}
+
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        <span
+                            data-follow-up-status={patient.followUpStatus}
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${statusTones[patient.followUpStatus]}`}
+                        >
+                            <MessagesSquare aria-hidden="true" className="size-2.5" />
+                            {patient.followUpLabel}
+                        </span>
+                    </div>
+
+                    {(patient.lastContacted || patient.nextContact) && (
+                        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[10px] text-zinc-400">
+                            {patient.lastContacted && <span>Último contato: {patient.lastContacted}</span>}
+                            {patient.nextContact && <span>Próximo contato: {patient.nextContact}</span>}
+                        </p>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function Empty({
+    search,
+    archived,
+    onClear,
+    onCreate,
+}: {
+    search: string;
+    archived: boolean;
+    onClear: () => void;
+    onCreate: () => void;
+}) {
+    if (search) {
+        return (
+            <EmptyState
+                icon={Search}
+                eyebrow="Busca sem resultado"
+                title="Nenhum paciente por aqui"
+                description="Não encontramos pacientes com esse termo. Limpe a busca para voltar à sua lista completa."
+            >
+                <button type="button" onClick={onClear} className={emptyStateActionClasses}>
+                    <X aria-hidden="true" className="size-4" />
+                    Limpar busca
+                </button>
+            </EmptyState>
+        );
+    }
+
+    if (archived) {
+        return (
+            <EmptyState
+                icon={Archive}
+                eyebrow="Filtro aplicado"
+                title="Nada neste recorte"
+                description="Seus pacientes continuam organizados. Volte à visão geral para consultar a lista completa."
+            >
+                <button type="button" onClick={() => router.get('/patients')} className={emptyStateActionClasses}>
+                    <Users aria-hidden="true" className="size-4" />
+                    Ver todos os pacientes
+                </button>
+            </EmptyState>
+        );
+    }
+
+    return (
+        <EmptyState
+            icon={Users}
+            eyebrow="Seu cuidado começa aqui"
+            title="Cadastre seu primeiro paciente"
+            description="Crie um prontuário organizado para reunir procedimentos, fotos, documentos e planos de tratamento."
+        >
+            <button type="button" onClick={onCreate} className={emptyStateActionClasses}>
+                <Plus aria-hidden="true" className="size-4" />
+                Cadastrar primeiro paciente
+            </button>
+        </EmptyState>
+    );
+}

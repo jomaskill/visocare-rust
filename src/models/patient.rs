@@ -58,6 +58,16 @@ impl Patient {
         Patient::user_id.eq(user.id) & Patient::deleted_at.is_null()
     }
 
+    /// The professional's archived patients, kept while the law requires.
+    pub fn archived_for(user: &User) -> Condition {
+        Patient::user_id.eq(user.id) & Patient::deleted_at.is_not_null()
+    }
+
+    /// Name, phone or CPF containing the term.
+    pub fn matching(term: &str) -> Condition {
+        Patient::name_like(term) | Patient::phone.contains(term) | Patient::cpf.contains(term)
+    }
+
     pub fn name_like(term: &str) -> Condition {
         Patient::name.contains(term)
     }
@@ -194,6 +204,16 @@ pub enum PatientFollowUpStatus {
 }
 
 impl PatientFollowUpStatus {
+    pub const ALL: [Self; 3] = [Self::AContatar, Self::AguardandoResposta, Self::SemInteresse];
+
+    pub fn value(self) -> &'static str {
+        match self {
+            Self::AContatar => "a_contatar",
+            Self::AguardandoResposta => "aguardando_resposta",
+            Self::SemInteresse => "sem_interesse",
+        }
+    }
+
     pub fn label(self) -> &'static str {
         match self {
             Self::AContatar => "A contatar",
