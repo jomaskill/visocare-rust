@@ -1,5 +1,7 @@
-import { router, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { useEffect } from 'react';
 import type { ComponentType, ReactNode, SVGProps } from 'react';
+import { toast } from 'sonner';
 
 import {
     DropdownMenu,
@@ -8,6 +10,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Toaster } from '@/components/ui/sonner';
 import {
     BookOpenTextIcon,
     BugAntIcon,
@@ -50,7 +53,15 @@ const actionClasses =
     'mb-3 flex w-full items-center gap-3 rounded-xl border border-muted-beige bg-rose-quartz px-3 py-2.5 text-sm font-medium text-deep-rose transition-colors hover:bg-zinc-100';
 
 export default function AppLayout({ current, children }: { current: NavKey; children: ReactNode }) {
-    const { auth } = usePage<{ auth: AuthUser | null }>().props;
+    const page = usePage<{ auth: AuthUser | null }>();
+    const auth = page.props.auth;
+    const flashed = page.flash.toast;
+
+    useEffect(() => {
+        if (typeof flashed === 'string') {
+            toast.success(flashed);
+        }
+    }, [flashed]);
 
     return (
         <div data-app-shell className="min-h-screen bg-rose-quartz text-charcoal antialiased lg:flex">
@@ -144,17 +155,21 @@ export default function AppLayout({ current, children }: { current: NavKey; chil
                         ))}
                 </div>
             </nav>
+
+            <Toaster position="top-center" />
         </div>
     );
 }
 
-/// Every destination but logout is disabled until those screens are ported.
+/// The service catalog and bug report are disabled until those screens are ported.
 function UserMenu({ align, children }: { align: 'start' | 'end'; children: ReactNode }) {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
             <DropdownMenuContent align={align} side="top" className="w-56">
-                <DropdownMenuItem disabled>Configurações</DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                    <Link href="/settings">Configurações</Link>
+                </DropdownMenuItem>
                 <DropdownMenuItem disabled>Catálogo de Serviços</DropdownMenuItem>
                 <DropdownMenuItem disabled>Relatar um Bug</DropdownMenuItem>
                 <DropdownMenuSeparator />
