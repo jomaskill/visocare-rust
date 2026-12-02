@@ -1,5 +1,7 @@
 use laravel::auth::{Authenticatable, RememberToken};
+use laravel::db::{self, col};
 use laravel::hash::PasswordHash;
+use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
@@ -26,11 +28,15 @@ pub struct User {
     pub electronic_terms_hash: Option<String>,
     pub electronic_terms_ip: Option<String>,
     pub electronic_terms_user_agent: Option<String>,
+    pub beta_tester_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
 
 impl User {
+    /// The class name the PHP app stores in polymorphic columns for a user...
+    pub const MORPH_TYPE: &str = r"App\Models\User";
+
     /// The first letter of the first and last name parts, for the avatar.
     pub fn initials(&self) -> String {
         let mut parts = self.name.split_whitespace();
@@ -56,6 +62,72 @@ impl User {
         let registration = self.council_registration.as_deref()?;
 
         Some(council.formatted_registration(registration))
+    }
+
+    /// Beta testers keep the beta plan; everyone else gets their highest plan
+    /// role, or the free plan when they hold none.
+    pub async fn subscription_plan(&self) -> laravel::Result<SubscriptionPlan> {
+        if self.beta_tester_at.is_some() {
+            return Ok(SubscriptionPlan::Beta);
+        }
+
+        let roles: Vec<String> = db::table("model_has_roles")
+            .join("roles", col("roles.id").eq(col("model_has_roles.role_id")))
+            .filter(col("model_has_roles.model_type").eq(Self::MORPH_TYPE))
+            .filter(col("model_has_roles.model_id").eq(self.id))
+            .pluck("roles.name")
+            .await?;
+
+        Ok(SubscriptionPlan::ALL
+            .into_iter()
+            .filter(|plan| {
+                plan.role_name()
+                    .is_some_and(|role| roles.iter().any(|name| name == role))
+            })
+            .max_by_key(|plan| plan.tier())
+            .unwrap_or(SubscriptionPlan::Free))
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum SubscriptionPlan {
+    Free,
+    Pro,
+    Beta,
+}
+
+impl SubscriptionPlan {
+    pub const ALL: [Self; 3] = [Self::Free, Self::Pro, Self::Beta];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Free => "Gratuito",
+            Self::Pro => "Profissional",
+            Self::Beta => "Beta",
+        }
+    }
+
+    /// The Spatie role that grants this plan; beta comes from `beta_tester_at`.
+    pub fn role_name(self) -> Option<&'static str> {
+        match self {
+            Self::Free => Some("plan_free"),
+            Self::Pro => Some("plan_pro"),
+            Self::Beta => None,
+        }
+    }
+
+    fn tier(self) -> u8 {
+        match self {
+            Self::Free => 0,
+            Self::Pro => 1,
+            Self::Beta => 2,
+        }
+    }
+}
+
+impl From<&User> for Address {
+    fn from(user: &User) -> Self {
+        Address::new(&user.email).with_name(&user.name)
     }
 }
 
