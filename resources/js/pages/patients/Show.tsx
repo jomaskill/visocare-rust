@@ -1,0 +1,173 @@
+import { ClipboardList } from 'lucide-react';
+
+import { EmptyState } from '@/components/empty-state';
+import { WhatsAppIcon } from '@/components/icons';
+import AppLayout from '@/layouts/app';
+
+type Category =
+    | 'toxina_botulinica'
+    | 'bio_stimulator'
+    | 'lips_filling'
+    | 'facial_filling'
+    | 'skinbooster'
+    | 'microagulhamento'
+    | 'pdo_liso'
+    | 'pdo_farpado'
+    | 'peel'
+    | 'laser'
+    | 'melasma'
+    | 'lipo_enzimatica'
+    | 'other';
+
+type PhotoLabel = 'antes' | 'depois' | 'marcacao' | 'retorno_15d';
+
+interface Procedure {
+    id: number;
+    title: string;
+    category: Category;
+    categoryLabel: string;
+    price: string | null;
+    date: string;
+    description: string | null;
+    photos: { label: PhotoLabel; name: string; count: number }[];
+}
+
+interface Props {
+    patient: {
+        id: number;
+        name: string;
+        initial: string;
+        phone: string | null;
+        cpf: string | null;
+        address: string | null;
+        notes: string | null;
+        whatsappUrl: string | null;
+    };
+    procedures: Procedure[];
+}
+
+const categoryTones: Record<Category, string> = {
+    toxina_botulinica: 'bg-purple-100 text-purple-700',
+    bio_stimulator: 'bg-green-100 text-green-700',
+    lips_filling: 'bg-rose-100 text-rose-700',
+    facial_filling: 'bg-pink-100 text-pink-700',
+    skinbooster: 'bg-blue-100 text-blue-700',
+    microagulhamento: 'bg-teal-100 text-teal-700',
+    pdo_liso: 'bg-indigo-100 text-indigo-700',
+    pdo_farpado: 'bg-violet-100 text-violet-700',
+    peel: 'bg-amber-100 text-amber-700',
+    laser: 'bg-orange-100 text-orange-700',
+    melasma: 'bg-fuchsia-100 text-fuchsia-700',
+    lipo_enzimatica: 'bg-cyan-100 text-cyan-700',
+    other: 'bg-gray-100 text-gray-700',
+};
+
+const photoTones: Record<PhotoLabel, string> = {
+    antes: 'bg-slate-100 text-slate-700',
+    depois: 'bg-emerald-100 text-emerald-700',
+    marcacao: 'bg-violet-100 text-violet-700',
+    retorno_15d: 'bg-sky-100 text-sky-700',
+};
+
+/** The Livewire `patients.show` record: identity header and clinical timeline. */
+export default function Show({ patient, procedures }: Props) {
+    return (
+        <AppLayout current="pacientes">
+            <div className="mx-auto max-w-4xl space-y-6 pb-6">
+                <div className="overflow-hidden rounded-2xl border border-zinc-100 bg-white shadow-sm">
+                    <div className="flex items-start gap-4 p-5">
+                        <div className="flex size-14 shrink-0 items-center justify-center rounded-full border-2 border-muted-beige bg-[#FAF5F5]">
+                            <span className="font-serif text-xl font-semibold text-[#C18080]">{patient.initial}</span>
+                        </div>
+                        <div className="min-w-0 flex-1">
+                            <h1 className="font-serif text-xl font-semibold text-charcoal">{patient.name}</h1>
+                            {patient.phone && (
+                                <a
+                                    href={`tel:${patient.phone}`}
+                                    className="text-sm text-zinc-400 transition-colors hover:text-[#C18080]"
+                                >
+                                    {patient.phone}
+                                </a>
+                            )}
+                            {patient.cpf && <p className="mt-0.5 text-xs text-zinc-400">CPF: {patient.cpf}</p>}
+                            {patient.address && <p className="mt-0.5 text-xs text-zinc-400">{patient.address}</p>}
+                            {patient.notes && (
+                                <p className="mt-2 text-sm leading-relaxed whitespace-pre-line text-zinc-500">
+                                    {patient.notes}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+
+                    {patient.whatsappUrl && (
+                        <div className="flex snap-x snap-mandatory overflow-x-auto border-t border-zinc-100">
+                            <a
+                                href={patient.whatsappUrl}
+                                target="_blank"
+                                rel="noopener"
+                                className="flex w-16 shrink-0 snap-start flex-col items-center gap-1 px-1 py-3 text-emerald-600 transition-colors hover:bg-emerald-50 active:bg-emerald-50"
+                            >
+                                <WhatsAppIcon className="size-5" />
+                                <span className="text-center text-[9px] leading-tight font-medium">WhatsApp</span>
+                            </a>
+                        </div>
+                    )}
+                </div>
+
+                {procedures.length === 0 ? (
+                    <EmptyState
+                        icon={ClipboardList}
+                        eyebrow="Linha do tempo clínica"
+                        title="Registre o primeiro procedimento"
+                        description="Comece o histórico clínico deste paciente com os detalhes do atendimento, valores e documentação fotográfica."
+                    />
+                ) : (
+                    <div className="space-y-5">
+                        {procedures.map((procedure) => (
+                            <TimelineEntry key={procedure.id} procedure={procedure} />
+                        ))}
+                    </div>
+                )}
+            </div>
+        </AppLayout>
+    );
+}
+
+function TimelineEntry({ procedure }: { procedure: Procedure }) {
+    return (
+        <article
+            data-procedure={procedure.id}
+            className="overflow-hidden rounded-2xl border border-zinc-100 bg-white shadow-sm"
+        >
+            <div className="p-4 pb-3">
+                <div className="flex flex-wrap items-center gap-2">
+                    <span
+                        className={`rounded-full px-2 py-0.5 text-xs font-medium ${categoryTones[procedure.category]}`}
+                    >
+                        {procedure.categoryLabel}
+                    </span>
+                    {procedure.price && <span className="text-xs text-zinc-400">{procedure.price}</span>}
+                </div>
+                <h3 className="mt-1.5 font-serif font-semibold text-charcoal">{procedure.title}</h3>
+                <p className="mt-0.5 text-xs text-zinc-400">{procedure.date}</p>
+                {procedure.description && (
+                    <p className="mt-2 text-sm leading-relaxed text-zinc-500">{procedure.description}</p>
+                )}
+            </div>
+
+            {procedure.photos.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
+                    {procedure.photos.map((photo) => (
+                        <span
+                            key={photo.label}
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${photoTones[photo.label]}`}
+                        >
+                            <span>{photo.count}</span>
+                            <span>{photo.name}</span>
+                        </span>
+                    ))}
+                </div>
+            )}
+        </article>
+    );
+}

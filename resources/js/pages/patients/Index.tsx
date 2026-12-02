@@ -1,5 +1,15 @@
-import { router } from '@inertiajs/react';
-import { Archive, MessageSquareText, MessagesSquare, Plus, RefreshCw, Search, Users, X } from 'lucide-react';
+import { Link, router } from '@inertiajs/react';
+import {
+    Archive,
+    ChevronRight,
+    MessageSquareText,
+    MessagesSquare,
+    Plus,
+    RefreshCw,
+    Search,
+    Users,
+    X,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { EmptyState, emptyStateActionClasses } from '@/components/empty-state';
@@ -155,6 +165,30 @@ function useSearch(search: string, filters: Props['filters']) {
     }, [search, filters.filter]);
 }
 
+/** Active patients open their record; archived ones have no page to open. */
+function PatientSummary({
+    patient,
+    archived,
+    children,
+}: {
+    patient: PatientRow;
+    archived: boolean;
+    children: React.ReactNode;
+}) {
+    const className = 'flex items-center gap-4 p-4';
+
+    if (archived) {
+        return <div className={className}>{children}</div>;
+    }
+
+    return (
+        <Link href={`/patients/${patient.id}`} className={className}>
+            {children}
+            <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-zinc-300" />
+        </Link>
+    );
+}
+
 const quickAction = 'inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors';
 
 function PatientCard({
@@ -174,7 +208,7 @@ function PatientCard({
 
     return (
         <div className="rounded-2xl border border-zinc-100 bg-white shadow-sm transition-all hover:border-muted-beige hover:shadow-md">
-            <div className="flex items-center gap-4 p-4">
+            <PatientSummary patient={patient} archived={archived}>
                 <div className="flex size-11 shrink-0 items-center justify-center rounded-full border border-muted-beige bg-[#FAF5F5]">
                     <span className="text-sm font-semibold text-[#C18080]">{patient.initial}</span>
                 </div>
@@ -200,7 +234,7 @@ function PatientCard({
                         </p>
                     )}
                 </div>
-            </div>
+            </PatientSummary>
 
             {!archived && (
                 <div className="flex flex-wrap gap-1.5 border-t border-zinc-50 px-4 py-2">
