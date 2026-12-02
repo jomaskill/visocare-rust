@@ -33,6 +33,7 @@ investigation before it can be estimated).
 | Settings · Perfil | Professional data, electronic-terms acceptance, signature pad |
 | Settings · Segurança — senha | Password change with current-password check, production strength rules |
 | F1 · Patient model | `patients`, `patient_contacts`, `Patient::for_user`, slugs, contract/challenge/age helpers |
+| Patients · listing | `/patients` with search, archived view, follow-up badge, pagination; Painel/Pacientes nav links |
 
 ---
 
@@ -209,8 +210,9 @@ once their foundations land.
 
 ### 3.2 Patients
 
-- **2.1 Listing, search, filters** · `Patients/Index` + view · depends: F1 · `next`
-- **2.2 New patient modal** · `Index::savePatient`, `patient-combobox.js` · depends: 2.1, F11
+- **2.1 Listing, search, filters** · `Patients/Index` + view · depends: F1 · `done`
+  - **2.1.1 Data filters and row badges** — the Docs pendentes, Retorno em atraso, Com orçamento, Procedimento recente and Sem atividade recente tabs, plus the return, docs, last-procedure and budget badges · depends: 2.1, 3.1, 4.2, 7.4, F9
+- **2.2 New patient modal** · `Index::savePatient`, `patient-combobox.js` · depends: 2.1, F11 · `next`
 - **2.3 Row actions** — follow-up status, contact log, archive · `Actions/Patients/*` · depends: 2.1
 - **2.4 Show page shell** — header, identity, timeline · `Patients/Show` · depends: 2.1, F3
   - **2.4.1 Edit patient** · `Show::openEdit/saveEdit` · depends: 2.4
@@ -322,6 +324,6 @@ Anyone picking up work right now can take any of these without waiting:
 | 8.2 Email verification | framework has verification |
 | 10.1 Purge stale leads | `leads` is ported |
 | 10.3 Sitemap + robots | no model work |
-| 2.1 Patient listing | F1 is done |
+| 2.3 Row actions | 2.1 is done |
 | F2 Storage | nothing before it |
 | F4 PDF spike | nothing before it, and it gates three screens |

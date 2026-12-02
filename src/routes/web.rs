@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
-use crate::http::handlers::{dashboard, landing, privacy, session, settings, waitlist};
+use crate::http::handlers::{dashboard, landing, patients, privacy, session, settings, waitlist};
 
 pub fn routes(route: &mut Router) {
     route.get("/", landing::show);
@@ -20,6 +20,7 @@ pub fn routes(route: &mut Router) {
     route.middleware(Authenticate).group(|route| {
         route.post("/logout", session::destroy);
         route.get("/inicio", dashboard::show);
+        route.get("/patients", patients::index);
 
         route.get("/settings", settings::profile::show);
         route.patch("/settings/profile", settings::profile::update);
