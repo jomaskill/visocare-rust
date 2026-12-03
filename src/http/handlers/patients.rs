@@ -1,7 +1,7 @@
 use laravel::auth::Authenticated;
 use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::{Dates, civil};
 use laravel::validation::invalid;
@@ -16,9 +16,10 @@ use crate::support::{dates, legal_time, whatsapp};
 pub mod contacts;
 pub mod follow_up;
 
+/// The patient form, both when registering a patient and when editing one.
 #[laravel::input(fills = Patient)]
 #[validate(authenticated)]
-pub struct NewPatient {
+pub struct PatientDetails {
     #[validate(required.message("Informe o nome do paciente."), max_length(255))]
     pub name: String,
     #[validate(max_length(50))]
@@ -144,6 +145,20 @@ pub async fn show(Authenticated(user): Authenticated<User>, patient: Patient) ->
                 notes => patient.notes.clone(),
                 whatsappUrl => whatsapp_url(&patient),
             },
+            details => props! {
+                name => patient.name.clone(),
+                phone => patient.phone.clone().unwrap_or_default(),
+                cpf => patient.cpf.clone().unwrap_or_default(),
+                birth_date => patient.birth_date.map(|born| born.to_string()).unwrap_or_default(),
+                cep => patient.cep.clone().unwrap_or_default(),
+                logradouro => patient.logradouro.clone().unwrap_or_default(),
+                numero => patient.numero.clone().unwrap_or_default(),
+                complemento => patient.complemento.clone().unwrap_or_default(),
+                bairro => patient.bairro.clone().unwrap_or_default(),
+                cidade => patient.cidade.clone().unwrap_or_default(),
+                uf => patient.uf.clone().unwrap_or_default(),
+                notes => patient.notes.clone().unwrap_or_default(),
+            },
             procedures,
         },
     ))
@@ -192,21 +207,17 @@ fn timeline_entry(procedure: Procedure) -> TimelineEntry {
     }
 }
 
-/// The PHP app sends the professional to the new patient's page; until that
-/// page is ported, they stay on the list...
 pub async fn store(
     Authenticated(user): Authenticated<User>,
-    Valid(input): Valid<NewPatient>,
+    Valid(input): Valid<PatientDetails>,
 ) -> laravel::Result<Redirect> {
-    if input.birth_date.is_some_and(|born| born < civil::date(1900, 1, 1)) {
-        invalid!(birth_date => "Informe uma data de nascimento válida.");
-    }
+    check_birth_date(&input)?;
 
     let slug = Patient::unique_slug(&input.name, &user, None).await?;
 
     let uf = input.uf.map(Uf::code);
 
-    create!(Patient {
+    let patient = create!(Patient {
         user: &user,
         slug: slug,
         uf: uf,
@@ -216,7 +227,36 @@ pub async fn store(
 
     inertia::flash("toast", "Paciente cadastrado!")?;
 
+    Ok(redirect!(show, &patient))
+}
+
+/// The slug stays as it was, so links to the patient keep working after a
+/// rename.
+pub async fn update(
+    Authenticated(user): Authenticated<User>,
+    mut patient: Patient,
+    Valid(input): Valid<PatientDetails>,
+) -> laravel::Result<Redirect> {
+    laravel::abort_unless(patient.is_active_for(&user), 404)?;
+
+    check_birth_date(&input)?;
+
+    let uf = input.uf.map(Uf::code);
+
+    update!(patient { uf: uf, ..input }).await?;
+
+    inertia::flash("toast", "Dados atualizados.")?;
+
     Ok(Redirect::back())
+}
+
+/// `before_today` catches the future; this catches typos like 1095.
+fn check_birth_date(input: &PatientDetails) -> laravel::Result<()> {
+    if input.birth_date.is_some_and(|born| born < civil::date(1900, 1, 1)) {
+        invalid!(birth_date => "Informe uma data de nascimento válida.");
+    }
+
+    Ok(())
 }
 
 fn row(patient: Patient) -> PatientRow {

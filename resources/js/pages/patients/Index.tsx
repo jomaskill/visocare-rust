@@ -16,7 +16,7 @@ import { EmptyState, emptyStateActionClasses } from '@/components/empty-state';
 import { WhatsAppIcon } from '@/components/icons';
 import { Pagination, type PaginationLink } from '@/components/pagination';
 import { ContactDialog } from '@/components/patients/contact-dialog';
-import { NewPatientDialog } from '@/components/patients/new-patient-dialog';
+import { PatientDialog } from '@/components/patients/patient-dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -86,7 +86,7 @@ export default function Index({ patients, filters, followUpStatuses }: Props) {
                     </button>
                 </div>
 
-                <NewPatientDialog open={creating} onOpenChange={setCreating} />
+                <PatientDialog open={creating} onOpenChange={setCreating} />
                 <ContactDialog patientId={contacting} onClose={() => setContacting(null)} />
 
                 <div data-tour="patients-search" className="relative">

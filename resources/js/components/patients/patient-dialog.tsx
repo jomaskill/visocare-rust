@@ -1,17 +1,41 @@
 import { useForm } from '@inertiajs/react';
+import { useEffect } from 'react';
 
 import { Field, FieldError, Input, Label, Textarea } from '@/components/form';
-import { blankIdentity, PatientIdentityFields } from '@/components/patient-identity-fields';
+import { blankIdentity, type IdentityValues, PatientIdentityFields } from '@/components/patient-identity-fields';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { formatPhone } from '@/lib/masks';
 
-export function NewPatientDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-    const { data, setData, post, processing, errors, reset, clearErrors } = useForm({
-        name: '',
-        phone: '',
-        ...blankIdentity,
-        notes: '',
-    });
+export interface PatientDetails extends IdentityValues {
+    name: string;
+    phone: string;
+    notes: string;
+}
+
+const blankDetails: PatientDetails = { name: '', phone: '', ...blankIdentity, notes: '' };
+
+/**
+ * The Livewire new-patient modal and the patient page's "Editar Dados"
+ * modal: the same fields, registering a patient or saving an existing one.
+ */
+export function PatientDialog({
+    open,
+    onOpenChange,
+    patient,
+}: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    patient?: { id: number; details: PatientDetails };
+}) {
+    const { data, setData, post, put, processing, errors, reset, clearErrors } = useForm(
+        patient?.details ?? blankDetails,
+    );
+
+    useEffect(() => {
+        if (open && patient) {
+            setData(patient.details);
+        }
+    }, [open]);
 
     function close(next: boolean) {
         if (!next) {
@@ -25,10 +49,13 @@ export function NewPatientDialog({ open, onOpenChange }: { open: boolean; onOpen
     function submit(event: React.FormEvent) {
         event.preventDefault();
 
-        post('/patients', {
-            preserveScroll: true,
-            onSuccess: () => close(false),
-        });
+        const options = { preserveScroll: true, onSuccess: () => close(false) };
+
+        if (patient) {
+            put(`/patients/${patient.id}`, options);
+        } else {
+            post('/patients', options);
+        }
     }
 
     return (
@@ -36,7 +63,7 @@ export function NewPatientDialog({ open, onOpenChange }: { open: boolean; onOpen
             <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto rounded-2xl p-3 sm:w-full sm:max-w-2xl sm:p-6">
                 <form onSubmit={submit} noValidate className="space-y-2 sm:space-y-4">
                     <DialogTitle className="pe-10 font-serif text-lg font-semibold text-charcoal">
-                        Novo Paciente
+                        {patient ? 'Editar Dados' : 'Novo Paciente'}
                     </DialogTitle>
 
                     <div className="grid grid-cols-1 gap-2 min-[390px]:grid-cols-2 sm:gap-4">
@@ -114,7 +141,7 @@ export function NewPatientDialog({ open, onOpenChange }: { open: boolean; onOpen
                                     />
                                 </svg>
                             )}
-                            <span>Salvar Paciente</span>
+                            <span>{patient ? 'Salvar' : 'Salvar Paciente'}</span>
                         </button>
                         <button
                             type="button"
