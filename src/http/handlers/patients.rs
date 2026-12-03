@@ -3,12 +3,12 @@ use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::time::{Dates, civil};
+use laravel::time::{Dates, Timestamp, civil};
 use laravel::validation::invalid;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use crate::models::{Patient, PatientFollowUpStatus, PhotoLabel, Procedure, ProcedureCategory, User};
+use crate::models::{Patient, PatientContact, PatientFollowUpStatus, PhotoLabel, Procedure, ProcedureCategory, User};
 use crate::rules::Cpf;
 use crate::support::address::Uf;
 use crate::support::{dates, legal_time, whatsapp};
@@ -132,6 +132,20 @@ pub async fn show(Authenticated(user): Authenticated<User>, patient: Patient) ->
         .map(timeline_entry)
         .collect();
 
+    let contacts: Vec<_> = patient
+        .contacts()
+        .order_by(PatientContact::created_at.desc())
+        .order_by(PatientContact::id.desc())
+        .get()
+        .await?
+        .into_iter()
+        .map(|contact| ContactEntry {
+            logged_at: local_moment(contact.created_at),
+            id: contact.id,
+            body: contact.body,
+        })
+        .collect();
+
     Ok(inertia::render(
         "patients/Show",
         props! {
@@ -160,6 +174,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, patient: Patient) ->
                 notes => patient.notes.clone().unwrap_or_default(),
             },
             procedures,
+            contacts,
         },
     ))
 }
@@ -175,6 +190,14 @@ struct TimelineEntry {
     date: String,
     description: Option<String>,
     photos: Vec<PhotoCount>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ContactEntry {
+    id: i64,
+    body: String,
+    logged_at: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -268,10 +291,7 @@ fn row(patient: Patient) -> PatientRow {
         phone: patient.phone,
         follow_up_status: patient.follow_up_status.value(),
         follow_up_label: patient.follow_up_status.label(),
-        last_contacted: patient
-            .last_contacted_at
-            .and_then(|moment| moment.in_tz(legal_time::TIMEZONE).ok())
-            .map(|local| local.format("%d/%m/%Y %H:%M").to_string()),
+        last_contacted: patient.last_contacted_at.and_then(local_moment),
         next_contact: patient
             .follow_up_contact_on
             .map(|day| day.strftime("%d/%m/%Y").to_string()),
@@ -291,4 +311,11 @@ fn whatsapp_url(patient: &Patient) -> Option<String> {
         .as_deref()
         .and_then(whatsapp::usable_digits)
         .map(|digits| whatsapp::url(&digits, whatsapp::GREETING))
+}
+
+/// `07/09/2026 19:30`, in Brasília time.
+fn local_moment(moment: Timestamp) -> Option<String> {
+    let local = moment.in_tz(legal_time::TIMEZONE).ok()?;
+
+    Some(local.format("%d/%m/%Y %H:%M").to_string())
 }

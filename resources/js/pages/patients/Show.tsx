@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { EmptyState } from '@/components/empty-state';
 import { WhatsAppIcon } from '@/components/icons';
+import { ContactHistory, type ContactEntry } from '@/components/patients/contact-history';
 import { PatientDialog, type PatientDetails } from '@/components/patients/patient-dialog';
 import AppLayout from '@/layouts/app';
 
@@ -47,6 +48,7 @@ interface Props {
     };
     details: PatientDetails;
     procedures: Procedure[];
+    contacts: ContactEntry[];
 }
 
 const categoryTones: Record<Category, string> = {
@@ -73,7 +75,7 @@ const photoTones: Record<PhotoLabel, string> = {
 };
 
 /** The Livewire `patients.show` record: identity header and clinical timeline. */
-export default function Show({ patient, details, procedures }: Props) {
+export default function Show({ patient, details, procedures, contacts }: Props) {
     const [editing, setEditing] = useState(false);
 
     return (
@@ -128,6 +130,8 @@ export default function Show({ patient, details, procedures }: Props) {
                 </div>
 
                 <PatientDialog open={editing} onOpenChange={setEditing} patient={{ id: patient.id, details }} />
+
+                <ContactHistory patientId={patient.id} contacts={contacts} />
 
                 {procedures.length === 0 ? (
                     <EmptyState

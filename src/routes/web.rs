@@ -34,6 +34,14 @@ pub fn routes(route: &mut Router) {
         route.get("/patients/{patient}", patients::show);
         route.put("/patients/{patient}", patients::update);
         route.post("/patients/{patient}/contacts", patients::contacts::store);
+        route.put(
+            "/patients/{patient}/contacts/{patient_contact}",
+            patients::contacts::update,
+        );
+        route.delete(
+            "/patients/{patient}/contacts/{patient_contact}",
+            patients::contacts::destroy,
+        );
         route.put("/patients/{patient}/follow-up", patients::follow_up::update);
         route.get("/cep/{cep}", cep::show);
 

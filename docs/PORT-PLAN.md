@@ -40,6 +40,7 @@ investigation before it can be estimated).
 | Patients · new patient | Modal with shared identity fields, CEP autofill via ViaCEP, CPF/CEP/phone masks |
 | Patients · row actions | Contact log modal (`patient_contacts`, moves the patient to *Aguardando resposta*), *Mudar estado* follow-up menu, WhatsApp link from `support::whatsapp` |
 | Patients · show page | `/patients/{patient}` with identity header, WhatsApp shortcut and the procedure timeline (category, price, date, photo counts); list rows open it |
+| Patients · contacts panel | Contact history on the patient page: log, rewrite and delete entries; deleting falls back `last_contacted_at` to the newest one left |
 | Patients · edit patient | "Editar Dados" modal on the patient page, sharing the new-patient form; new patients now land on their page |
 
 ---
@@ -227,7 +228,7 @@ once their foundations land.
   - **2.4.3 Photo gallery + comparison** · `Show::openGallery/openComparison` · depends: 2.4.2
   - **2.4.4 Delete procedure** · `Show::deleteProcedure` · depends: 2.4, F3 · `next`
   - **2.4.5 Follow-up panel** · `Show::saveFollowUp` · depends: 2.4, F9
-- **2.5 Contacts panel** — a panel on the patient page, not its own screen · `Patients/Contacts` · depends: 2.3, 2.4 · `next`
+- **2.5 Contacts panel** — a panel on the patient page, not its own screen · `Patients/Contacts` · depends: 2.3, 2.4 · `done`
 - **2.6 Return intervals** · `Actions/Patients/SaveReturnIntervals` · depends: F9
 - **2.7 Prontuário PDF** · `Patients/Prontuario` · depends: 2.4, F4
 - **2.8 Archive + erasure** — archiving lives on the patient page (`Show::archivePatient`), not the list rows · `ArchivePatient`, `PurgePatientRecords`, `patient_erasures` · depends: 2.3, 2.4
@@ -329,7 +330,6 @@ Anyone picking up work right now can take any of these without waiting:
 | 8.2 Email verification | framework has verification |
 | 10.1 Purge stale leads | `leads` is ported |
 | 10.3 Sitemap + robots | no model work |
-| 2.5 Contacts panel | 2.3 and 2.4 are done |
 | 2.4.4 Delete procedure | 2.4 is done |
 | F2 Storage | nothing before it |
 | F4 PDF spike | nothing before it, and it gates three screens |
