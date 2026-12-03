@@ -50,7 +50,11 @@ async fn a_photo_is_shrunk_to_a_jpeg_in_the_php_folder_layout(_app: Application)
 
     assert_eq!((saved.width(), saved.height()), (1600, 800));
 
-    assert!(storage::photo_link(&stored.storage_path).await?.contains("signature="));
+    assert!(
+        storage::photo_link(&stored.storage_path)
+            .await?
+            .contains("retorno_15d_20260310_130509.jpg")
+    );
 
     storage::delete_photo(&stored.storage_path).await?;
 

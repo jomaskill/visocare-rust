@@ -42,6 +42,7 @@ investigation before it can be estimated).
 | Patients · show page | `/patients/{patient}` with identity header, WhatsApp shortcut and the procedure timeline (category, price, date, photo counts); list rows open it |
 | Patients · contacts panel | Contact history on the patient page: log, rewrite and delete entries; deleting falls back `last_contacted_at` to the newest one left |
 | Patients · edit patient | "Editar Dados" modal on the patient page, sharing the new-patient form; new patients now land on their page |
+| Patients · delete procedure | Timeline entry menu with an "Excluir Procedimento?" confirmation; photos and returns go with it through the foreign-key cascade |
 | F2 · Object storage | `r2` (photos) and private `r2-docs` (signed documents) disks from the `R2_*` variables, local folders without them; `support::storage` keeps the PHP folder layout, shrinks photos to 1600 px JPEG, hands out 60-minute photo links and archives signed PDFs without a URL |
 
 ---
@@ -227,7 +228,7 @@ once their foundations land.
   - **2.4.1 Edit patient** · `Show::openEdit/saveEdit` · depends: 2.4 · `done`
   - **2.4.2 Photo upload** · `Show::uploadPhotos` · depends: 2.4, F2, F3 · `next`
   - **2.4.3 Photo gallery + comparison** · `Show::openGallery/openComparison` · depends: 2.4.2
-  - **2.4.4 Delete procedure** · `Show::deleteProcedure` · depends: 2.4, F3 · `next`
+  - **2.4.4 Delete procedure** · `Show::deleteProcedure` · depends: 2.4, F3 · `done`
   - **2.4.5 Follow-up panel** · `Show::saveFollowUp` · depends: 2.4, F9
 - **2.5 Contacts panel** — a panel on the patient page, not its own screen · `Patients/Contacts` · depends: 2.3, 2.4 · `done`
 - **2.6 Return intervals** · `Actions/Patients/SaveReturnIntervals` · depends: F9
@@ -331,6 +332,5 @@ Anyone picking up work right now can take any of these without waiting:
 | 8.2 Email verification | framework has verification |
 | 10.1 Purge stale leads | `leads` is ported |
 | 10.3 Sitemap + robots | no model work |
-| 2.4.4 Delete procedure | 2.4 is done |
 | 2.4.2 Photo upload | 2.4, F2 and F3 are done |
 | F4 PDF spike | nothing before it, and it gates three screens |
