@@ -43,6 +43,10 @@ pub fn routes(route: &mut Router) {
             patients::contacts::destroy,
         );
         route.put("/patients/{patient}/follow-up", patients::follow_up::update);
+        route.delete(
+            "/patients/{patient}/procedures/{procedure}",
+            patients::procedures::destroy,
+        );
         route.get("/cep/{cep}", cep::show);
 
         route.get("/settings", settings::profile::show);
