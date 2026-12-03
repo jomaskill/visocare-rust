@@ -1,5 +1,5 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
-use laravel::http::middleware::Throttle;
+use laravel::http::middleware::{LimitUploads, Throttle, Timeout};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
@@ -47,6 +47,14 @@ pub fn routes(route: &mut Router) {
             "/patients/{patient}/procedures/{procedure}",
             patients::procedures::destroy,
         );
+        // Phone photos run to several megabytes each, and a batch may hold 20.
+        route
+            .post(
+                "/patients/{patient}/procedures/{procedure}/photos",
+                patients::photos::store,
+            )
+            .middleware(LimitUploads::megabytes(200))
+            .middleware(Timeout::after(2.minutes()));
         route.get("/cep/{cep}", cep::show);
 
         route.get("/settings", settings::profile::show);

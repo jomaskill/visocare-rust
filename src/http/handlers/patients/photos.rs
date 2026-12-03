@@ -1,0 +1,79 @@
+use laravel::auth::Authenticated;
+use laravel::http::UploadedFile;
+use laravel::inertia;
+use laravel::model::create;
+use laravel::prelude::*;
+
+use crate::models::{Patient, PhotoLabel, Procedure, ProcedurePhoto, User};
+use crate::support::storage;
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct NewPhotos {
+    #[validate(
+        required.message("Escolha ao menos uma foto."),
+        max_items(20),
+        image.message("Envie apenas imagens (JPEG, PNG ou WebP)."),
+        max_kilobytes(20480).message("Cada foto pode ter no máximo 20 MB."),
+    )]
+    pub photos: Vec<UploadedFile>,
+    pub labels: Option<Vec<PhotoLabel>>,
+}
+
+/// Each photo is stored on its own: one that fails is logged and skipped, as
+/// the Livewire page did, so the rest of the batch still lands.
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    patient: Patient,
+    procedure: Procedure,
+    Valid(input): Valid<NewPhotos>,
+) -> laravel::Result<Redirect> {
+    laravel::abort_unless(patient.is_active_for(&user) && procedure.patient_id == patient.id, 404)?;
+
+    let mut saved = 0;
+
+    for (index, photo) in input.photos.iter().enumerate() {
+        let label = input
+            .labels
+            .as_ref()
+            .and_then(|labels| labels.get(index))
+            .copied()
+            .unwrap_or(PhotoLabel::Before);
+
+        match save(photo, label, &user, &patient, &procedure).await {
+            Ok(()) => saved += 1,
+            Err(error) => tracing::error!(%error, procedure_id = procedure.id, "could not store a procedure photo"),
+        }
+    }
+
+    let toast = match saved {
+        0 => "Não foi possível salvar as fotos. Tente novamente.".to_string(),
+        1 => "1 foto adicionada!".to_string(),
+        count => format!("{count} fotos adicionadas!"),
+    };
+
+    inertia::flash("toast", toast)?;
+
+    Ok(Redirect::back())
+}
+
+async fn save(
+    photo: &UploadedFile,
+    label: PhotoLabel,
+    user: &User,
+    patient: &Patient,
+    procedure: &Procedure,
+) -> laravel::Result<()> {
+    let bytes = photo.bytes().await?;
+    let stored = storage::upload_photo(&bytes, user, patient, procedure.id, label, laravel::now().timestamp()).await?;
+
+    create!(ProcedurePhoto {
+        procedure: procedure,
+        storage_path: stored.storage_path,
+        storage_url: stored.storage_url,
+        label: label,
+    })
+    .await?;
+
+    Ok(())
+}

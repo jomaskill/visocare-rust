@@ -1,11 +1,13 @@
 import { router } from '@inertiajs/react';
-import { ClipboardList, EllipsisVertical, Pencil, Trash2 } from 'lucide-react';
+import { Camera, ClipboardList, EllipsisVertical, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 
 import { EmptyState } from '@/components/empty-state';
 import { WhatsAppIcon } from '@/components/icons';
 import { ContactHistory, type ContactEntry } from '@/components/patients/contact-history';
 import { PatientDialog, type PatientDetails } from '@/components/patients/patient-dialog';
+import { PhotoUpload, type PhotoLabel } from '@/components/patients/photo-upload';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import {
     DropdownMenu,
@@ -29,8 +31,6 @@ type Category =
     | 'melasma'
     | 'lipo_enzimatica'
     | 'other';
-
-type PhotoLabel = 'antes' | 'depois' | 'marcacao' | 'retorno_15d';
 
 interface Procedure {
     id: number;
@@ -85,8 +85,22 @@ const photoTones: Record<PhotoLabel, string> = {
 /** The Livewire `patients.show` record: identity header and clinical timeline. */
 export default function Show({ patient, details, procedures, contacts }: Props) {
     const [editing, setEditing] = useState(false);
+    const [uploadingTo, setUploadingTo] = useState<number | null>(null);
     const [deleting, setDeleting] = useState<Procedure | null>(null);
     const [removing, setRemoving] = useState(false);
+
+    function uploadToLatest() {
+        const latest = procedures[0];
+
+        if (!latest) {
+            toast.warning('Nenhum procedimento encontrado. Crie um primeiro.');
+
+            return;
+        }
+
+        setUploadingTo(latest.id);
+        document.querySelector(`[data-procedure="${latest.id}"]`)?.scrollIntoView({ behavior: 'smooth' });
+    }
 
     function removeProcedure() {
         if (!deleting) {
@@ -145,6 +159,14 @@ export default function Show({ patient, details, procedures, contacts }: Props) 
                         )}
                         <button
                             type="button"
+                            onClick={uploadToLatest}
+                            className="flex w-16 shrink-0 snap-start flex-col items-center gap-1 px-1 py-3 text-zinc-500 transition-colors hover:bg-zinc-50 active:bg-zinc-50"
+                        >
+                            <Camera aria-hidden="true" className="size-5" />
+                            <span className="text-center text-[9px] leading-tight font-medium">Fotos</span>
+                        </button>
+                        <button
+                            type="button"
                             onClick={() => setEditing(true)}
                             className="flex w-16 shrink-0 snap-start flex-col items-center gap-1 px-1 py-3 text-zinc-400 transition-colors hover:bg-zinc-50 active:bg-zinc-50"
                         >
@@ -170,7 +192,10 @@ export default function Show({ patient, details, procedures, contacts }: Props) 
                         {procedures.map((procedure) => (
                             <TimelineEntry
                                 key={procedure.id}
+                                patientId={patient.id}
                                 procedure={procedure}
+                                uploading={uploadingTo === procedure.id}
+                                onUpload={(open) => setUploadingTo(open ? procedure.id : null)}
                                 onDelete={() => setDeleting(procedure)}
                             />
                         ))}
@@ -214,7 +239,19 @@ export default function Show({ patient, details, procedures, contacts }: Props) 
     );
 }
 
-function TimelineEntry({ procedure, onDelete }: { procedure: Procedure; onDelete: () => void }) {
+function TimelineEntry({
+    patientId,
+    procedure,
+    uploading,
+    onUpload,
+    onDelete,
+}: {
+    patientId: number;
+    procedure: Procedure;
+    uploading: boolean;
+    onUpload: (open: boolean) => void;
+    onDelete: () => void;
+}) {
     return (
         <article
             data-procedure={procedure.id}
@@ -266,6 +303,32 @@ function TimelineEntry({ procedure, onDelete }: { procedure: Procedure; onDelete
                             <span>{photo.name}</span>
                         </span>
                     ))}
+                </div>
+            )}
+
+            {uploading ? (
+                <PhotoUpload patientId={patientId} procedureId={procedure.id} onClose={() => onUpload(false)} />
+            ) : procedure.photos.length === 0 ? (
+                <div className="px-4 pb-4">
+                    <button
+                        type="button"
+                        onClick={() => onUpload(true)}
+                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#DBCAC5] bg-[#FAF5F5] py-4 text-sm font-medium text-[#C18080] transition-colors hover:bg-[#F3ECEC]"
+                    >
+                        <Camera aria-hidden="true" className="size-4" />
+                        Adicionar fotos
+                    </button>
+                </div>
+            ) : (
+                <div className="border-t border-zinc-50 px-4 py-2.5">
+                    <button
+                        type="button"
+                        onClick={() => onUpload(true)}
+                        className="flex items-center gap-1.5 text-xs text-zinc-400 transition-colors hover:text-[#C18080]"
+                    >
+                        <Plus aria-hidden="true" className="size-3.5" />
+                        Adicionar mais fotos
+                    </button>
                 </div>
             )}
         </article>

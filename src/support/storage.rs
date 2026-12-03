@@ -50,7 +50,9 @@ pub async fn upload_photo(
     label: PhotoLabel,
     now: Timestamp,
 ) -> laravel::Result<StoredPhoto> {
-    let content = resize_to_jpeg(image)?;
+    // Decoding a phone photo takes long enough to stall other requests.
+    let image = image.to_vec();
+    let content = tokio::task::spawn_blocking(move || resize_to_jpeg(&image)).await??;
     let path = photo_path(user, patient, procedure_id, label, now);
     let disk = storage::disk(PHOTOS)?;
 
