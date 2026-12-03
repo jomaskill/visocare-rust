@@ -87,7 +87,10 @@ export default function Index({ patients, filters, followUpStatuses }: Props) {
                 </div>
 
                 <NewPatientDialog open={creating} onOpenChange={setCreating} />
-                <ContactDialog patientId={contacting} onClose={() => setContacting(null)} />
+                <ContactDialog
+                    target={contacting === null ? null : { patientId: contacting }}
+                    onClose={() => setContacting(null)}
+                />
 
                 <div data-tour="patients-search" className="relative">
                     <Search
