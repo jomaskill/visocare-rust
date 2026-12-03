@@ -1,8 +1,10 @@
-import { ClipboardList } from 'lucide-react';
+import { ClipboardList, Pencil } from 'lucide-react';
+import { useState } from 'react';
 
 import { EmptyState } from '@/components/empty-state';
 import { WhatsAppIcon } from '@/components/icons';
 import { ContactHistory, type ContactEntry } from '@/components/patients/contact-history';
+import { PatientDialog, type PatientDetails } from '@/components/patients/patient-dialog';
 import AppLayout from '@/layouts/app';
 
 type Category =
@@ -44,6 +46,7 @@ interface Props {
         notes: string | null;
         whatsappUrl: string | null;
     };
+    details: PatientDetails;
     procedures: Procedure[];
     contacts: ContactEntry[];
 }
@@ -72,7 +75,9 @@ const photoTones: Record<PhotoLabel, string> = {
 };
 
 /** The Livewire `patients.show` record: identity header and clinical timeline. */
-export default function Show({ patient, procedures, contacts }: Props) {
+export default function Show({ patient, details, procedures, contacts }: Props) {
+    const [editing, setEditing] = useState(false);
+
     return (
         <AppLayout current="pacientes">
             <div className="mx-auto max-w-4xl space-y-6 pb-6">
@@ -101,8 +106,8 @@ export default function Show({ patient, procedures, contacts }: Props) {
                         </div>
                     </div>
 
-                    {patient.whatsappUrl && (
-                        <div className="flex snap-x snap-mandatory overflow-x-auto border-t border-zinc-100">
+                    <div className="flex snap-x snap-mandatory overflow-x-auto border-t border-zinc-100">
+                        {patient.whatsappUrl && (
                             <a
                                 href={patient.whatsappUrl}
                                 target="_blank"
@@ -112,9 +117,19 @@ export default function Show({ patient, procedures, contacts }: Props) {
                                 <WhatsAppIcon className="size-5" />
                                 <span className="text-center text-[9px] leading-tight font-medium">WhatsApp</span>
                             </a>
-                        </div>
-                    )}
+                        )}
+                        <button
+                            type="button"
+                            onClick={() => setEditing(true)}
+                            className="flex w-16 shrink-0 snap-start flex-col items-center gap-1 px-1 py-3 text-zinc-400 transition-colors hover:bg-zinc-50 active:bg-zinc-50"
+                        >
+                            <Pencil aria-hidden="true" className="size-5" />
+                            <span className="text-center text-[9px] leading-tight font-medium">Editar</span>
+                        </button>
+                    </div>
                 </div>
+
+                <PatientDialog open={editing} onOpenChange={setEditing} patient={{ id: patient.id, details }} />
 
                 <ContactHistory patientId={patient.id} contacts={contacts} />
 

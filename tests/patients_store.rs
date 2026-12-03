@@ -9,7 +9,8 @@ use serde_json::json;
 async fn a_professional_registers_a_patient(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
 
-    app.post("/patients")
+    let response = app
+        .post("/patients")
         .acting_as(&user)
         .from("/patients")
         .form([
@@ -26,8 +27,7 @@ async fn a_professional_registers_a_patient(app: Application) -> laravel::Result
             ("uf", "SP"),
             ("notes", "Alergia a lidocaína"),
         ])
-        .await
-        .assert_redirect_back_without_errors();
+        .await;
 
     let patient = Patient::query()
         .filter(Patient::for_user(&user))
@@ -35,6 +35,7 @@ async fn a_professional_registers_a_patient(app: Application) -> laravel::Result
         .await?
         .expect("the patient was created");
 
+    response.assert_redirect_to(format!("/patients/{}", patient.id));
     assert_eq!(patient.name, "José Silva");
     assert_eq!(patient.slug.as_deref(), Some("jose-silva"));
     assert_eq!(patient.birth_date, Some(civil::date(1990, 5, 17)));
