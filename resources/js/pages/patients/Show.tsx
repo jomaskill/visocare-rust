@@ -1,10 +1,18 @@
-import { ClipboardList, Pencil } from 'lucide-react';
+import { router } from '@inertiajs/react';
+import { ClipboardList, EllipsisVertical, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { EmptyState } from '@/components/empty-state';
 import { WhatsAppIcon } from '@/components/icons';
 import { ContactHistory, type ContactEntry } from '@/components/patients/contact-history';
 import { PatientDialog, type PatientDetails } from '@/components/patients/patient-dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import AppLayout from '@/layouts/app';
 
 type Category =
@@ -77,6 +85,23 @@ const photoTones: Record<PhotoLabel, string> = {
 /** The Livewire `patients.show` record: identity header and clinical timeline. */
 export default function Show({ patient, details, procedures, contacts }: Props) {
     const [editing, setEditing] = useState(false);
+    const [deleting, setDeleting] = useState<Procedure | null>(null);
+    const [removing, setRemoving] = useState(false);
+
+    function removeProcedure() {
+        if (!deleting) {
+            return;
+        }
+
+        router.delete(`/patients/${patient.id}/procedures/${deleting.id}`, {
+            preserveScroll: true,
+            onStart: () => setRemoving(true),
+            onFinish: () => {
+                setRemoving(false);
+                setDeleting(null);
+            },
+        });
+    }
 
     return (
         <AppLayout current="pacientes">
@@ -143,35 +168,91 @@ export default function Show({ patient, details, procedures, contacts }: Props) 
                 ) : (
                     <div className="space-y-5">
                         {procedures.map((procedure) => (
-                            <TimelineEntry key={procedure.id} procedure={procedure} />
+                            <TimelineEntry
+                                key={procedure.id}
+                                procedure={procedure}
+                                onDelete={() => setDeleting(procedure)}
+                            />
                         ))}
                     </div>
                 )}
+
+                <Dialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
+                    <DialogContent className="w-[calc(100%-1rem)] max-w-sm rounded-2xl p-3 sm:w-full sm:p-6">
+                        <div className="space-y-4">
+                            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-red-50">
+                                <Trash2 aria-hidden="true" className="size-6 text-red-500" />
+                            </div>
+                            <div className="text-center">
+                                <DialogTitle className="font-serif text-lg font-semibold text-charcoal">
+                                    Excluir Procedimento?
+                                </DialogTitle>
+                                <p className="mt-1 text-sm text-zinc-500">Esta ação não pode ser desfeita.</p>
+                            </div>
+                            <div className="flex gap-3 pt-2">
+                                <button
+                                    type="button"
+                                    onClick={removeProcedure}
+                                    disabled={removing}
+                                    className="min-h-11 flex-1 rounded-xl bg-red-500 text-sm font-medium text-white disabled:opacity-60"
+                                >
+                                    Excluir
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setDeleting(null)}
+                                    className="min-h-11 flex-1 rounded-xl bg-zinc-100 text-sm font-medium text-zinc-600"
+                                >
+                                    Cancelar
+                                </button>
+                            </div>
+                        </div>
+                    </DialogContent>
+                </Dialog>
             </div>
         </AppLayout>
     );
 }
 
-function TimelineEntry({ procedure }: { procedure: Procedure }) {
+function TimelineEntry({ procedure, onDelete }: { procedure: Procedure; onDelete: () => void }) {
     return (
         <article
             data-procedure={procedure.id}
             className="overflow-hidden rounded-2xl border border-zinc-100 bg-white shadow-sm"
         >
-            <div className="p-4 pb-3">
-                <div className="flex flex-wrap items-center gap-2">
-                    <span
-                        className={`rounded-full px-2 py-0.5 text-xs font-medium ${categoryTones[procedure.category]}`}
-                    >
-                        {procedure.categoryLabel}
-                    </span>
-                    {procedure.price && <span className="text-xs text-zinc-400">{procedure.price}</span>}
+            <div className="flex items-start gap-2 p-4 pb-3">
+                <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span
+                            className={`rounded-full px-2 py-0.5 text-xs font-medium ${categoryTones[procedure.category]}`}
+                        >
+                            {procedure.categoryLabel}
+                        </span>
+                        {procedure.price && <span className="text-xs text-zinc-400">{procedure.price}</span>}
+                    </div>
+                    <h3 className="mt-1.5 font-serif font-semibold text-charcoal">{procedure.title}</h3>
+                    <p className="mt-0.5 text-xs text-zinc-400">{procedure.date}</p>
+                    {procedure.description && (
+                        <p className="mt-2 text-sm leading-relaxed text-zinc-500">{procedure.description}</p>
+                    )}
                 </div>
-                <h3 className="mt-1.5 font-serif font-semibold text-charcoal">{procedure.title}</h3>
-                <p className="mt-0.5 text-xs text-zinc-400">{procedure.date}</p>
-                {procedure.description && (
-                    <p className="mt-2 text-sm leading-relaxed text-zinc-500">{procedure.description}</p>
-                )}
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <button
+                            type="button"
+                            aria-label={`Ações de ${procedure.title}`}
+                            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-50"
+                        >
+                            <EllipsisVertical aria-hidden="true" className="size-4" />
+                        </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuItem variant="destructive" onSelect={onDelete}>
+                            <Trash2 aria-hidden="true" />
+                            Excluir
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </div>
 
             {procedure.photos.length > 0 && (
