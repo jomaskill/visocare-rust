@@ -1,0 +1,142 @@
+//! Where uploaded photos and archived documents live, laid out exactly as the
+//! PHP app's `StorageService` lays them out, since both apps share the buckets:
+//! `user_{slug}/patients/{slug}/...`.
+
+use std::io::Cursor;
+
+use image::codecs::jpeg::JpegEncoder;
+use image::imageops::FilterType;
+use laravel::prelude::*;
+use laravel::storage;
+use laravel::time::Timestamp;
+
+use crate::models::{Patient, PhotoLabel, User};
+
+/// Procedure photos.
+pub const PHOTOS: &str = "r2";
+
+/// Signed documents only. Never given a public URL.
+pub const DOCUMENTS: &str = "r2-docs";
+
+const MAX_WIDTH: u32 = 1600;
+const JPEG_QUALITY: u8 = 85;
+
+/// How long a link to a photo keeps working once the page hands it out.
+const PHOTO_LINK_LIFETIME_MINUTES: i64 = 60;
+
+/// A photo in the bucket, in the shape `procedure_photos` stores it.
+#[derive(Debug, PartialEq)]
+pub struct StoredPhoto {
+    pub storage_path: String,
+    pub storage_url: String,
+}
+
+/// A signed document in the private bucket. There is deliberately no URL:
+/// these files are streamed through an authenticated route.
+#[derive(Debug, PartialEq)]
+pub struct ArchivedDocument {
+    pub storage_disk: &'static str,
+    pub storage_path: String,
+    pub byte_size: usize,
+}
+
+/// Resizes a procedure photo to at most 1600 px wide, re-encodes it as JPEG
+/// and stores it under the procedure's folder for its label.
+pub async fn upload_photo(
+    image: &[u8],
+    user: &User,
+    patient: &Patient,
+    procedure_id: i64,
+    label: PhotoLabel,
+    now: Timestamp,
+) -> laravel::Result<StoredPhoto> {
+    let content = resize_to_jpeg(image)?;
+    let path = photo_path(user, patient, procedure_id, label, now);
+    let disk = storage::disk(PHOTOS)?;
+
+    disk.put(&path, content).await?;
+
+    Ok(StoredPhoto {
+        storage_url: disk.url(&path).await?,
+        storage_path: path,
+    })
+}
+
+/// A short-lived link to a stored photo, so a copied URL stops working.
+pub async fn photo_link(path: &str) -> laravel::Result<String> {
+    storage::disk(PHOTOS)?
+        .temporary_url(path, PHOTO_LINK_LIFETIME_MINUTES.minutes())
+        .await
+}
+
+pub async fn delete_photo(path: &str) -> laravel::Result<()> {
+    storage::disk(PHOTOS)?.delete(path).await
+}
+
+/// Archives a signed PDF in the private bucket, under the patient's
+/// `subfolder` (`agreements` unless the document says otherwise).
+pub async fn archive_document(
+    content: &[u8],
+    user: &User,
+    patient: &Patient,
+    subfolder: &str,
+    filename: &str,
+) -> laravel::Result<ArchivedDocument> {
+    let path = format!("{}/{subfolder}/{filename}", patient_root(user, patient));
+
+    storage::disk(DOCUMENTS)?.put(&path, content.to_vec()).await?;
+
+    Ok(ArchivedDocument {
+        storage_disk: DOCUMENTS,
+        storage_path: path,
+        byte_size: content.len(),
+    })
+}
+
+pub fn photo_path(user: &User, patient: &Patient, procedure_id: i64, label: PhotoLabel, now: Timestamp) -> String {
+    format!(
+        "{}/procedures/{}_Proc_{procedure_id}/{}_{}.jpg",
+        patient_root(user, patient),
+        folder_name(label),
+        label.value(),
+        now.strftime("%Y%m%d_%H%M%S"),
+    )
+}
+
+fn patient_root(user: &User, patient: &Patient) -> String {
+    let user_segment = segment(user.slug.as_deref()).unwrap_or_else(|| user.id.to_string());
+    let patient_segment = segment(patient.slug.as_deref()).unwrap_or_else(|| format!("patient_{}", patient.id));
+
+    format!("user_{user_segment}/patients/{patient_segment}")
+}
+
+fn segment(slug: Option<&str>) -> Option<String> {
+    slug.filter(|slug| !slug.trim().is_empty()).map(str::to_owned)
+}
+
+/// The PHP enum's case names, which name the photo folders already in the
+/// bucket.
+fn folder_name(label: PhotoLabel) -> &'static str {
+    match label {
+        PhotoLabel::Before => "Before",
+        PhotoLabel::After => "After",
+        PhotoLabel::Marking => "Marking",
+        PhotoLabel::FollowUp15Days => "Followup15D",
+    }
+}
+
+fn resize_to_jpeg(bytes: &[u8]) -> laravel::Result<Vec<u8>> {
+    let image = image::load_from_memory(bytes)?;
+
+    let image = if image.width() > MAX_WIDTH {
+        image.resize(MAX_WIDTH, u32::MAX, FilterType::Lanczos3)
+    } else {
+        image
+    };
+
+    let mut jpeg = Cursor::new(Vec::new());
+
+    JpegEncoder::new_with_quality(&mut jpeg, JPEG_QUALITY).encode_image(&image.to_rgb8())?;
+
+    Ok(jpeg.into_inner())
+}

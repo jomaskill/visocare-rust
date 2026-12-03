@@ -5,4 +5,5 @@ pub mod identity;
 pub mod legal_time;
 pub mod privacy;
 pub mod signatures;
+pub mod storage;
 pub mod whatsapp;

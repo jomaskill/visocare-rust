@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 pub struct User {
     pub id: i64,
     pub name: String,
+    pub slug: Option<String>,
     pub email: String,
     pub email_verified_at: Option<Timestamp>,
     #[serde(skip)]

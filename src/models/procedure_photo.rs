@@ -35,6 +35,15 @@ pub enum PhotoLabel {
 impl PhotoLabel {
     pub const ALL: [Self; 4] = [Self::Before, Self::After, Self::Marking, Self::FollowUp15Days];
 
+    pub fn value(self) -> &'static str {
+        match self {
+            Self::Before => "antes",
+            Self::After => "depois",
+            Self::Marking => "marcacao",
+            Self::FollowUp15Days => "retorno_15d",
+        }
+    }
+
     pub fn label(self) -> &'static str {
         match self {
             Self::Before => "Antes",
