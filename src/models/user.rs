@@ -1,5 +1,5 @@
-use laravel::auth::{Authenticatable, MustVerifyEmail, RememberToken};
-use laravel::db::{self, col};
+use laravel::auth::{Authenticatable, MustVerifyEmail, RememberToken, policy};
+use laravel::db::{self, col, values};
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
 use laravel::model::{Faker, HasMany, IntoCreate, create, factory, model};
@@ -131,6 +131,32 @@ impl SubscriptionPlan {
     }
 }
 
+impl User {
+    /// The Spatie role that marks a VisoCare operator rather than a professional.
+    pub const ADMIN_ROLE: &str = "admin";
+
+    /// Spatie's `hasRole('admin')`, which matches the role by name on any guard.
+    pub async fn is_admin(&self) -> laravel::Result<bool> {
+        db::table("model_has_roles")
+            .join("roles", col("roles.id").eq(col("model_has_roles.role_id")))
+            .filter(col("model_has_roles.model_type").eq(Self::MORPH_TYPE))
+            .filter(col("model_has_roles.model_id").eq(self.id))
+            .filter(col("roles.name").eq(Self::ADMIN_ROLE))
+            .exists()
+            .await
+    }
+}
+
+/// The back office for VisoCare operators: the user list, leads and invites.
+pub struct AdminPolicy;
+
+#[policy]
+impl AdminPolicy {
+    pub async fn access(user: &User) -> laravel::Result<bool> {
+        user.is_admin().await
+    }
+}
+
 impl From<&User> for Address {
     fn from(user: &User) -> Self {
         Address::new(&user.email).with_name(&user.name)
@@ -255,5 +281,38 @@ impl UserFactory {
 
     pub fn unverified(self) -> Self {
         self.state(|user, _| user.email_verified_at(None::<Timestamp>))
+    }
+
+    pub fn admin(self) -> Self {
+        self.after_creating(|user| async move {
+            let role_id: Option<i64> = db::table("roles")
+                .filter(col("name").eq(User::ADMIN_ROLE))
+                .filter(col("guard_name").eq("web"))
+                .value("id")
+                .await?;
+
+            let role_id = match role_id {
+                Some(id) => id,
+                None => {
+                    db::table("roles")
+                        .insert_get_id(
+                            values! {
+                                name: User::ADMIN_ROLE,
+                                guard_name: "web",
+                                created_at: laravel::now(),
+                                updated_at: laravel::now(),
+                            },
+                            "id",
+                        )
+                        .await?
+                }
+            };
+
+            db::table("model_has_roles")
+                .insert(values! { role_id: role_id, model_type: User::MORPH_TYPE, model_id: user.id })
+                .await?;
+
+            Ok(())
+        })
     }
 }

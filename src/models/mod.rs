@@ -34,5 +34,6 @@ pub use signature_event::{
     SignatureEvidenceIsImmutable, SignatureProvenance, SignerRole, SigningChannel,
 };
 pub use treatment_plan::{TreatmentPlan, TreatmentPlanFactory, TreatmentPlanStatus};
+pub use user::AdminPolicy;
 pub use user::{ProfessionalCouncil, SubscriptionPlan, User, UserFactory};
 pub use user_return_interval::{ReturnIntervalUnit, UserReturnInterval, UserReturnIntervalFactory};

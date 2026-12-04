@@ -18,6 +18,7 @@ import {
     CalendarDaysIcon,
     ChartBarIcon,
     ChevronUpDownIcon,
+    ClipboardDocumentListIcon,
     CurrencyDollarIcon,
     DocumentTextIcon,
     LayoutGridIcon,
@@ -25,7 +26,16 @@ import {
     UsersIcon,
 } from '../components/icons';
 
-export type NavKey = 'painel' | 'agenda' | 'pacientes' | 'documentos' | 'fotos' | 'orcamentos' | 'relatorios';
+export type NavKey =
+    | 'painel'
+    | 'agenda'
+    | 'pacientes'
+    | 'documentos'
+    | 'fotos'
+    | 'orcamentos'
+    | 'relatorios'
+    | 'usuarios'
+    | 'leads';
 
 interface AuthUser {
     name: string;
@@ -51,12 +61,19 @@ const items: NavItem[] = [
     { key: 'relatorios', label: 'Relatórios', icon: ChartBarIcon, onMobileBar: false, href: '/statistics' },
 ];
 
+/// Admins run the back office and get none of the professional's screens.
+const adminItems: NavItem[] = [
+    { key: 'usuarios', label: 'Usuários', icon: UsersIcon, onMobileBar: false },
+    { key: 'leads', label: 'Leads', icon: ClipboardDocumentListIcon, onMobileBar: false },
+];
+
 const actionClasses =
     'mb-3 flex w-full items-center gap-3 rounded-xl border border-muted-beige bg-rose-quartz px-3 py-2.5 text-sm font-medium text-deep-rose transition-colors hover:bg-zinc-100';
 
 export default function AppLayout({ current, children }: { current: NavKey; children: ReactNode }) {
-    const page = usePage<{ auth: AuthUser | null }>();
+    const page = usePage<{ auth: AuthUser | null; isAdmin: boolean }>();
     const auth = page.props.auth;
+    const isAdmin = page.props.isAdmin;
     const flashed = page.flash.toast;
     const [reporting, setReporting] = useState(false);
 
@@ -77,7 +94,7 @@ export default function AppLayout({ current, children }: { current: NavKey; chil
                 </div>
 
                 <nav className="flex min-h-auto flex-col overflow-visible px-2">
-                    {items.map((item) => (
+                    {(isAdmin ? adminItems : items).map((item) => (
                         <SidebarItem key={item.key} item={item} current={current} />
                     ))}
                 </nav>
@@ -85,17 +102,21 @@ export default function AppLayout({ current, children }: { current: NavKey; chil
                 <div className="pointer-events-none flex-1" />
 
                 <div className="border-t border-zinc-100 p-4">
-                    <button type="button" className={actionClasses}>
-                        <BookOpenTextIcon className="size-4" />
-                        <span>Tour guiado</span>
-                    </button>
+                    {!isAdmin && (
+                        <>
+                            <button type="button" className={actionClasses}>
+                                <BookOpenTextIcon className="size-4" />
+                                <span>Tour guiado</span>
+                            </button>
 
-                    <button type="button" onClick={() => setReporting(true)} className={actionClasses}>
-                        <BugAntIcon className="size-4" />
-                        <span>Relatar um Bug</span>
-                    </button>
+                            <button type="button" onClick={() => setReporting(true)} className={actionClasses}>
+                                <BugAntIcon className="size-4" />
+                                <span>Relatar um Bug</span>
+                            </button>
+                        </>
+                    )}
 
-                    <UserMenu align="start" onReportBug={() => setReporting(true)}>
+                    <UserMenu align="start" isAdmin={isAdmin} onReportBug={() => setReporting(true)}>
                         <button
                             type="button"
                             className="flex w-full items-center gap-3 rounded-xl p-2 transition-colors hover:bg-zinc-50"
@@ -118,16 +139,18 @@ export default function AppLayout({ current, children }: { current: NavKey; chil
                 </div>
 
                 <div className="flex items-center gap-1">
-                    <button
-                        type="button"
-                        aria-label="Relatar um Bug"
-                        onClick={() => setReporting(true)}
-                        className="flex size-9 items-center justify-center rounded-xl border border-muted-beige bg-rose-quartz text-deep-rose transition-colors hover:bg-zinc-100"
-                    >
-                        <BugAntIcon className="size-5" />
-                    </button>
+                    {!isAdmin && (
+                        <button
+                            type="button"
+                            aria-label="Relatar um Bug"
+                            onClick={() => setReporting(true)}
+                            className="flex size-9 items-center justify-center rounded-xl border border-muted-beige bg-rose-quartz text-deep-rose transition-colors hover:bg-zinc-100"
+                        >
+                            <BugAntIcon className="size-5" />
+                        </button>
+                    )}
 
-                    <UserMenu align="end" onReportBug={() => setReporting(true)}>
+                    <UserMenu align="end" isAdmin={isAdmin} withAdminLinks onReportBug={() => setReporting(true)}>
                         <button
                             type="button"
                             className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-zinc-50"
@@ -142,27 +165,29 @@ export default function AppLayout({ current, children }: { current: NavKey; chil
                 <div className="w-full lg:mx-auto lg:w-[56rem] lg:px-8">{children}</div>
             </main>
 
-            <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom,0.5rem)] lg:hidden">
-                <div className="flex items-center justify-around px-2 pt-2 pb-1">
-                    {items
-                        .filter((item) => item.onMobileBar)
-                        .map((item) => (
-                            <NavLink
-                                key={item.key}
-                                href={item.href}
-                                aria-current={item.key === current ? 'page' : undefined}
-                                className={`flex min-w-[3.5rem] flex-col items-center gap-0.5 rounded-xl px-3 py-1 transition-colors ${
-                                    item.key === current ? 'text-deep-rose' : 'text-zinc-400'
-                                }`}
-                            >
-                                <item.icon className="size-6" />
-                                <span className="text-[10px] font-medium">{item.label}</span>
-                            </NavLink>
-                        ))}
-                </div>
-            </nav>
+            {!isAdmin && (
+                <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom,0.5rem)] lg:hidden">
+                    <div className="flex items-center justify-around px-2 pt-2 pb-1">
+                        {items
+                            .filter((item) => item.onMobileBar)
+                            .map((item) => (
+                                <NavLink
+                                    key={item.key}
+                                    href={item.href}
+                                    aria-current={item.key === current ? 'page' : undefined}
+                                    className={`flex min-w-[3.5rem] flex-col items-center gap-0.5 rounded-xl px-3 py-1 transition-colors ${
+                                        item.key === current ? 'text-deep-rose' : 'text-zinc-400'
+                                    }`}
+                                >
+                                    <item.icon className="size-6" />
+                                    <span className="text-[10px] font-medium">{item.label}</span>
+                                </NavLink>
+                            ))}
+                    </div>
+                </nav>
+            )}
 
-            <BugReportDialog open={reporting} onClose={() => setReporting(false)} />
+            {!isAdmin && <BugReportDialog open={reporting} onClose={() => setReporting(false)} />}
 
             <Toaster position="top-center" />
         </div>
@@ -171,10 +196,14 @@ export default function AppLayout({ current, children }: { current: NavKey; chil
 
 function UserMenu({
     align,
+    isAdmin,
+    withAdminLinks = false,
     onReportBug,
     children,
 }: {
     align: 'start' | 'end';
+    isAdmin: boolean;
+    withAdminLinks?: boolean;
     onReportBug: () => void;
     children: ReactNode;
 }) {
@@ -182,14 +211,28 @@ function UserMenu({
         <DropdownMenu>
             <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
             <DropdownMenuContent align={align} side="top" className="w-56">
-                <DropdownMenuItem asChild>
-                    <Link href="/settings">Configurações</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                    <Link href="/settings/catalog">Catálogo de Serviços</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={onReportBug}>Relatar um Bug</DropdownMenuItem>
-                <DropdownMenuSeparator />
+                {!isAdmin && (
+                    <>
+                        <DropdownMenuItem asChild>
+                            <Link href="/settings">Configurações</Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                            <Link href="/settings/catalog">Catálogo de Serviços</Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={onReportBug}>Relatar um Bug</DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                    </>
+                )}
+                {isAdmin && withAdminLinks && (
+                    <>
+                        {adminItems.map((item) => (
+                            <DropdownMenuItem key={item.key} disabled={!item.href} asChild={Boolean(item.href)}>
+                                {item.href ? <Link href={item.href}>{item.label}</Link> : item.label}
+                            </DropdownMenuItem>
+                        ))}
+                        <DropdownMenuSeparator />
+                    </>
+                )}
                 <DropdownMenuItem onSelect={() => router.post('/logout')}>Sair</DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
