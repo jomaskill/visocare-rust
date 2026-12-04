@@ -47,6 +47,7 @@ investigation before it can be estimated).
 | Patients · photo upload | Inline panel under each timeline entry (and the *Fotos* shortcut for the newest procedure): stage photos, label each one, save the batch to `r2`; a photo that fails is logged and skipped |
 | Patients · photo gallery + comparison | Before/after hero on each timeline entry, a full-screen gallery filtered by label (arrows, swipe, thumbnails) and a drag-to-compare slider; photos are shown through 60-minute links |
 | F8 · Service catalogue | `service_catalog_items` and `ServiceCatalogItem` with the twelve-item default catalogue at zero price; `seed_defaults_for` only fills an empty catalogue, and `catalog:seed-defaults [--dry-run]` backfills professionals who have none |
+| Settings · Catálogo de Serviços | `/settings/catalog`: add, edit and remove services with a right-to-left BRL price input; prices are read from pt-BR amounts by `support::money::cents_from`. The return-intervals section of the same PHP page stays with 2.6 |
 
 ---
 
@@ -196,7 +197,7 @@ first.
 | F8 | `ServiceCatalogItem` + default catalog seeding | procedure form, treatment plans | `done` — registration (8.4 and any sign-up path) must call `ServiceCatalogItem::seed_defaults_for` when it lands |
 | F9 | `UserReturnInterval` + return projection | returns, dashboard opportunities | `todo` |
 | F10 | `Invitation` model + invite mail/WhatsApp link | admin, invite registration | `todo` |
-| F11 | Money (BRL) and CPF input masks as shared components | patient form, plans, prepaid contract | partly done (`support::identity`, `lib/masks.ts`: CPF, CEP, phone) |
+| F11 | Money (BRL) and CPF input masks as shared components | patient form, plans, prepaid contract | partly done (`support::identity`, `support::money`, `lib/masks.ts`: CPF, CEP, phone, BRL) |
 | F12 | Admin role on `User` + policy | §3.9 | partly done (`roles`, `model_has_roles`) |
 
 > **F4 was spiked.** The ported views render through headless Chromium. The
@@ -219,7 +220,7 @@ once their foundations land.
 - **1.4 Integrações — Google Calendar** · `⚡google-calendar` · depends: F6
 - **1.5 Plano** · `⚡subscription` · depends: none · `done`
 - **1.6 Delete account** · `⚡delete-user-modal` · depends: F1 (cascades through patient data)
-- **1.7 Service catalog** · `⚡service-catalog` · depends: F8
+- **1.7 Service catalog** · `⚡service-catalog` · depends: F8 · `done` (the return intervals on that page are 2.6)
 
 ### 3.2 Patients
 
@@ -335,6 +336,5 @@ Anyone picking up work right now can take any of these without waiting:
 | 8.2 Email verification | framework has verification |
 | 10.1 Purge stale leads | `leads` is ported |
 | 10.3 Sitemap + robots | no model work |
-| 1.7 Service catalog | F8 is done |
 | 3.1 New procedure — steps 1–2 | F3 and F8 are done |
 | 7.4 Treatment plan list | F1 and F8 are done |
