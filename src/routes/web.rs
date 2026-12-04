@@ -2,11 +2,11 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::{LimitUploads, Throttle, Timeout};
 use laravel::prelude::*;
 
+use crate::http::handlers::treatment_plans;
 use crate::http::handlers::{
     cep, dashboard, email_verification, email_verification_notification, landing, password_reset, password_reset_link,
     patients, privacy, session, settings, waitlist,
 };
-use crate::http::handlers::treatment_plans;
 
 pub fn routes(route: &mut Router) {
     route.get("/", landing::show);
