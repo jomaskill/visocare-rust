@@ -62,9 +62,24 @@ pub fn routes(route: &mut Router) {
             .post("/patients/{patient}/procedures", patients::procedures::store)
             .middleware(LimitUploads::megabytes(200))
             .middleware(Timeout::after(2.minutes()));
+        route.get(
+            "/patients/{patient}/procedures/{procedure}/edit",
+            patients::procedures::edit,
+        );
+        route
+            .put(
+                "/patients/{patient}/procedures/{procedure}",
+                patients::procedures::update,
+            )
+            .middleware(LimitUploads::megabytes(200))
+            .middleware(Timeout::after(2.minutes()));
         route.delete(
             "/patients/{patient}/procedures/{procedure}",
             patients::procedures::destroy,
+        );
+        route.delete(
+            "/patients/{patient}/procedures/{procedure}/photos/{procedure_photo}",
+            patients::photos::destroy,
         );
         // Phone photos run to several megabytes each, and a batch may hold 20.
         route

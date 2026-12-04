@@ -14,6 +14,7 @@ import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import AppLayout from '@/layouts/app';
@@ -319,6 +320,13 @@ function TimelineEntry({
                         </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
+                        <DropdownMenuItem asChild>
+                            <Link href={`/patients/${patientId}/procedures/${procedure.id}/edit`}>
+                                <Pencil aria-hidden="true" />
+                                Editar
+                            </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
                         <DropdownMenuItem variant="destructive" onSelect={onDelete}>
                             <Trash2 aria-hidden="true" />
                             Excluir

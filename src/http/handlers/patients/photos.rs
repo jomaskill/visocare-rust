@@ -89,3 +89,27 @@ async fn save(
 
     Ok(())
 }
+
+/// The bucket file goes first; if that fails the row is still removed, as on
+/// the Livewire page, so a broken upload never sticks to the procedure.
+pub async fn destroy(
+    Authenticated(user): Authenticated<User>,
+    patient: Patient,
+    procedure: Procedure,
+    photo: ProcedurePhoto,
+) -> laravel::Result<Redirect> {
+    laravel::abort_unless(
+        patient.is_active_for(&user) && procedure.patient_id == patient.id && photo.procedure_id == procedure.id,
+        404,
+    )?;
+
+    if let Err(error) = storage::delete_photo(&photo.storage_path).await {
+        tracing::warn!(%error, photo_id = photo.id, "could not delete a procedure photo from storage");
+    }
+
+    photo.delete().await?;
+
+    inertia::flash("toast", "Foto removida.")?;
+
+    Ok(Redirect::back())
+}
