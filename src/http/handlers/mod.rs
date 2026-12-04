@@ -7,6 +7,8 @@ pub mod password_reset;
 pub mod password_reset_link;
 pub mod patients;
 pub mod privacy;
+pub mod robots;
 pub mod session;
 pub mod settings;
+pub mod sitemap;
 pub mod waitlist;
