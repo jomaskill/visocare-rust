@@ -1,5 +1,15 @@
 import { Link, router } from '@inertiajs/react';
-import { ArrowLeftRight, Camera, ClipboardList, EllipsisVertical, Images, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+    Archive,
+    ArrowLeftRight,
+    Camera,
+    ClipboardList,
+    EllipsisVertical,
+    Images,
+    Pencil,
+    Plus,
+    Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -120,6 +130,12 @@ export default function Show({ patient, details, procedures, contacts }: Props) 
                 setDeleting(null);
             },
         });
+    }
+
+    function archive() {
+        if (window.confirm(`Arquivar ${patient.name}? Os documentos assinados continuam guardados.`)) {
+            router.post(`/patients/${patient.id}/archive`);
+        }
     }
 
     return (
@@ -266,6 +282,18 @@ export default function Show({ patient, details, procedures, contacts }: Props) 
                         </div>
                     </DialogContent>
                 </Dialog>
+
+                {/* Archiving, not deleting: the signed records have to be kept */}
+                <div className="flex flex-col gap-2 border-t border-zinc-100 pt-6 sm:flex-row sm:items-center sm:justify-end">
+                    <button
+                        type="button"
+                        onClick={archive}
+                        className="flex cursor-pointer items-center gap-1 text-xs text-zinc-400 transition-colors hover:text-[#C18080]"
+                    >
+                        <Archive aria-hidden="true" className="size-3.5" />
+                        Arquivar paciente
+                    </button>
+                </div>
             </div>
         </AppLayout>
     );

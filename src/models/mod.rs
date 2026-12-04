@@ -1,6 +1,7 @@
 mod lead;
 mod patient;
 mod patient_contact;
+mod patient_erasure;
 mod procedure;
 mod procedure_photo;
 mod procedure_return;
@@ -12,6 +13,7 @@ mod user_return_interval;
 pub use lead::{Lead, LeadFactory, LeadProfession, LeadStatus};
 pub use patient::{GuardianRelationship, Patient, PatientFactory, PatientFollowUpStatus};
 pub use patient_contact::{PatientContact, PatientContactFactory};
+pub use patient_erasure::{PatientErasure, PatientErasureFactory};
 pub use procedure::{PaymentMethod, Procedure, ProcedureCategory, ProcedureFactory};
 pub use procedure_photo::{PhotoLabel, ProcedurePhoto, ProcedurePhotoFactory};
 pub use procedure_return::{ProcedureReturn, ProcedureReturnFactory};
