@@ -191,7 +191,7 @@ first.
 | F1 | `Patient` model + `patients`, `patient_contacts` tables, `for_user` scoping | all of §3.2 onward | `done` |
 | F2 | Object storage (private R2/S3 disk, short-lived URLs) — `Services/StorageService` | photos, documents, archives | `done` — treatment-plan backgrounds, bug-report attachments and unsigned agreement PDFs get their upload function with their own pieces |
 | F3 | `Procedure`, `ProcedurePhoto`, `ProcedureReturn` models + tables | §3.3, gallery, dashboard | `done` |
-| F4 | HTML→PDF rendering (replaces dompdf) | prontuário, plan PDF, signed documents | `decided` — headless Chromium over CDP (`chromiumoxide`) via Laravel Cloud's Puppeteer add-on; build next. See [docs/spikes/F4-pdf-rendering.md](spikes/F4-pdf-rendering.md) |
+| F4 | HTML→PDF rendering (replaces dompdf) | prontuário, plan PDF, signed documents | `spike` |
 | F5 | Signature core: `signature_events`, `pending_signatures`, content hash, archiver, QR, append-only guards | §3.4, public signing, verification | `todo` |
 | F6 | Google OAuth + Calendar client | sign-in, settings integrations, agenda sync | `todo` |
 | F7 | TOTP two-factor + recovery codes | settings Segurança | `todo` |
@@ -201,10 +201,10 @@ first.
 | F11 | Money (BRL) and CPF input masks as shared components | patient form, plans, prepaid contract | partly done (`support::identity`, `support::money`, `lib/masks.ts`: CPF, CEP, phone, BRL) |
 | F12 | Admin role on `User` + policy | §3.9 | partly done (`roles`, `model_has_roles`) |
 
-> **F4 was spiked.** The ported views render through headless Chromium. The
-> decision record, the PDF inventory and the open risk (confirm Chromium on
-> the Cloud plan first) are in
-> [docs/spikes/F4-pdf-rendering.md](spikes/F4-pdf-rendering.md).
+> **F4 is the one real unknown.** Three ported surfaces need server-rendered
+> PDFs. Spike it before promising any of them: check whether a Rust crate
+> renders the existing Blade-derived HTML faithfully, or whether those
+> documents move to a different generation path entirely.
 
 ---
 
@@ -336,5 +336,6 @@ Anyone picking up work right now can take any of these without waiting:
 | --- | --- |
 | 10.1 Purge stale leads | `leads` is ported |
 | 10.3 Sitemap + robots | no model work |
+| F4 PDF spike | nothing before it, and it gates three screens |
 | 3.1 New procedure — steps 1–2 | F3 and F8 are done |
 | 7.4 Treatment plan list | F1 and F8 are done |
