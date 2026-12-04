@@ -291,15 +291,15 @@ pub struct ReturnIntervalImpact {
 
 impl ReturnIntervalImpact {
     /// Compares the saved intervals with the same ones after `changes`.
-    /// Archived patients are left out.
-    // The PHP app also leaves out patients with an upcoming appointment;
-    // appointments are not ported yet, so nobody is suppressed here.
+    /// Archived patients and patients already booked from `today` on are
+    /// left out, since neither needs a nudge to come back.
     pub async fn preview(user: &User, changes: &[ReturnIntervalSetting], today: civil::Date) -> laravel::Result<Self> {
         let saved = ReturnIntervals::for_user(user.id).await?;
         let draft = saved.with_settings(changes);
 
         let patients: Vec<i64> = Patient::query()
             .filter(Patient::for_user(user))
+            .filter(Patient::without_upcoming_appointment(user, today))
             .get()
             .await?
             .into_iter()

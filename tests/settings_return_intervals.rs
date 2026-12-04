@@ -1,4 +1,4 @@
-use app::models::{Patient, Procedure, ProcedureCategory, ReturnIntervalUnit, User, UserReturnInterval};
+use app::models::{Appointment, Patient, Procedure, ProcedureCategory, ReturnIntervalUnit, User, UserReturnInterval};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::civil;
@@ -311,6 +311,35 @@ async fn the_impact_counts_patients_entering_and_leaving(app: Application) -> la
             "intervalImpact",
             "1 paciente passa a ter retorno em atraso · 2 deixam de ter",
         );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn patients_already_booked_are_left_out_of_the_impact(app: Application) -> laravel::Result<()> {
+    on_september_16(&app)?;
+    let user = User::factory().create().await?;
+
+    let booked = create!(Patient::factory() { user: &user }).await?;
+    treated(&booked, TOXIN, civil::date(2026, 8, 10)).await?;
+    create!(Appointment::factory().on(civil::date(2026, 9, 20), None) { user: &user, patient: &booked }).await?;
+
+    let cancelled = create!(Patient::factory() { user: &user }).await?;
+    treated(&cancelled, TOXIN, civil::date(2026, 8, 10)).await?;
+    create!(Appointment::factory().on(civil::date(2026, 9, 20), None).cancelled() {
+        user: &user,
+        patient: &cancelled,
+    })
+    .await?;
+
+    app.put("/settings/return-intervals")
+        .acting_as(&user)
+        .from("/settings/catalog")
+        .form(row("toxina_botulinica", false, "4", "weeks"))
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .flash("intervalImpact", "1 paciente passa a ter retorno em atraso");
 
     Ok(())
 }
