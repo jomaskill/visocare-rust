@@ -46,6 +46,7 @@ investigation before it can be estimated).
 | F2 · Object storage | `r2` (photos) and private `r2-docs` (signed documents) disks from the `R2_*` variables, local folders without them; `support::storage` keeps the PHP folder layout, shrinks photos to 1600 px JPEG, hands out 60-minute photo links and archives signed PDFs without a URL |
 | Patients · photo upload | Inline panel under each timeline entry (and the *Fotos* shortcut for the newest procedure): stage photos, label each one, save the batch to `r2`; a photo that fails is logged and skipped |
 | Patients · photo gallery + comparison | Before/after hero on each timeline entry, a full-screen gallery filtered by label (arrows, swipe, thumbnails) and a drag-to-compare slider; photos are shown through 60-minute links |
+| F8 · Service catalogue | `service_catalog_items` and `ServiceCatalogItem` with the twelve-item default catalogue at zero price; `seed_defaults_for` only fills an empty catalogue, and `catalog:seed-defaults [--dry-run]` backfills professionals who have none |
 
 ---
 
@@ -192,7 +193,7 @@ first.
 | F5 | Signature core: `signature_events`, `pending_signatures`, content hash, archiver, QR, append-only guards | §3.4, public signing, verification | `todo` |
 | F6 | Google OAuth + Calendar client | sign-in, settings integrations, agenda sync | `todo` |
 | F7 | TOTP two-factor + recovery codes | settings Segurança | `todo` |
-| F8 | `ServiceCatalogItem` + default catalog seeding | procedure form, treatment plans | `todo` |
+| F8 | `ServiceCatalogItem` + default catalog seeding | procedure form, treatment plans | `done` — registration (8.4 and any sign-up path) must call `ServiceCatalogItem::seed_defaults_for` when it lands |
 | F9 | `UserReturnInterval` + return projection | returns, dashboard opportunities | `todo` |
 | F10 | `Invitation` model + invite mail/WhatsApp link | admin, invite registration | `todo` |
 | F11 | Money (BRL) and CPF input masks as shared components | patient form, plans, prepaid contract | partly done (`support::identity`, `lib/masks.ts`: CPF, CEP, phone) |
@@ -335,3 +336,6 @@ Anyone picking up work right now can take any of these without waiting:
 | 10.1 Purge stale leads | `leads` is ported |
 | 10.3 Sitemap + robots | no model work |
 | F4 PDF spike | nothing before it, and it gates three screens |
+| 1.7 Service catalog | F8 is done |
+| 3.1 New procedure — steps 1–2 | F3 and F8 are done |
+| 7.4 Treatment plan list | F1 and F8 are done |

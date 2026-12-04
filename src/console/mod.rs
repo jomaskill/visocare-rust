@@ -1,4 +1,5 @@
 mod inspire;
+mod seed_default_catalogs;
 
 use laravel::schedule::{self, Schedule};
 
