@@ -25,6 +25,7 @@ getrandom = "0.4"
 hmac = "0.13"
 sha1 = "0.11"
 qrcode = { version = "0.15", default-features = false, features = ["std", "svg"] }
+base64 = "0.22"
 
 # Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
 [profile.dev]
