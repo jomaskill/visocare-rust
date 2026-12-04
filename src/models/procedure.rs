@@ -125,6 +125,8 @@ pub enum PaymentMethod {
 }
 
 impl PaymentMethod {
+    pub const ALL: [Self; 3] = [Self::Pix, Self::Card, Self::Installments];
+
     pub fn label(self) -> &'static str {
         match self {
             Self::Pix => "Pix",

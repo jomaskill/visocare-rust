@@ -1,9 +1,9 @@
-import { router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { ArrowLeftRight, Camera, ClipboardList, EllipsisVertical, Images, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
-import { EmptyState } from '@/components/empty-state';
+import { EmptyState, emptyStateActionClasses } from '@/components/empty-state';
 import { WhatsAppIcon } from '@/components/icons';
 import { ContactHistory, type ContactEntry } from '@/components/patients/contact-history';
 import { PatientDialog, type PatientDetails } from '@/components/patients/patient-dialog';
@@ -161,6 +161,13 @@ export default function Show({ patient, details, procedures, contacts }: Props) 
                                 <span className="text-center text-[9px] leading-tight font-medium">WhatsApp</span>
                             </a>
                         )}
+                        <Link
+                            href={`/patients/${patient.id}/procedures/create`}
+                            className="flex w-16 shrink-0 snap-start flex-col items-center gap-1 px-1 py-3 text-[#C18080] transition-colors hover:bg-[#FAF5F5] active:bg-[#FAF5F5]"
+                        >
+                            <Plus aria-hidden="true" className="size-5" />
+                            <span className="text-center text-[9px] leading-tight font-medium">Proc.</span>
+                        </Link>
                         <button
                             type="button"
                             onClick={uploadToLatest}
@@ -190,7 +197,12 @@ export default function Show({ patient, details, procedures, contacts }: Props) 
                         eyebrow="Linha do tempo clínica"
                         title="Registre o primeiro procedimento"
                         description="Comece o histórico clínico deste paciente com os detalhes do atendimento, valores e documentação fotográfica."
-                    />
+                    >
+                        <Link href={`/patients/${patient.id}/procedures/create`} className={emptyStateActionClasses}>
+                            <Plus aria-hidden="true" className="size-4" />
+                            Novo procedimento
+                        </Link>
+                    </EmptyState>
                 ) : (
                     <div className="space-y-5">
                         {procedures.map((procedure) => (

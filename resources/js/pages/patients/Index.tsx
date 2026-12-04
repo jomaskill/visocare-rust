@@ -278,6 +278,13 @@ function PatientCard({
                             ))}
                         </DropdownMenuContent>
                     </DropdownMenu>
+                    <Link
+                        href={`/patients/${patient.id}/procedures/create`}
+                        className={`${quickAction} bg-[#FAF5F5] text-[#C18080] hover:bg-[#F3ECEC]`}
+                    >
+                        <Plus aria-hidden="true" className="size-3" />
+                        Procedimento
+                    </Link>
                 </div>
             )}
         </div>
