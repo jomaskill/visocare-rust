@@ -2,5 +2,6 @@
 
 pub mod appointments;
 pub mod conflicts;
-pub mod moves;
 pub mod patients;
+
+pub mod moves;
