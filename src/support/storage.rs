@@ -8,6 +8,7 @@ use image::codecs::jpeg::JpegEncoder;
 use image::imageops::FilterType;
 use laravel::prelude::*;
 use laravel::storage;
+use laravel::str;
 use laravel::time::Timestamp;
 
 use crate::models::{Patient, PhotoLabel, User};
@@ -54,6 +55,30 @@ pub async fn upload_photo(
     let image = image.to_vec();
     let content = tokio::task::spawn_blocking(move || resize_to_jpeg(&image)).await??;
     let path = photo_path(user, patient, procedure_id, label, now);
+    let disk = storage::disk(PHOTOS)?;
+
+    disk.put(&path, content).await?;
+
+    Ok(StoredPhoto {
+        storage_url: disk.url(&path).await?,
+        storage_path: path,
+    })
+}
+
+/// Shrinks the patient photo a treatment plan is marked on and stores it
+/// under the patient's `treatment-plans/backgrounds` folder.
+pub async fn upload_treatment_plan_background(
+    image: &[u8],
+    user: &User,
+    patient: &Patient,
+) -> laravel::Result<StoredPhoto> {
+    let image = image.to_vec();
+    let content = tokio::task::spawn_blocking(move || resize_to_jpeg(&image)).await??;
+    let path = format!(
+        "{}/treatment-plans/backgrounds/bg_{}.jpg",
+        patient_root(user, patient),
+        str::uuid()
+    );
     let disk = storage::disk(PHOTOS)?;
 
     disk.put(&path, content).await?;
