@@ -1,5 +1,7 @@
 pub mod cep;
 pub mod dashboard;
+pub mod email_verification;
+pub mod email_verification_notification;
 pub mod landing;
 pub mod password_reset;
 pub mod password_reset_link;

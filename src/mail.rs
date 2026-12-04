@@ -19,3 +19,21 @@ impl ResetYourPassword {
         }
     }
 }
+
+#[derive(Mailable)]
+#[mail(subject = "Verifique seu endereço de e-mail")]
+pub struct VerifyYourEmail {
+    pub name: String,
+    pub url: String,
+    pub minutes: u32,
+}
+
+impl VerifyYourEmail {
+    pub fn new(user: &User, url: String) -> Self {
+        Self {
+            name: user.name.clone(),
+            url,
+            minutes: 60,
+        }
+    }
+}
