@@ -15,6 +15,7 @@ use crate::support::{dates, legal_time, whatsapp};
 
 pub mod contacts;
 pub mod follow_up;
+pub mod photos;
 pub mod procedures;
 
 /// The patient form, both when registering a patient and when editing one.
