@@ -63,8 +63,8 @@ const items: NavItem[] = [
 
 /// Admins run the back office and get none of the professional's screens.
 const adminItems: NavItem[] = [
-    { key: 'usuarios', label: 'Usuários', icon: UsersIcon, onMobileBar: false },
-    { key: 'leads', label: 'Leads', icon: ClipboardDocumentListIcon, onMobileBar: false },
+    { key: 'usuarios', label: 'Usuários', icon: UsersIcon, onMobileBar: false, href: '/admin/users' },
+    { key: 'leads', label: 'Leads', icon: ClipboardDocumentListIcon, onMobileBar: false, href: '/admin/leads' },
 ];
 
 const actionClasses =

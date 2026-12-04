@@ -19,6 +19,7 @@ pub struct Lead {
     pub ip_address: Option<String>,
     pub user_agent: Option<String>,
     pub invite_expires_at: Option<Timestamp>,
+    pub registered_at: Option<Timestamp>,
     pub created_at: Option<Timestamp>,
     pub updated_at: Option<Timestamp>,
 }
@@ -70,6 +71,16 @@ pub enum LeadStatus {
     Invited,
     #[serde(rename = "cadastrado")]
     Registered,
+}
+
+impl LeadStatus {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::New => "Novo",
+            Self::Invited => "Convidado",
+            Self::Registered => "Cadastrado",
+        }
+    }
 }
 
 #[factory(Lead)]

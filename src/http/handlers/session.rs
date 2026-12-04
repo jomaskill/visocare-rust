@@ -49,7 +49,13 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
         ));
     }
 
-    let Some(user) = auth.validate(&login.email, &login.password).await? else {
+    // A disabled account fails exactly like a wrong password, as in the PHP app...
+    let user = auth
+        .validate(&login.email, &login.password)
+        .await?
+        .filter(|user| user.disabled_at.is_none());
+
+    let Some(user) = user else {
         rate_limit::hit(&key, limit).await?;
 
         invalid!(email => "As credenciais indicadas não coincidem com as registradas no sistema.");
