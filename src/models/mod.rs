@@ -25,5 +25,6 @@ pub use procedure_photo::{PhotoLabel, ProcedurePhoto, ProcedurePhotoFactory};
 pub use procedure_return::{ProcedureReturn, ProcedureReturnFactory};
 pub use service_catalog_item::{DEFAULT_CATALOG, ServiceCatalogItem, ServiceCatalogItemFactory};
 pub use treatment_plan::{TreatmentPlan, TreatmentPlanFactory, TreatmentPlanStatus};
+pub use user::AdminPolicy;
 pub use user::{ProfessionalCouncil, SubscriptionPlan, User, UserFactory};
 pub use user_return_interval::{ReturnIntervalUnit, UserReturnInterval, UserReturnIntervalFactory};
