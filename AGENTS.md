@@ -65,8 +65,16 @@ component stubs under `vendor/livewire/flux`) rather than guessing at markup,
 classes or copy.
 
 [`docs/PORT-PLAN.md`](docs/PORT-PLAN.md) lists every feature the PHP app has and
-the order the port follows. Pick a piece from its tree, check its dependencies
-are `done`, and mark the piece `done` in the same commit that finishes it.
+the order the port follows. Pick a piece from its tree and check its
+dependencies are `done`.
+
+Feature PRs leave `docs/PORT-PLAN.md` alone. Pieces are ported in parallel,
+and every PR that edited the plan's tables conflicted with the others as soon
+as one merged. Instead, one `docs(plan)` PR per batch marks the pieces `done`,
+adds their rows to the done table and refreshes the starting points. For the
+same reason, when a piece only needs to add an entry to a list other pieces
+also grow (route imports, `mod` lists), give it a line of its own where the
+language allows it rather than editing a shared line.
 
 ## Skills
 
