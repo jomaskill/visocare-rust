@@ -1,6 +1,7 @@
 use laravel::mail::Mailable;
 
-use crate::models::User;
+use crate::models::{Invitation, User};
+use crate::support::invitations;
 
 #[derive(Mailable)]
 #[mail(subject = "Redefinição de senha")]
@@ -35,5 +36,25 @@ impl VerifyYourEmail {
             url,
             minutes: 60,
         }
+    }
+}
+
+/// The beta invite. The PHP app sends it right away instead of queueing it
+/// while no queue worker is confirmed in production; callers should too.
+#[derive(Mailable)]
+#[mail(subject = "Boas-vindas ao beta fechado da VisoCare")]
+pub struct InviteLink {
+    pub recipient_name: String,
+    pub invite_url: String,
+    pub valid_until: Option<String>,
+}
+
+impl InviteLink {
+    pub fn new(invitation: &Invitation, invite_url: String) -> laravel::Result<Self> {
+        Ok(Self {
+            recipient_name: invitation.recipient_name.clone(),
+            invite_url,
+            valid_until: Some(invitations::expiry(invitation.expires_at)?),
+        })
     }
 }
