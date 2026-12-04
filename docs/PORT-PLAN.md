@@ -49,6 +49,10 @@ investigation before it can be estimated).
 | F8 · Service catalogue | `service_catalog_items` and `ServiceCatalogItem` with the twelve-item default catalogue at zero price; `seed_defaults_for` only fills an empty catalogue, and `catalog:seed-defaults [--dry-run]` backfills professionals who have none |
 | Settings · Catálogo de Serviços | `/settings/catalog`: add, edit and remove services with a right-to-left BRL price input; prices are read from pt-BR amounts by `support::money::cents_from`. The return-intervals section of the same PHP page stays with 2.6 |
 | Email verification | `/email/verify` notice, throttled resend with the pt-BR e-mail, signed `/email/verify/{id}/{hash}` link; nothing is gated, as in PHP, whose `User` is not `MustVerifyEmail` |
+| 10.1 · Purge stale leads | `leads:purge-stale [--dry-run]`, scheduled nightly at 04:10 without overlap: erases `novo` leads older than 12 months and `convidado` leads whose invite expired more than 6 months ago, reporting counts only |
+| SEO · sitemap + robots | `/sitemap.xml` (landing and privacy only) and `/robots.txt` with the PHP allow/disallow list, served outside the `web` group with public one-hour cache headers and an ETag |
+| 7.4 · Treatment plan list | `treatment_plans` and `TreatmentPlan`; `/treatment-plans` with search by patient or title, status filter, empty states and 15-row pages; row menu to duplicate, move the status along, copy the WhatsApp message and remove; Orçamentos nav link. Novo orçamento, opening a plan, its PDF and its public link wait for 7.5–7.8 |
+| Procedures · new procedure (details) | `/patients/{patient}/procedures/create` wizard with the details step (title, category, date, price, payment, paid switch, notes) and a summary step that saves; blank titles fall back to the category, saving resets the patient to *A contatar*; prices read with `support::money::cents_from` and typed in the shared `formatMoney` BRL mask; "Proc.", empty-state and list-row entry points |
 
 ---
 
@@ -191,7 +195,7 @@ first.
 | F1 | `Patient` model + `patients`, `patient_contacts` tables, `for_user` scoping | all of §3.2 onward | `done` |
 | F2 | Object storage (private R2/S3 disk, short-lived URLs) — `Services/StorageService` | photos, documents, archives | `done` — treatment-plan backgrounds, bug-report attachments and unsigned agreement PDFs get their upload function with their own pieces |
 | F3 | `Procedure`, `ProcedurePhoto`, `ProcedureReturn` models + tables | §3.3, gallery, dashboard | `done` |
-| F4 | HTML→PDF rendering (replaces dompdf) | prontuário, plan PDF, signed documents | `spike` |
+| F4 | HTML→PDF rendering (replaces dompdf) | prontuário, plan PDF, signed documents | `decided` — headless Chromium over CDP (`chromiumoxide`) via Laravel Cloud's Puppeteer add-on; build next. See [docs/spikes/F4-pdf-rendering.md](spikes/F4-pdf-rendering.md) |
 | F5 | Signature core: `signature_events`, `pending_signatures`, content hash, archiver, QR, append-only guards | §3.4, public signing, verification | `todo` |
 | F6 | Google OAuth + Calendar client | sign-in, settings integrations, agenda sync | `todo` |
 | F7 | TOTP two-factor + recovery codes | settings Segurança | `todo` |
@@ -201,10 +205,10 @@ first.
 | F11 | Money (BRL) and CPF input masks as shared components | patient form, plans, prepaid contract | partly done (`support::identity`, `support::money`, `lib/masks.ts`: CPF, CEP, phone, BRL) |
 | F12 | Admin role on `User` + policy | §3.9 | partly done (`roles`, `model_has_roles`) |
 
-> **F4 is the one real unknown.** Three ported surfaces need server-rendered
-> PDFs. Spike it before promising any of them: check whether a Rust crate
-> renders the existing Blade-derived HTML faithfully, or whether those
-> documents move to a different generation path entirely.
+> **F4 was spiked.** The ported views render through headless Chromium. The
+> decision record, the PDF inventory and the open risk (confirm Chromium on
+> the Cloud plan first) are in
+> [docs/spikes/F4-pdf-rendering.md](spikes/F4-pdf-rendering.md).
 
 ---
 
@@ -242,7 +246,7 @@ once their foundations land.
 
 ### 3.3 Procedures
 
-- **3.1 New procedure — steps 1–2** (service, category, date, value) · `Procedures/Create` · depends: F3, F8
+- **3.1 New procedure — steps 1–2** (service, category, date, value) · `Procedures/Create` · depends: F3, F8 · `done`
 - **3.2 New procedure — photos step** · `Create::updatedNewPhotos` · depends: 3.1, F2
 - **3.3 New procedure — face marking** · `SaveProcedureMarking`, `face-marking-engine.js` · depends: 3.2 · **large, split again when started**
 - **3.4 New procedure — return step** · `Create::expectedReturnDate` · depends: 3.1, F9
@@ -294,7 +298,7 @@ once their foundations land.
 - **7.1 Document centre** · `Documents/Index`, `ListPatientDocuments` · depends: 4.2
 - **7.2 Share links** · `AuthorizeShareLink` · depends: 7.1, 4.9
 - **7.3 Printing** · `Documents/PrintController` · depends: 7.1, F4
-- **7.4 Treatment plan list** · `TreatmentPlans/Index` · depends: F1, F8
+- **7.4 Treatment plan list** · `TreatmentPlans/Index` · depends: F1, F8 · `done`
 - **7.5 Create plan** · `TreatmentPlans/Create` · depends: 7.4, F11
 - **7.6 Edit plan** · `TreatmentPlans/Edit` · depends: 7.5
 - **7.7 Public plan view** · `TreatmentPlans/PublicView` · depends: 7.5
@@ -321,9 +325,9 @@ once their foundations land.
 
 ### 3.10 Maintenance
 
-- **10.1 Purge stale leads** · `PurgeStaleLeads` · depends: none — leads are ported
+- **10.1 Purge stale leads** · `PurgeStaleLeads` · depends: none — leads are ported · `done`
 - **10.2 Purge expired patient records** · `PurgeExpiredPatientRecords` · depends: 2.8
-- **10.3 SEO sitemap + robots** · `Seo/*` · depends: none
+- **10.3 SEO sitemap + robots** · `Seo/*` · depends: none · `done`
 - **10.4 Launch readiness check** · `CheckLaunchReadiness` · depends: most of the above
 
 ---
@@ -334,8 +338,11 @@ Anyone picking up work right now can take any of these without waiting:
 
 | Piece | Why it's free |
 | --- | --- |
-| 10.1 Purge stale leads | `leads` is ported |
-| 10.3 Sitemap + robots | no model work |
-| F4 PDF spike | nothing before it, and it gates three screens |
-| 3.1 New procedure — steps 1–2 | F3 and F8 are done |
-| 7.4 Treatment plan list | F1 and F8 are done |
+| 3.2 New procedure — photos step | 3.1 and F2 are done |
+| 3.5 Edit procedure | 3.1 is done |
+| 7.9 Statistics | 3.1 is done |
+| 2.8 Archive + erasure | 2.3 and 2.4 are done |
+| 5.1 Appointment model + tables | F1 is done |
+| 8.6 Bug report | F2 is done |
+| 1.6 Delete account | F1 is done |
+| F9 Return intervals | nothing before it; unblocks 2.4.5, 2.6, 3.4 and the dashboard |
