@@ -15,7 +15,8 @@ use crate::http::handlers::patients::photos;
 use crate::models::{
     Patient, PatientFollowUpStatus, PaymentMethod, PhotoLabel, Procedure, ProcedureCategory, ProcedurePhoto, User,
 };
-use crate::support::{legal_time, money, storage};
+use crate::support::returns::ReturnIntervals;
+use crate::support::{dates, legal_time, money, storage};
 
 /// The new-procedure form: its details step and the photos step.
 #[laravel::input]
@@ -53,7 +54,19 @@ pub struct NewProcedure {
     pub labels: Option<Vec<PhotoLabel>>,
 }
 
-pub async fn create(Authenticated(user): Authenticated<User>, patient: Patient) -> laravel::Result<Page> {
+/// What the wizard's return step previews. The page asks for it with a
+/// partial reload once the details are filled in.
+#[laravel::query]
+pub struct ReturnPreview {
+    pub category: Option<ProcedureCategory>,
+    pub procedure_date: Option<civil::Date>,
+}
+
+pub async fn create(
+    Authenticated(user): Authenticated<User>,
+    patient: Patient,
+    Query(preview): Query<ReturnPreview>,
+) -> laravel::Result<Page> {
     laravel::abort_unless(patient.is_active_for(&user), 404)?;
 
     head::merge(Head::new().title("Novo Procedimento").hidden_from_robots());
@@ -70,8 +83,22 @@ pub async fn create(Authenticated(user): Authenticated<User>, patient: Patient) 
             today => today.to_string(),
             categories => ProcedureCategory::ALL.map(|category| json!({ "value": category, "label": category.label() })),
             paymentMethods => PaymentMethod::ALL.map(|method| json!({ "value": method, "label": method.label() })),
+            expectedReturn => inertia::optional(async move || expected_return(user.id, preview).await),
         },
     ))
+}
+
+/// The professional's own interval for the category, written out; `None`
+/// when the category is not tracked or the details are incomplete.
+async fn expected_return(user_id: i64, preview: ReturnPreview) -> laravel::Result<Option<String>> {
+    let (Some(category), Some(performed_on)) = (preview.category, preview.procedure_date) else {
+        return Ok(None);
+    };
+
+    Ok(ReturnIntervals::for_user(user_id)
+        .await?
+        .expected_return(category, performed_on)
+        .map(dates::spelled_out))
 }
 
 /// Recording a procedure starts the patient's follow-up cycle over. Photos

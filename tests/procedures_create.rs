@@ -1,4 +1,7 @@
-use app::models::{Patient, PatientFollowUpStatus, PaymentMethod, Procedure, ProcedureCategory, User};
+use app::models::{
+    Patient, PatientFollowUpStatus, PaymentMethod, Procedure, ProcedureCategory, ProcedureReturn, User,
+    UserReturnInterval,
+};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::civil;
@@ -212,6 +215,111 @@ async fn guests_are_sent_to_login(app: Application) -> laravel::Result<()> {
         .assert_redirect_to("/login");
 
     assert_eq!(Procedure::query().count().await?, 0);
+
+    Ok(())
+}
+
+fn return_step(patient: &Patient, category: &str, procedure_date: &str) -> String {
+    format!(
+        "/patients/{}/procedures/create?category={category}&procedure_date={procedure_date}",
+        patient.id
+    )
+}
+
+#[laravel::test]
+async fn the_return_step_projects_the_built_in_interval(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let patient = create!(Patient::factory() { user: &user }).await?;
+
+    let page = app
+        .get(return_step(&patient, "toxina_botulinica", "2026-04-14"))
+        .acting_as(&user)
+        .await
+        .assert_inertia();
+
+    page.missing("expectedReturn");
+
+    page.reload_only(&["expectedReturn"])
+        .await
+        .equals("expectedReturn", "14 de agosto de 2026");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_return_step_follows_the_professionals_own_intervals(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let colleague = User::factory().create().await?;
+    let patient = create!(Patient::factory() { user: &user }).await?;
+    create!(UserReturnInterval::factory().weeks(2) { user: &user, category: ProcedureCategory::Peel }).await?;
+    create!(UserReturnInterval::factory() {
+        user: &colleague,
+        category: ProcedureCategory::BotulinumToxin,
+        amount: 1,
+    })
+    .await?;
+
+    for (category, date, expected) in [
+        ("peel", "2026-02-22", "8 de março de 2026"),
+        ("toxina_botulinica", "2026-04-14", "14 de agosto de 2026"),
+    ] {
+        app.get(return_step(&patient, category, date))
+            .acting_as(&user)
+            .await
+            .assert_inertia()
+            .reload_only(&["expectedReturn"])
+            .await
+            .equals("expectedReturn", expected);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_return_step_has_no_date_for_an_untracked_category(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let patient = create!(Patient::factory() { user: &user }).await?;
+    create!(UserReturnInterval::factory().off() {
+        user: &user,
+        category: ProcedureCategory::BotulinumToxin,
+    })
+    .await?;
+
+    for url in [
+        return_step(&patient, "other", "2026-04-14"),
+        return_step(&patient, "toxina_botulinica", "2026-04-14"),
+        return_step(&patient, "toxina_botulinica", ""),
+    ] {
+        app.get(url)
+            .acting_as(&user)
+            .await
+            .assert_inertia()
+            .reload_only(&["expectedReturn"])
+            .await
+            .equals("expectedReturn", serde_json::Value::Null);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn recording_a_procedure_books_no_return(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let patient = create!(Patient::factory() { user: &user }).await?;
+
+    app.post(procedures_of(&patient))
+        .acting_as(&user)
+        .form([("category", "toxina_botulinica"), ("procedure_date", "2026-04-14")])
+        .await
+        .assert_redirect_to(format!("/patients/{}", patient.id));
+
+    let procedure = only_procedure_of(&patient).await?;
+    let returns = ProcedureReturn::query()
+        .filter(ProcedureReturn::procedure_id.eq(procedure.id))
+        .get()
+        .await?;
+
+    assert!(returns.is_empty());
 
     Ok(())
 }

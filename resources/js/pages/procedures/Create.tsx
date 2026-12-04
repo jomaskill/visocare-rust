@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Camera, Check, X } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Camera, Check, Info, X } from 'lucide-react';
 import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { Description, Field, FieldError, Input, Label, Select, Textarea } from '@/components/form';
@@ -18,13 +18,15 @@ interface Props {
     today: string;
     categories: Choice[];
     paymentMethods: Choice[];
+    /** Only sent when the return step asks for it with a partial reload. */
+    expectedReturn?: string | null;
 }
 
 /**
- * The Livewire wizard's steps that are ported so far. Consent and the return
- * plan slot in before the summary as their pieces land.
+ * The Livewire wizard's steps that are ported so far. Consent slots in before
+ * the return plan, which also holds the summary, as its piece lands.
  */
-const steps = ['Detalhes', 'Fotos', 'Resumo'] as const;
+const steps = ['Detalhes', 'Fotos', 'Retorno'] as const;
 
 const detailFields = ['title', 'category', 'procedure_date', 'price', 'payment_method', 'paid', 'description'];
 
@@ -43,10 +45,11 @@ function nextLabel(staged: StagedPhoto[]): PhotoLabel {
 }
 
 /** The Livewire `procedures.create` wizard. */
-export default function Create({ patient, today, categories, paymentMethods }: Props) {
+export default function Create({ patient, today, categories, paymentMethods, expectedReturn }: Props) {
     const [step, setStep] = useState(1);
     const [photos, setPhotos] = useState<StagedPhoto[]>([]);
     const [processing, setProcessing] = useState(false);
+    const [previewing, setPreviewing] = useState(false);
     const previews = useRef<string[]>([]);
     const { data, setData, errors, setError, clearErrors } = useForm({
         title: '',
@@ -78,6 +81,16 @@ export default function Create({ patient, today, categories, paymentMethods }: P
 
     function relabel(key: string, label: PhotoLabel) {
         setPhotos((current) => current.map((photo) => (photo.key === key ? { ...photo, label } : photo)));
+    }
+
+    function planReturn() {
+        setStep(3);
+        router.reload({
+            only: ['expectedReturn'],
+            data: { category: data.category, procedure_date: data.procedure_date },
+            onStart: () => setPreviewing(true),
+            onFinish: () => setPreviewing(false),
+        });
     }
 
     function back() {
@@ -382,14 +395,14 @@ export default function Create({ patient, today, categories, paymentMethods }: P
                         <div className="flex gap-3">
                             <button
                                 type="button"
-                                onClick={() => setStep(3)}
+                                onClick={planReturn}
                                 className="flex-1 rounded-2xl bg-zinc-100 py-3.5 text-base font-medium text-zinc-600 transition-all active:scale-95"
                             >
                                 Pular
                             </button>
                             <button
                                 type="button"
-                                onClick={() => setStep(3)}
+                                onClick={planReturn}
                                 className="flex-1 rounded-2xl bg-[#C18080] py-3.5 text-base font-medium text-white shadow-sm transition-all active:scale-95"
                             >
                                 Continuar
@@ -400,6 +413,41 @@ export default function Create({ patient, today, categories, paymentMethods }: P
 
                 {step === 3 && (
                     <>
+                        <div className="space-y-4 rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm">
+                            <div>
+                                <h2 className="font-serif text-base font-semibold text-charcoal">Plano de Retorno</h2>
+                                <p className="mt-0.5 text-xs text-zinc-400">
+                                    Retorno estimado com base na categoria do procedimento
+                                </p>
+                            </div>
+
+                            {previewing || expectedReturn === undefined ? (
+                                <div aria-busy="true" className="h-16 animate-pulse rounded-xl bg-zinc-50" />
+                            ) : expectedReturn ? (
+                                <div className="flex items-center gap-3 rounded-xl bg-[#FAF5F5] p-4">
+                                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#DBCAC5]">
+                                        <CalendarDays aria-hidden="true" className="size-4 text-[#C18080]" />
+                                    </span>
+                                    <div>
+                                        <p className="text-xs font-medium tracking-wider text-zinc-500 uppercase">
+                                            Retorno esperado
+                                        </p>
+                                        <p className="mt-0.5 text-sm font-semibold text-charcoal">{expectedReturn}</p>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="flex items-center gap-3 rounded-xl bg-zinc-50 p-4">
+                                    <Info aria-hidden="true" className="size-5 shrink-0 text-zinc-400" />
+                                    <p className="text-sm text-zinc-400">Sem retorno previsto para esta categoria</p>
+                                </div>
+                            )}
+
+                            <p className="text-xs text-zinc-400">
+                                Após salvar, você pode registrar datas de retorno concretas diretamente no prontuário do
+                                paciente.
+                            </p>
+                        </div>
+
                         <div className="space-y-3 rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm">
                             <p className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">Resumo</p>
                             <dl className="space-y-2">
