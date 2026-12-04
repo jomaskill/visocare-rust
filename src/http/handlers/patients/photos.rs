@@ -30,21 +30,7 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     laravel::abort_unless(patient.is_active_for(&user) && procedure.patient_id == patient.id, 404)?;
 
-    let mut saved = 0;
-
-    for (index, photo) in input.photos.iter().enumerate() {
-        let label = input
-            .labels
-            .as_ref()
-            .and_then(|labels| labels.get(index))
-            .copied()
-            .unwrap_or(PhotoLabel::Before);
-
-        match save(photo, label, &user, &patient, &procedure).await {
-            Ok(()) => saved += 1,
-            Err(error) => tracing::error!(%error, procedure_id = procedure.id, "could not store a procedure photo"),
-        }
-    }
+    let saved = store_each(&input.photos, input.labels.as_deref(), &user, &patient, &procedure).await;
 
     let toast = match saved {
         0 => "Não foi possível salvar as fotos. Tente novamente.".to_string(),
@@ -55,6 +41,32 @@ pub async fn store(
     inertia::flash("toast", toast)?;
 
     Ok(Redirect::back())
+}
+
+/// Stores each photo with the label at its position, "Antes" when there is
+/// none, and returns how many made it. One that fails is logged and skipped.
+pub async fn store_each(
+    photos: &[UploadedFile],
+    labels: Option<&[PhotoLabel]>,
+    user: &User,
+    patient: &Patient,
+    procedure: &Procedure,
+) -> usize {
+    let mut saved = 0;
+
+    for (index, photo) in photos.iter().enumerate() {
+        let label = labels
+            .and_then(|labels| labels.get(index))
+            .copied()
+            .unwrap_or(PhotoLabel::Before);
+
+        match save(photo, label, user, patient, procedure).await {
+            Ok(()) => saved += 1,
+            Err(error) => tracing::error!(%error, procedure_id = procedure.id, "could not store a procedure photo"),
+        }
+    }
+
+    saved
 }
 
 async fn save(
