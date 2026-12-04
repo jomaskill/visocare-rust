@@ -95,6 +95,32 @@ pub async fn archive_document(
     })
 }
 
+/// Shrinks a bug report screenshot to a JPEG and archives it in the private
+/// bucket, under the reporter's `bug-reports` folder.
+pub async fn archive_bug_report_attachment(
+    image: &[u8],
+    user: &User,
+    filename: &str,
+) -> laravel::Result<ArchivedDocument> {
+    let image = image.to_vec();
+    let content = tokio::task::spawn_blocking(move || resize_to_jpeg(&image)).await??;
+    let path = format!("{}/bug-reports/{filename}", user_root(user));
+    let byte_size = content.len();
+
+    storage::disk(DOCUMENTS)?.put(&path, content).await?;
+
+    Ok(ArchivedDocument {
+        storage_disk: DOCUMENTS,
+        storage_path: path,
+        byte_size,
+    })
+}
+
+/// Removes an archived file from the disk its row names.
+pub async fn delete_document(disk: &str, path: &str) -> laravel::Result<()> {
+    storage::disk(disk)?.delete(path).await
+}
+
 pub fn photo_path(user: &User, patient: &Patient, procedure_id: i64, label: PhotoLabel, now: Timestamp) -> String {
     format!(
         "{}/procedures/{}_Proc_{procedure_id}/{}_{}.jpg",
@@ -106,10 +132,15 @@ pub fn photo_path(user: &User, patient: &Patient, procedure_id: i64, label: Phot
 }
 
 fn patient_root(user: &User, patient: &Patient) -> String {
-    let user_segment = segment(user.slug.as_deref()).unwrap_or_else(|| user.id.to_string());
     let patient_segment = segment(patient.slug.as_deref()).unwrap_or_else(|| format!("patient_{}", patient.id));
 
-    format!("user_{user_segment}/patients/{patient_segment}")
+    format!("{}/patients/{patient_segment}", user_root(user))
+}
+
+fn user_root(user: &User) -> String {
+    let user_segment = segment(user.slug.as_deref()).unwrap_or_else(|| user.id.to_string());
+
+    format!("user_{user_segment}")
 }
 
 fn segment(slug: Option<&str>) -> Option<String> {

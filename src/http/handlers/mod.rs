@@ -1,3 +1,4 @@
+pub mod bug_reports;
 pub mod cep;
 pub mod dashboard;
 pub mod email_verification;

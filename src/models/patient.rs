@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use laravel::time::{Timestamp, civil};
 use serde::{Deserialize, Serialize};
 
-use crate::models::{PatientContact, Procedure, User};
+use crate::models::{Appointment, PatientContact, Procedure, User};
 
 #[model]
 pub struct Patient {
@@ -40,6 +40,8 @@ pub struct Patient {
     #[belongs_to]
     pub user: BelongsTo<Option<User>>,
     #[has_many]
+    pub appointments: HasMany<Appointment>,
+    #[has_many]
     pub contacts: HasMany<PatientContact>,
     #[has_many]
     pub procedures: HasMany<Procedure>,
@@ -72,6 +74,12 @@ impl Patient {
 
     pub fn name_like(term: &str) -> Condition {
         Patient::name.contains(term)
+    }
+
+    /// Nothing booked with the professional from `today` on, so the patient
+    /// still needs a nudge to come back.
+    pub fn without_upcoming_appointment(user: &User, today: civil::Date) -> Condition {
+        !Patient::appointments.exists_where(Appointment::for_user(user) & Appointment::upcoming(today))
     }
 
     /// A slug unique among the professional's patients, archived ones
