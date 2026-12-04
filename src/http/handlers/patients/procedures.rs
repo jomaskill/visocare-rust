@@ -1,6 +1,7 @@
 use laravel::auth::Authenticated;
 use laravel::db;
 use laravel::head::{self, Head};
+use laravel::http::UploadedFile;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -9,10 +10,11 @@ use laravel::validation::invalid;
 use serde_json::json;
 
 use crate::http::handlers::patients;
-use crate::models::{Patient, PatientFollowUpStatus, PaymentMethod, Procedure, ProcedureCategory, User};
+use crate::http::handlers::patients::photos;
+use crate::models::{Patient, PatientFollowUpStatus, PaymentMethod, PhotoLabel, Procedure, ProcedureCategory, User};
 use crate::support::{legal_time, money};
 
-/// The details step of the new-procedure form.
+/// The new-procedure form: its details step and the photos step.
 #[laravel::input]
 #[validate(authenticated)]
 pub struct NewProcedure {
@@ -39,6 +41,13 @@ pub struct NewProcedure {
     pub paid: bool,
     #[validate(max_length(5000).message("A descrição deve ter no máximo 5000 caracteres."))]
     pub description: Option<String>,
+    #[validate(
+        max_items(20),
+        image.message("Envie apenas imagens (JPEG, PNG ou WebP)."),
+        max_kilobytes(20480).message("Cada foto pode ter no máximo 20 MB."),
+    )]
+    pub photos: Option<Vec<UploadedFile>>,
+    pub labels: Option<Vec<PhotoLabel>>,
 }
 
 pub async fn create(Authenticated(user): Authenticated<User>, patient: Patient) -> laravel::Result<Page> {
@@ -62,7 +71,9 @@ pub async fn create(Authenticated(user): Authenticated<User>, patient: Patient) 
     ))
 }
 
-/// Recording a procedure starts the patient's follow-up cycle over.
+/// Recording a procedure starts the patient's follow-up cycle over. Photos
+/// are stored after the procedure exists; one that fails is logged and
+/// skipped, as on the Livewire page.
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     mut patient: Patient,
@@ -77,8 +88,8 @@ pub async fn store(
         .filter(|title| !title.is_empty())
         .unwrap_or_else(|| input.category.label().to_string());
 
-    db::transaction(async |_| {
-        create!(Procedure {
+    let procedure = db::transaction(async |_| {
+        let procedure = create!(Procedure {
             patient: &patient,
             title: title,
             category: input.category,
@@ -95,9 +106,13 @@ pub async fn store(
         })
         .await?;
 
-        Ok(())
+        Ok(procedure)
     })
     .await?;
+
+    if let Some(photos) = &input.photos {
+        photos::store_each(photos, input.labels.as_deref(), &user, &patient, &procedure).await;
+    }
 
     inertia::flash("toast", "Procedimento registrado com sucesso!")?;
 

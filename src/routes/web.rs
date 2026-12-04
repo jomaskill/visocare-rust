@@ -58,7 +58,10 @@ pub fn routes(route: &mut Router) {
         );
         route.put("/patients/{patient}/follow-up", patients::follow_up::update);
         route.get("/patients/{patient}/procedures/create", patients::procedures::create);
-        route.post("/patients/{patient}/procedures", patients::procedures::store);
+        route
+            .post("/patients/{patient}/procedures", patients::procedures::store)
+            .middleware(LimitUploads::megabytes(200))
+            .middleware(Timeout::after(2.minutes()));
         route.delete(
             "/patients/{patient}/procedures/{procedure}",
             patients::procedures::destroy,

@@ -1,8 +1,9 @@
-import { useForm } from '@inertiajs/react';
-import { ArrowLeft, Check } from 'lucide-react';
-import { Fragment, type ReactNode, useState } from 'react';
+import { router, useForm } from '@inertiajs/react';
+import { ArrowLeft, Camera, Check, X } from 'lucide-react';
+import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { Description, Field, FieldError, Input, Label, Select, Textarea } from '@/components/form';
+import { photoLabels, type PhotoLabel } from '@/components/patients/photo-upload';
 import AppLayout from '@/layouts/app';
 import { formatMoney } from '@/lib/masks';
 import { cn } from '@/lib/utils';
@@ -20,15 +21,34 @@ interface Props {
 }
 
 /**
- * The Livewire wizard's steps that are ported so far. Photos, consent and
- * the return plan slot in before the summary as their pieces land.
+ * The Livewire wizard's steps that are ported so far. Consent and the return
+ * plan slot in before the summary as their pieces land.
  */
-const steps = ['Detalhes', 'Resumo'] as const;
+const steps = ['Detalhes', 'Fotos', 'Resumo'] as const;
+
+const detailFields = ['title', 'category', 'procedure_date', 'price', 'payment_method', 'paid', 'description'];
+
+interface StagedPhoto {
+    key: string;
+    file: File;
+    preview: string;
+    label: PhotoLabel;
+}
+
+/** The first label no staged photo uses yet, so photos go Antes, Depois, ... */
+function nextLabel(staged: StagedPhoto[]): PhotoLabel {
+    const used = new Set(staged.map((photo) => photo.label));
+
+    return (Object.keys(photoLabels) as PhotoLabel[]).find((label) => !used.has(label)) ?? 'antes';
+}
 
 /** The Livewire `procedures.create` wizard. */
 export default function Create({ patient, today, categories, paymentMethods }: Props) {
     const [step, setStep] = useState(1);
-    const { data, setData, post, processing, errors } = useForm({
+    const [photos, setPhotos] = useState<StagedPhoto[]>([]);
+    const [processing, setProcessing] = useState(false);
+    const previews = useRef<string[]>([]);
+    const { data, setData, errors, setError, clearErrors } = useForm({
         title: '',
         category: 'toxina_botulinica',
         procedure_date: today,
@@ -40,6 +60,26 @@ export default function Create({ patient, today, categories, paymentMethods }: P
 
     const categoryLabel = categories.find((category) => category.value === data.category)?.label;
 
+    useEffect(() => () => previews.current.forEach((url) => URL.revokeObjectURL(url)), []);
+
+    function stage(files: FileList | null) {
+        setPhotos((current) => {
+            const staged = [...current];
+
+            for (const file of Array.from(files ?? [])) {
+                const preview = URL.createObjectURL(file);
+                previews.current.push(preview);
+                staged.push({ key: crypto.randomUUID(), file, preview, label: nextLabel(staged) });
+            }
+
+            return staged;
+        });
+    }
+
+    function relabel(key: string, label: PhotoLabel) {
+        setPhotos((current) => current.map((photo) => (photo.key === key ? { ...photo, label } : photo)));
+    }
+
     function back() {
         if (step > 1) {
             setStep(step - 1);
@@ -49,7 +89,26 @@ export default function Create({ patient, today, categories, paymentMethods }: P
     }
 
     function save() {
-        post(`/patients/${patient.id}/procedures`, { onError: () => setStep(1) });
+        const form = new FormData();
+
+        Object.entries(data).forEach(([field, value]) => {
+            form.append(field, typeof value === 'boolean' ? (value ? '1' : '0') : value);
+        });
+
+        photos.forEach((photo) => {
+            form.append('photos[]', photo.file);
+            form.append('labels[]', photo.label);
+        });
+
+        clearErrors();
+        router.post(`/patients/${patient.id}/procedures`, form, {
+            onStart: () => setProcessing(true),
+            onFinish: () => setProcessing(false),
+            onError: (failed) => {
+                setError(failed as Partial<Record<keyof typeof data, string>>);
+                setStep(Object.keys(failed).some((field) => detailFields.includes(field)) ? 1 : 2);
+            },
+        });
     }
 
     return (
@@ -243,6 +302,104 @@ export default function Create({ patient, today, categories, paymentMethods }: P
 
                 {step === 2 && (
                     <>
+                        <div className="space-y-4 rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm">
+                            <div>
+                                <h2 className="font-serif text-base font-semibold text-charcoal">Fotos</h2>
+                                <p className="mt-0.5 text-xs text-zinc-400">
+                                    Adicione fotos do procedimento — a primeira vira "Antes", a segunda "Depois" e assim
+                                    por diante
+                                </p>
+                            </div>
+
+                            <label className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-[#DBCAC5] bg-[#FAF5F5] p-6 transition-colors hover:bg-[#F3ECEC] active:scale-[0.98]">
+                                <span className="flex size-12 items-center justify-center rounded-full border border-[#DBCAC5] bg-white">
+                                    <Camera aria-hidden="true" className="size-6 text-[#C18080]" />
+                                </span>
+                                <span className="text-center">
+                                    <span className="block text-sm font-medium text-charcoal">
+                                        Tirar foto ou escolher da galeria
+                                    </span>
+                                    <span className="mt-0.5 block text-xs text-zinc-400">
+                                        Múltiplas fotos suportadas · Max 20MB cada
+                                    </span>
+                                </span>
+                                <input
+                                    type="file"
+                                    accept="image/*"
+                                    multiple
+                                    className="sr-only"
+                                    onChange={(event) => {
+                                        stage(event.target.files);
+                                        event.target.value = '';
+                                    }}
+                                />
+                            </label>
+
+                            <FieldError>{(errors as Record<string, string>).photos}</FieldError>
+
+                            {photos.length > 0 && (
+                                <div className="grid grid-cols-2 gap-3">
+                                    {photos.map((photo) => (
+                                        <div key={photo.key} className="space-y-2">
+                                            <div className="relative aspect-square overflow-hidden rounded-xl bg-zinc-100">
+                                                <img
+                                                    src={photo.preview}
+                                                    alt="Foto"
+                                                    className="size-full object-cover"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setPhotos((current) =>
+                                                            current.filter((staged) => staged.key !== photo.key),
+                                                        )
+                                                    }
+                                                    aria-label="Remover foto"
+                                                    className="absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-full bg-black/50 text-white transition-colors hover:bg-black/70"
+                                                >
+                                                    <X aria-hidden="true" className="size-3.5" />
+                                                </button>
+                                            </div>
+                                            <Select
+                                                aria-label="Rótulo da foto"
+                                                value={photo.label}
+                                                onChange={(event) =>
+                                                    relabel(photo.key, event.target.value as PhotoLabel)
+                                                }
+                                            >
+                                                {Object.entries(photoLabels).map(([value, name]) => (
+                                                    <option key={value} value={value}>
+                                                        {name}
+                                                    </option>
+                                                ))}
+                                            </Select>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="flex gap-3">
+                            <button
+                                type="button"
+                                onClick={() => setStep(3)}
+                                className="flex-1 rounded-2xl bg-zinc-100 py-3.5 text-base font-medium text-zinc-600 transition-all active:scale-95"
+                            >
+                                Pular
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setStep(3)}
+                                className="flex-1 rounded-2xl bg-[#C18080] py-3.5 text-base font-medium text-white shadow-sm transition-all active:scale-95"
+                            >
+                                Continuar
+                            </button>
+                        </div>
+                    </>
+                )}
+
+                {step === 3 && (
+                    <>
                         <div className="space-y-3 rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm">
                             <p className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">Resumo</p>
                             <dl className="space-y-2">
@@ -250,6 +407,7 @@ export default function Create({ patient, today, categories, paymentMethods }: P
                                 <SummaryRow term="Categoria">{categoryLabel ?? '—'}</SummaryRow>
                                 <SummaryRow term="Data">{longDate(data.procedure_date)}</SummaryRow>
                                 {data.price && <SummaryRow term="Valor">R$ {data.price}</SummaryRow>}
+                                {photos.length > 0 && <SummaryRow term="Fotos">{photos.length} foto(s)</SummaryRow>}
                             </dl>
                         </div>
 
