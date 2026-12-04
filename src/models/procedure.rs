@@ -4,6 +4,7 @@ use laravel::time::{Timestamp, civil};
 use serde::{Deserialize, Serialize};
 
 use crate::models::{Patient, ProcedurePhoto, ProcedureReturn};
+use crate::support::money::brl;
 
 /// One aesthetic procedure performed on a patient.
 #[model]
@@ -41,20 +42,6 @@ impl Procedure {
     pub fn is_paid(&self) -> bool {
         self.paid_at.is_some()
     }
-}
-
-fn brl(cents: i32) -> String {
-    let reais = (cents / 100).to_string();
-    let mut grouped = String::new();
-
-    for (position, digit) in reais.chars().enumerate() {
-        if position > 0 && (reais.len() - position).is_multiple_of(3) {
-            grouped.push('.');
-        }
-        grouped.push(digit);
-    }
-
-    format!("R$ {grouped},{:02}", cents % 100)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum)]
@@ -166,17 +153,5 @@ impl ProcedureFactory {
 
     pub fn paid(self, cents: i32, method: PaymentMethod) -> Self {
         self.state(move |procedure, _| procedure.price(cents).payment_method(method).paid_at(laravel::now()))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::brl;
-
-    #[test]
-    fn prices_read_as_reais() {
-        assert_eq!(brl(5), "R$ 0,05");
-        assert_eq!(brl(45_000), "R$ 450,00");
-        assert_eq!(brl(123_456_789), "R$ 1.234.567,89");
     }
 }
