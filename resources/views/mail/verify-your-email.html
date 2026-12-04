@@ -1,0 +1,16 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>Olá, {{ name }}!</h1>
+    <p>Por favor, clique no botão abaixo para verificar seu endereço de e-mail.</p>
+
+    {{ mail.button("Verifique o endereço de e-mail", url) }}
+
+    <p>O link de verificação vai expirar em {{ minutes }} minutos.</p>
+    <p>Se não criou uma conta, ignore este e-mail.</p>
+{% endblock %}
+
+{% block subcopy %}
+    {% call mail.subcopy() %}Se não conseguir clicar no botão "Verifique o endereço de e-mail", copie e cole a URL abaixo no seu navegador: <a href="{{ url }}">{{ url }}</a>{% endcall %}
+{% endblock %}
