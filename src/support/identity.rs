@@ -41,6 +41,18 @@ pub fn format(cpf: &str) -> String {
     )
 }
 
+/// `123.***.***-00`: enough for a signer to recognise their own document on
+/// the public verification page, not enough to identify them from it.
+pub fn mask(cpf: &str) -> Option<String> {
+    let digits = digits_of(cpf);
+
+    if digits.len() != LENGTH {
+        return (!cpf.is_empty()).then(|| "***".to_owned());
+    }
+
+    Some(format!("{}.***.***-{}", &digits[0..3], &digits[9..11]))
+}
+
 /// Weighted sum of the digits preceding `position`, mod 11.
 fn check_digit(digits: &[u32], position: usize) -> u32 {
     let weight = position as u32 + 1;
