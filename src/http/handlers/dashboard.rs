@@ -80,7 +80,8 @@ struct NextDay {
     appointments: Vec<Card>,
 }
 
-/// What an appointment card shows, without the actions other pieces add.
+/// What an appointment card shows, with its confirm, outcome and undo
+/// actions as the PHP `AppointmentCardActions` lists them.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Card {
@@ -91,6 +92,10 @@ struct Card {
     title: &'static str,
     state: &'static str,
     status_label: Option<&'static str>,
+    /// Which step "Desfazer" takes back: `confirmation` or `outcome`.
+    undo: Option<&'static str>,
+    /// The action pills, in order: `cancelar`, `confirmar`, `faltou`, `compareceu`.
+    pills: Vec<&'static str>,
     is_muted: bool,
     is_cancelled: bool,
     needs_review: bool,
@@ -114,7 +119,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, Query(day): Query<Ag
 
     let is_today = selected == today;
     let now_minute = is_today.then(|| scheduling::minute_of_day(now.time()));
-    let (timed, all_day) = timeline(appointments)?;
+    let (timed, all_day) = timeline(appointments, today)?;
     let first_timed = timed.iter().map(|entry| entry.top).min();
 
     let agenda = Agenda {
@@ -175,7 +180,10 @@ async fn next_day(user: &User, today: civil::Date) -> laravel::Result<Option<Nex
     Ok(Some(NextDay {
         heading: scheduling::day_heading(day, today),
         is_tomorrow: today.tomorrow()? == day,
-        appointments: appointments.into_iter().map(card).collect::<laravel::Result<_>>()?,
+        appointments: appointments
+            .into_iter()
+            .map(|appointment| card(appointment, today))
+            .collect::<laravel::Result<_>>()?,
     }))
 }
 
@@ -196,7 +204,7 @@ fn visible_to(user: &User) -> Condition {
 
 /// Splits the day into untimed visits for the all-day lane and timed ones
 /// placed on the timeline, side by side where they overlap.
-fn timeline(appointments: Vec<Appointment>) -> laravel::Result<(Vec<TimedEntry>, Vec<Card>)> {
+fn timeline(appointments: Vec<Appointment>, today: civil::Date) -> laravel::Result<(Vec<TimedEntry>, Vec<Card>)> {
     let (timed, untimed): (Vec<_>, Vec<_>) = appointments
         .into_iter()
         .partition(|appointment| !appointment.is_untimed());
@@ -240,25 +248,44 @@ fn timeline(appointments: Vec<Appointment>) -> laravel::Result<(Vec<TimedEntry>,
                     height,
                     column,
                     columns,
-                    appointment: card(appointment)?,
+                    appointment: card(appointment, today)?,
                 })
             },
         )
         .collect::<laravel::Result<_>>()?;
 
-    let all_day = untimed.into_iter().map(card).collect::<laravel::Result<_>>()?;
+    let all_day = untimed
+        .into_iter()
+        .map(|appointment| card(appointment, today))
+        .collect::<laravel::Result<_>>()?;
 
     Ok((timed, all_day))
 }
 
-fn card(appointment: Appointment) -> laravel::Result<Card> {
+fn card(appointment: Appointment, today: civil::Date) -> laravel::Result<Card> {
     let is_muted = is_muted(&appointment);
     let outcome = appointment.outcome;
+    let visit_day_pills = if appointment.scheduled_on <= today {
+        vec!["cancelar", "faltou", "compareceu"]
+    } else {
+        Vec::new()
+    };
 
-    let (state, status_label) = match outcome {
-        Some(outcome) => (outcome_state(outcome), Some(outcome.label())),
-        None if appointment.confirmed_at.is_some() => ("confirmed", Some("Confirmado")),
-        None => ("unconfirmed", None),
+    let (state, status_label, undo, pills) = match outcome {
+        Some(AppointmentOutcome::Compareceu) if appointment.procedure_id.is_some() => {
+            ("compareceu", Some("Compareceu"), None, Vec::new())
+        }
+        Some(outcome) => (
+            outcome_state(outcome),
+            Some(outcome.label()),
+            Some("outcome"),
+            Vec::new(),
+        ),
+        None if appointment.confirmed_at.is_some() => {
+            ("confirmed", Some("Confirmado"), Some("confirmation"), visit_day_pills)
+        }
+        None if visit_day_pills.is_empty() => ("unconfirmed", None, None, vec!["cancelar", "confirmar"]),
+        None => ("unconfirmed", None, None, visit_day_pills),
     };
 
     let rescheduled_from = match (appointment.rescheduled_at, appointment.previous_scheduled_on) {
@@ -276,6 +303,8 @@ fn card(appointment: Appointment) -> laravel::Result<Card> {
         title: appointment.planned_title(),
         state,
         status_label,
+        undo,
+        pills,
         is_muted,
         is_cancelled: appointment.is_cancelled(),
         needs_review: !is_muted && appointment.google_needs_review_at.is_some(),

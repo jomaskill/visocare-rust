@@ -1,11 +1,17 @@
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { CircleCheck, CircleX, RefreshCw, TriangleAlert } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
 
 import { Badge } from '@/components/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
 export type AppointmentState = 'unconfirmed' | 'confirmed' | 'compareceu' | 'faltou' | 'cancelado';
+
+export type AppointmentPill = 'cancelar' | 'confirmar' | 'faltou' | 'compareceu';
+
+export type AppointmentUndo = 'confirmation' | 'outcome';
 
 export interface AppointmentCardData {
     id: number;
@@ -16,6 +22,8 @@ export interface AppointmentCardData {
     title: string;
     state: AppointmentState;
     statusLabel: string | null;
+    undo: AppointmentUndo | null;
+    pills: AppointmentPill[];
     isMuted: boolean;
     isCancelled: boolean;
     needsReview: boolean;
@@ -42,15 +50,27 @@ const stateBars: Record<AppointmentState, string> = {
     cancelado: 'bg-zinc-300',
 };
 
+const pillLabels: Record<AppointmentPill, string> = {
+    cancelar: 'Cancelar',
+    confirmar: 'Confirmar',
+    faltou: 'Faltou',
+    compareceu: 'Compareceu',
+};
+
+const pillOutcomes: Partial<Record<AppointmentPill, string>> = {
+    cancelar: 'cancelado',
+    faltou: 'faltou',
+    compareceu: 'compareceu',
+};
+
 const statusTones: Partial<Record<AppointmentState, string>> = {
     faltou: 'text-red-600',
     cancelado: 'text-zinc-600',
 };
 
 /**
- * The `x-scheduling.appointment-card` Blade component, display only: the
- * confirm, outcome and undo pills, the edit button and the WhatsApp link
- * belong to the pieces that port those actions.
+ * The `x-scheduling.appointment-card` Blade component. The edit button and
+ * the WhatsApp link belong to the pieces that port those actions.
  */
 export function AppointmentCard({
     appointment,
@@ -60,6 +80,39 @@ export function AppointmentCard({
     context: AppointmentCardContext;
 }) {
     const missed = appointment.state === 'faltou' || appointment.state === 'cancelado';
+    const [pending, setPending] = useState<AppointmentPill | AppointmentUndo | null>(null);
+    const url = `/appointments/${appointment.id}`;
+
+    const visit = {
+        preserveScroll: true,
+        onError: (errors: Record<string, string>) => {
+            if (errors.appointment) {
+                toast.error(errors.appointment);
+            }
+        },
+        onFinish: () => setPending(null),
+    };
+
+    function act(pill: AppointmentPill) {
+        if (pill === 'cancelar' && !window.confirm('Cancelar este atendimento?')) {
+            return;
+        }
+
+        setPending(pill);
+
+        const outcome = pillOutcomes[pill];
+
+        if (outcome === undefined) {
+            router.post(`${url}/confirmation`, {}, visit);
+        } else {
+            router.post(`${url}/outcome`, { outcome }, visit);
+        }
+    }
+
+    function undo(step: AppointmentUndo) {
+        setPending(step);
+        router.delete(`${url}/${step}`, visit);
+    }
 
     return (
         <div
@@ -130,9 +183,11 @@ export function AppointmentCard({
                 )}
             </div>
 
-            {(appointment.statusLabel !== null || appointment.procedureUrl !== null) && (
-                <div className="flex flex-col gap-3 @lg:flex-row @lg:items-end @lg:justify-between">
-                    <div className="flex flex-col gap-2">
+            {(appointment.statusLabel !== null ||
+                appointment.pills.length > 0 ||
+                appointment.procedureUrl !== null) && (
+                <div data-card-footer className="flex flex-col gap-3 @lg:flex-row @lg:items-end @lg:justify-between">
+                    <div data-response-area className="flex flex-col gap-2">
                         {appointment.statusLabel !== null && (
                             <p
                                 data-appointment-status
@@ -143,7 +198,49 @@ export function AppointmentCard({
                             >
                                 {missed ? <CircleX className="size-4" /> : <CircleCheck className="size-4" />}
                                 {appointment.statusLabel}
+
+                                {appointment.undo !== null && (
+                                    <>
+                                        <span aria-hidden="true">·</span>
+                                        <button
+                                            type="button"
+                                            data-undo={appointment.undo}
+                                            onClick={() => appointment.undo !== null && undo(appointment.undo)}
+                                            disabled={pending === appointment.undo}
+                                            aria-label={`Desfazer ${appointment.undo === 'confirmation' ? 'confirmação' : 'desfecho'} de ${appointment.patientName}`}
+                                            className="inline-flex min-h-11 items-center px-2 text-xs font-medium text-zinc-600 underline underline-offset-2"
+                                        >
+                                            Desfazer
+                                        </button>
+                                    </>
+                                )}
                             </p>
+                        )}
+
+                        {appointment.pills.length > 0 && (
+                            <div
+                                role="group"
+                                aria-label={`Ações do agendamento de ${appointment.patientName}`}
+                                className="flex flex-wrap gap-x-2 gap-y-3"
+                            >
+                                {appointment.pills.map((pill) => (
+                                    <button
+                                        key={pill}
+                                        type="button"
+                                        data-action-pill={pill}
+                                        onClick={() => act(pill)}
+                                        disabled={pending === pill}
+                                        className={cn(
+                                            'relative inline-flex h-8 flex-auto items-center justify-center rounded-full px-3.5 text-sm font-medium whitespace-nowrap transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 active:scale-95 disabled:opacity-50 @lg:flex-none',
+                                            pill === 'confirmar' || pill === 'compareceu'
+                                                ? 'bg-emerald-700 text-white hover:bg-emerald-800'
+                                                : 'bg-zinc-100 text-zinc-900 hover:bg-zinc-200',
+                                        )}
+                                    >
+                                        {pillLabels[pill]}
+                                    </button>
+                                ))}
+                            </div>
                         )}
                     </div>
 

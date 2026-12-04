@@ -36,7 +36,12 @@ const at = (minutes: number) => `calc(var(--minute-px) * ${minutes})`;
 
 /** The Livewire `scheduling.today-agenda` panel at the top of the dashboard. */
 export function TodayAgenda({ agenda }: { agenda: AgendaDay }) {
-    const [open, setOpen] = useState<AppointmentCardData | null>(null);
+    const [openId, setOpenId] = useState<number | null>(null);
+    // The dialog follows the reloaded agenda, so a card action shows its new state in place.
+    const open =
+        [...agenda.timed.map((entry) => entry.appointment), ...agenda.allDay].find(
+            (appointment) => appointment.id === openId,
+        ) ?? null;
     const viewport = useRef<HTMLDivElement>(null);
     const isEmpty = agenda.timed.length === 0 && agenda.allDay.length === 0;
 
@@ -107,7 +112,7 @@ export function TodayAgenda({ agenda }: { agenda: AgendaDay }) {
                                     <button
                                         key={appointment.id}
                                         type="button"
-                                        onClick={() => setOpen(appointment)}
+                                        onClick={() => setOpenId(appointment.id)}
                                         className="inline-flex min-h-8 max-w-full items-center gap-2 rounded-lg border border-[#EFD6D6] bg-rose-quartz px-3 text-left text-xs font-semibold text-[#7A4444] transition-colors hover:bg-[#F4E1E1]"
                                     >
                                         <span className="size-2 shrink-0 rounded-full bg-[#C18080]" />
@@ -179,7 +184,7 @@ export function TodayAgenda({ agenda }: { agenda: AgendaDay }) {
                                     >
                                         <button
                                             type="button"
-                                            onClick={() => setOpen(entry.appointment)}
+                                            onClick={() => setOpenId(entry.appointment.id)}
                                             className="flex h-full w-full flex-col overflow-hidden rounded-lg border border-l-4 border-[#EFD6D6] border-l-[#C18080] bg-rose-quartz px-2 py-1 text-left shadow-sm transition-colors hover:bg-[#F4E1E1]"
                                         >
                                             <span className="text-[10px] font-semibold text-[#A15F5F] tabular-nums">
@@ -208,7 +213,7 @@ export function TodayAgenda({ agenda }: { agenda: AgendaDay }) {
                 </div>
             </div>
 
-            <Dialog open={open !== null} onOpenChange={(isOpen) => !isOpen && setOpen(null)}>
+            <Dialog open={open !== null} onOpenChange={(isOpen) => !isOpen && setOpenId(null)}>
                 <DialogContent className="w-full gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-xl">
                     <DialogTitle className="sr-only">{open?.patientName}</DialogTitle>
                     {open && <AppointmentCard appointment={open} context="today-modal" />}

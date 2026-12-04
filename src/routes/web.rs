@@ -117,6 +117,22 @@ pub fn routes(route: &mut Router) {
             crate::http::handlers::scheduling::appointments::update,
         );
         route.post(
+            "/appointments/{appointment}/confirmation",
+            crate::http::handlers::scheduling::confirmation::store,
+        );
+        route.delete(
+            "/appointments/{appointment}/confirmation",
+            crate::http::handlers::scheduling::confirmation::destroy,
+        );
+        route.post(
+            "/appointments/{appointment}/outcome",
+            crate::http::handlers::scheduling::outcome::store,
+        );
+        route.delete(
+            "/appointments/{appointment}/outcome",
+            crate::http::handlers::scheduling::outcome::destroy,
+        );
+        route.post(
             "/patients/{patient}/procedures/{procedure}/returns",
             crate::http::handlers::procedure_returns::store,
         );
