@@ -47,6 +47,7 @@ investigation before it can be estimated).
 | Patients · photo upload | Inline panel under each timeline entry (and the *Fotos* shortcut for the newest procedure): stage photos, label each one, save the batch to `r2`; a photo that fails is logged and skipped |
 | Patients · photo gallery + comparison | Before/after hero on each timeline entry, a full-screen gallery filtered by label (arrows, swipe, thumbnails) and a drag-to-compare slider; photos are shown through 60-minute links |
 | F8 · Service catalogue | `service_catalog_items` and `ServiceCatalogItem` with the twelve-item default catalogue at zero price; `seed_defaults_for` only fills an empty catalogue, and `catalog:seed-defaults [--dry-run]` backfills professionals who have none |
+| 10.1 · Purge stale leads | `leads:purge-stale [--dry-run]`, scheduled nightly at 04:10 without overlap: erases `novo` leads older than 12 months and `convidado` leads whose invite expired more than 6 months ago, reporting counts only |
 
 ---
 
@@ -319,7 +320,7 @@ once their foundations land.
 
 ### 3.10 Maintenance
 
-- **10.1 Purge stale leads** · `PurgeStaleLeads` · depends: none — leads are ported
+- **10.1 Purge stale leads** · `PurgeStaleLeads` · depends: none — leads are ported · `done`
 - **10.2 Purge expired patient records** · `PurgeExpiredPatientRecords` · depends: 2.8
 - **10.3 SEO sitemap + robots** · `Seo/*` · depends: none
 - **10.4 Launch readiness check** · `CheckLaunchReadiness` · depends: most of the above
@@ -333,7 +334,6 @@ Anyone picking up work right now can take any of these without waiting:
 | Piece | Why it's free |
 | --- | --- |
 | 8.2 Email verification | framework has verification |
-| 10.1 Purge stale leads | `leads` is ported |
 | 10.3 Sitemap + robots | no model work |
 | F4 PDF spike | nothing before it, and it gates three screens |
 | 1.7 Service catalog | F8 is done |
