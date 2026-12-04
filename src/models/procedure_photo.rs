@@ -13,8 +13,8 @@ pub struct ProcedurePhoto {
     pub storage_path: String,
     pub storage_url: String,
     pub label: PhotoLabel,
-    pub created_at: Timestamp,
-    pub updated_at: Timestamp,
+    pub created_at: Option<Timestamp>,
+    pub updated_at: Option<Timestamp>,
 
     #[belongs_to]
     pub procedure: BelongsTo<Procedure>,
