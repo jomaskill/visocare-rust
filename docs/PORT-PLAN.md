@@ -52,6 +52,26 @@ investigation before it can be estimated).
 | 10.1 · Purge stale leads | `leads:purge-stale [--dry-run]`, scheduled nightly at 04:10 without overlap: erases `novo` leads older than 12 months and `convidado` leads whose invite expired more than 6 months ago, reporting counts only |
 | SEO · sitemap + robots | `/sitemap.xml` (landing and privacy only) and `/robots.txt` with the PHP allow/disallow list, served outside the `web` group with public one-hour cache headers and an ETag |
 | 7.4 · Treatment plan list | `treatment_plans` and `TreatmentPlan`; `/treatment-plans` with search by patient or title, status filter, empty states and 15-row pages; row menu to duplicate, move the status along, copy the WhatsApp message and remove; Orçamentos nav link. Novo orçamento, opening a plan, its PDF and its public link wait for 7.5–7.8 |
+| Procedures · photos step | 3.2: the new-procedure wizard stages photos with labels and stores them on `r2` when the procedure is saved |
+| Procedures · edit | 3.5: `/patients/{patient}/procedures/{procedure}/edit` with the details, adding photos and removing a photo with its file |
+| F9 · Return projection | `user_return_intervals` and `UserReturnInterval`; `support::returns` projects each patient's next return per category from the newest procedure, with the professional's own intervals or the category defaults |
+| Settings · return intervals | 2.6: the intervals section of `/settings/catalog`, with the impact preview (patients already booked are left out) |
+| Patients · archive | 2.8 (archive only): "Arquivar" on the record page. Erasure (`PurgePatientRecords`, `patient_erasures`) is still to port, now that `patient_agreements` and `procedure_agreements` exist |
+| Procedures · return step | 3.4: the wizard previews the expected return date |
+| Procedures · returns list | 3.6: a "Retornos" panel on each procedure card to log, edit and remove follow-up returns |
+| 5.1 · Appointment models | `appointments` and `appointment_removals` with `Appointment` (outcomes, untimed visits, Google flags) and `Patient::without_upcoming_appointment` |
+| Bug report | 8.6: report a bug from the app with an optional screenshot archived to storage; list and remove your own reports |
+| Statistics | 7.9: `/statistics`, the yearly procedures report, with the Relatórios nav link |
+| Before/after gallery | 3.7: `/gallery` ("Documentação fotográfica"): each procedure's Antes, Marcação and Depois slots with a completeness status, search and filter |
+| F5 · Signature core | `signature_events` (append-only in the model) and `pending_signatures`; PHP-identical content hash, verification codes, QR code, archiver; terms texts and versions |
+| F7 · Two-factor | TOTP setup, recovery codes and the `/two-factor-challenge` login step, reading and writing Fortify's encrypted columns; 1.2 Segurança section with password confirmation |
+| Patients · follow-up panel | 2.4.5: next-contact date and status panel on the record page |
+| F10 · Invitations | `invitations` and `Invitation` (PHP query key kept), WhatsApp message and phone helpers, the `InviteLink` mail. Minting the signed link comes with 8.4 |
+| 9.1 · Admin role | `User::is_admin`, `AdminPolicy`, the `ensure_user_is_admin` middleware, `isAdmin` shared prop and the admin navigation (links come with 9.2/9.3) |
+| 5.2 · Day agenda | The dashboard's day timeline with `?dia=` arrows and the next-day list (which PHP has but does not mount), built on `support::scheduling` |
+| 5.3 · Appointment form | Book and edit dialog (`POST /appointments`, `PUT /appointments/{appointment}`), live overlap check, patient search; "Agendar" on the record page. Not yet mounted on the dashboard or agenda |
+| 5.6 · Agenda grid | `/agenda?view=week|next_30_days&offset=`: week time grid and 30-day grid with appointments and projected returns; `support::scheduling` holds the calendar math |
+| 1.6 · Delete account | `DELETE /settings/account` only, refused while patients' signed records are inside their retention period. No button: PHP never mounts its modal |
 | Procedures · new procedure (details) | `/patients/{patient}/procedures/create` wizard with the details step (title, category, date, price, payment, paid switch, notes) and a summary step that saves; blank titles fall back to the category, saving resets the patient to *A contatar*; prices read with `support::money::cents_from` and typed in the shared `formatMoney` BRL mask; "Proc.", empty-state and list-row entry points |
 
 ---
@@ -196,14 +216,14 @@ first.
 | F2 | Object storage (private R2/S3 disk, short-lived URLs) — `Services/StorageService` | photos, documents, archives | `done` — treatment-plan backgrounds, bug-report attachments and unsigned agreement PDFs get their upload function with their own pieces |
 | F3 | `Procedure`, `ProcedurePhoto`, `ProcedureReturn` models + tables | §3.3, gallery, dashboard | `done` |
 | F4 | HTML→PDF rendering (replaces dompdf) | prontuário, plan PDF, signed documents | `decided` — headless Chromium over CDP (`chromiumoxide`) via Laravel Cloud's Puppeteer add-on; build next. See [docs/spikes/F4-pdf-rendering.md](spikes/F4-pdf-rendering.md) |
-| F5 | Signature core: `signature_events`, `pending_signatures`, content hash, archiver, QR, append-only guards | §3.4, public signing, verification | `todo` |
+| F5 | Signature core: `signature_events`, `pending_signatures`, content hash, archiver, QR, append-only guards | §3.4, public signing, verification | `done` — `signature_events.link_issuance_id` gets its foreign key with 4.9 |
 | F6 | Google OAuth + Calendar client | sign-in, settings integrations, agenda sync | `todo` |
-| F7 | TOTP two-factor + recovery codes | settings Segurança | `todo` |
+| F7 | TOTP two-factor + recovery codes | settings Segurança | `done` |
 | F8 | `ServiceCatalogItem` + default catalog seeding | procedure form, treatment plans | `done` — registration (8.4 and any sign-up path) must call `ServiceCatalogItem::seed_defaults_for` when it lands |
-| F9 | `UserReturnInterval` + return projection | returns, dashboard opportunities | `todo` |
-| F10 | `Invitation` model + invite mail/WhatsApp link | admin, invite registration | `todo` |
+| F9 | `UserReturnInterval` + return projection | returns, dashboard opportunities | `done` |
+| F10 | `Invitation` model + invite mail/WhatsApp link | admin, invite registration | `done` |
 | F11 | Money (BRL) and CPF input masks as shared components | patient form, plans, prepaid contract | partly done (`support::identity`, `support::money`, `lib/masks.ts`: CPF, CEP, phone, BRL) |
-| F12 | Admin role on `User` + policy | §3.9 | partly done (`roles`, `model_has_roles`) |
+| F12 | Admin role on `User` + policy | §3.9 | `done` (with 9.1) |
 
 > **F4 was spiked.** The ported views render through headless Chromium. The
 > decision record, the PDF inventory and the open risk (confirm Chromium on
@@ -220,11 +240,11 @@ once their foundations land.
 ### 3.1 Settings (continues)
 
 - **1.1 Segurança — password change** · `pages/settings/⚡security` · depends: none · `done`
-- **1.2 Segurança — two-factor** · `⚡two-factor-setup-modal`, `two-factor/⚡recovery-codes` · depends: F7
+- **1.2 Segurança — two-factor** · `⚡two-factor-setup-modal`, `two-factor/⚡recovery-codes` · depends: F7 · `done`
 - **1.3 Segurança — Google account** · `⚡google-connection` · depends: F6
 - **1.4 Integrações — Google Calendar** · `⚡google-calendar` · depends: F6
 - **1.5 Plano** · `⚡subscription` · depends: none · `done`
-- **1.6 Delete account** · `⚡delete-user-modal` · depends: F1 (cascades through patient data)
+- **1.6 Delete account** · `⚡delete-user-modal` · depends: F1 (cascades through patient data) · `done` (endpoint only)
 - **1.7 Service catalog** · `⚡service-catalog` · depends: F8 · `done` (the return intervals on that page are 2.6)
 
 ### 3.2 Patients
@@ -238,21 +258,21 @@ once their foundations land.
   - **2.4.2 Photo upload** · `Show::uploadPhotos` · depends: 2.4, F2, F3 · `done`
   - **2.4.3 Photo gallery + comparison** · `Show::openGallery/openComparison` · depends: 2.4.2 · `done`
   - **2.4.4 Delete procedure** · `Show::deleteProcedure` · depends: 2.4, F3 · `done`
-  - **2.4.5 Follow-up panel** · `Show::saveFollowUp` · depends: 2.4, F9
+  - **2.4.5 Follow-up panel** · `Show::saveFollowUp` · depends: 2.4, F9 · `done`
 - **2.5 Contacts panel** — a panel on the patient page, not its own screen · `Patients/Contacts` · depends: 2.3, 2.4 · `done`
-- **2.6 Return intervals** · `Actions/Patients/SaveReturnIntervals` · depends: F9
+- **2.6 Return intervals** · `Actions/Patients/SaveReturnIntervals` · depends: F9 · `done`
 - **2.7 Prontuário PDF** · `Patients/Prontuario` · depends: 2.4, F4
-- **2.8 Archive + erasure** — archiving lives on the patient page (`Show::archivePatient`), not the list rows · `ArchivePatient`, `PurgePatientRecords`, `patient_erasures` · depends: 2.3, 2.4
+- **2.8 Archive + erasure** — archiving lives on the patient page (`Show::archivePatient`), not the list rows · `ArchivePatient`, `PurgePatientRecords`, `patient_erasures` · depends: 2.3, 2.4 · archive `done`, erasure `todo`
 
 ### 3.3 Procedures
 
 - **3.1 New procedure — steps 1–2** (service, category, date, value) · `Procedures/Create` · depends: F3, F8 · `done`
-- **3.2 New procedure — photos step** · `Create::updatedNewPhotos` · depends: 3.1, F2
+- **3.2 New procedure — photos step** · `Create::updatedNewPhotos` · depends: 3.1, F2 · `done`
 - **3.3 New procedure — face marking** · `SaveProcedureMarking`, `face-marking-engine.js` · depends: 3.2 · **large, split again when started**
-- **3.4 New procedure — return step** · `Create::expectedReturnDate` · depends: 3.1, F9
-- **3.5 Edit procedure** · `Procedures/Edit` · depends: 3.1
-- **3.6 Returns list** · `Procedures/Returns` · depends: F9
-- **3.7 Before/after gallery** · `Gallery/BeforeAfter` · depends: 2.4.3
+- **3.4 New procedure — return step** · `Create::expectedReturnDate` · depends: 3.1, F9 · `done`
+- **3.5 Edit procedure** · `Procedures/Edit` · depends: 3.1 · `done`
+- **3.6 Returns list** · `Procedures/Returns` · depends: F9 · `done`
+- **3.7 Before/after gallery** · `Gallery/BeforeAfter` · depends: 2.4.3 · `done`
 
 ### 3.4 Agreements and signatures
 
@@ -273,12 +293,12 @@ once their foundations land.
 
 ### 3.5 Agenda
 
-- **5.1 Appointment model + tables** · `appointments`, `appointment_removals` · depends: F1
-- **5.2 Today / tomorrow lists** · `Scheduling/{TodayAgenda,TomorrowList}` · depends: 5.1
-- **5.3 Appointment form** · `Scheduling/AppointmentForm` · depends: 5.1
+- **5.1 Appointment model + tables** · `appointments`, `appointment_removals` · depends: F1 · `done`
+- **5.2 Today / tomorrow lists** · `Scheduling/{TodayAgenda,TomorrowList}` · depends: 5.1 · `done`
+- **5.3 Appointment form** · `Scheduling/AppointmentForm` · depends: 5.1 · `done`
 - **5.4 Confirm, outcome, undo** · `Actions/Scheduling/{Confirm,RecordOutcome,Undo*}` · depends: 5.2
 - **5.5 WhatsApp confirmation link** · `Support/Messaging/WhatsAppLink` · depends: 5.2
-- **5.6 Calendar grid** · `Livewire/Agenda`, `Support/Scheduling/WeekTimeGrid` · depends: 5.1
+- **5.6 Calendar grid** · `Livewire/Agenda`, `Support/Scheduling/WeekTimeGrid` · depends: 5.1 · `done`
 - **5.7 Drag to move** · `calendar-drag.js`, `MoveAppointment` · depends: 5.6
 - **5.8 Link procedure to appointment** · `LinkProcedureToAppointment` · depends: 5.1, 3.1
 - **5.9 Google Calendar connection** · `ConnectGoogleCalendar` · depends: F6, 1.4
@@ -303,7 +323,7 @@ once their foundations land.
 - **7.6 Edit plan** · `TreatmentPlans/Edit` · depends: 7.5
 - **7.7 Public plan view** · `TreatmentPlans/PublicView` · depends: 7.5
 - **7.8 Plan PDF** · `TreatmentPlans/PdfController` · depends: 7.5, F4
-- **7.9 Statistics** · `Statistics/Index` · depends: 3.1
+- **7.9 Statistics** · `Statistics/Index` · depends: 3.1 · `done`
 
 ### 3.8 Account and onboarding
 
@@ -312,11 +332,11 @@ once their foundations land.
 - **8.3 Google sign-in** · `AuthenticateWithGoogle` · depends: F6
 - **8.4 Invite registration** · `Auth/InviteRegister` · depends: F10
 - **8.5 Guided tour** · `AppTour`, `app-tour.js` · depends: most screens — do late
-- **8.6 Bug report** · `Reports/BugReportForm` · depends: F2
+- **8.6 Bug report** · `Reports/BugReportForm` · depends: F2 · `done`
 
 ### 3.9 Admin
 
-- **9.1 Admin role + policy** · depends: F12
+- **9.1 Admin role + policy** · depends: F12 · `done`
 - **9.2 User list** · `Admin/UserList` · depends: 9.1
 - **9.3 Lead list** · `Admin/LeadList` · depends: 9.1
 - **9.4 Invite a lead** · `InviteLead`, `SendInviteLink` · depends: 9.3, F10
@@ -338,11 +358,14 @@ Anyone picking up work right now can take any of these without waiting:
 
 | Piece | Why it's free |
 | --- | --- |
-| 3.2 New procedure — photos step | 3.1 and F2 are done |
-| 3.5 Edit procedure | 3.1 is done |
-| 7.9 Statistics | 3.1 is done |
-| 2.8 Archive + erasure | 2.3 and 2.4 are done |
-| 5.1 Appointment model + tables | F1 is done |
-| 8.6 Bug report | F2 is done |
-| 1.6 Delete account | F1 is done |
-| F9 Return intervals | nothing before it; unblocks 2.4.5, 2.6, 3.4 and the dashboard |
+| 4.1 Signature recording + 4.14 archive integrity | F5 is done |
+| 4.12 Public verification | F5 is done |
+| 5.4 Confirm, outcome, undo | 5.2 is done |
+| 5.5 WhatsApp confirmation link | 5.2 is done |
+| 5.7 Drag to move | 5.6 is done |
+| 5.8 Link procedure to appointment | 5.1 and 3.1 are done |
+| 7.5 Create plan | 7.4 and F11 are done |
+| 8.4 Invite registration | F10 is done |
+| 9.2 User list, 9.3 Lead list, 9.6 Network diagnostics | 9.1 is done |
+| 2.8 Erasure (`PurgePatientRecords`) | archive and the agreement tables are in |
+| F4 PDF rendering | decided; confirm Chromium on the Cloud plan first |
