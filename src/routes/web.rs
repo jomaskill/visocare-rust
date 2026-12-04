@@ -91,6 +91,18 @@ pub fn routes(route: &mut Router) {
             .middleware(LimitUploads::megabytes(200))
             .middleware(Timeout::after(2.minutes()));
         route.get("/cep/{cep}", cep::show);
+        route.post(
+            "/patients/{patient}/procedures/{procedure}/returns",
+            crate::http::handlers::procedure_returns::store,
+        );
+        route.put(
+            "/patients/{patient}/procedures/{procedure}/returns/{procedure_return}",
+            crate::http::handlers::procedure_returns::update,
+        );
+        route.delete(
+            "/patients/{patient}/procedures/{procedure}/returns/{procedure_return}",
+            crate::http::handlers::procedure_returns::destroy,
+        );
 
         route.get("/treatment-plans", treatment_plans::index);
         route.delete("/treatment-plans/{treatment_plan}", treatment_plans::destroy);
