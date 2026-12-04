@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import {
     Archive,
     ArrowLeftRight,
+    CalendarDays,
     Camera,
     ClipboardList,
     EllipsisVertical,
@@ -20,6 +21,7 @@ import { PatientDialog, type PatientDetails } from '@/components/patients/patien
 import { PhotoUpload, type PhotoLabel } from '@/components/patients/photo-upload';
 import { comparisonPair, PhotoComparison, PhotoGallery, type GalleryPhoto } from '@/components/patients/photo-viewer';
 import { ProcedureReturns, type ReturnEntry } from '@/components/patients/procedure-returns';
+import { AppointmentForm, type AppointmentFormTarget } from '@/components/scheduling/appointment-form';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import {
     DropdownMenu,
@@ -101,6 +103,7 @@ const photoTones: Record<PhotoLabel, string> = {
 /** The Livewire `patients.show` record: identity header and clinical timeline. */
 export default function Show({ patient, details, procedures, contacts, today }: Props) {
     const [editing, setEditing] = useState(false);
+    const [booking, setBooking] = useState<AppointmentFormTarget | null>(null);
     const [uploadingTo, setUploadingTo] = useState<number | null>(null);
     const [deleting, setDeleting] = useState<Procedure | null>(null);
     const [removing, setRemoving] = useState(false);
@@ -181,6 +184,14 @@ export default function Show({ patient, details, procedures, contacts, today }: 
                                 <span className="text-center text-[9px] leading-tight font-medium">WhatsApp</span>
                             </a>
                         )}
+                        <button
+                            type="button"
+                            onClick={() => setBooking({ patient: { id: patient.id, name: patient.name } })}
+                            className="flex w-16 shrink-0 snap-start flex-col items-center gap-1 px-1 py-3 text-[#C18080] transition-colors hover:bg-[#FAF5F5] active:bg-[#FAF5F5]"
+                        >
+                            <CalendarDays aria-hidden="true" className="size-5" />
+                            <span className="text-center text-[9px] leading-tight font-medium">Agendar</span>
+                        </button>
                         <Link
                             href={`/patients/${patient.id}/procedures/create`}
                             className="flex w-16 shrink-0 snap-start flex-col items-center gap-1 px-1 py-3 text-[#C18080] transition-colors hover:bg-[#FAF5F5] active:bg-[#FAF5F5]"
@@ -208,6 +219,8 @@ export default function Show({ patient, details, procedures, contacts, today }: 
                 </div>
 
                 <PatientDialog open={editing} onOpenChange={setEditing} patient={{ id: patient.id, details }} />
+
+                <AppointmentForm target={booking} today={today} onClose={() => setBooking(null)} />
 
                 <ContactHistory patientId={patient.id} contacts={contacts} />
 

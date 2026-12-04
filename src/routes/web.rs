@@ -95,6 +95,19 @@ pub fn routes(route: &mut Router) {
             .middleware(LimitUploads::megabytes(200))
             .middleware(Timeout::after(2.minutes()));
         route.get("/cep/{cep}", cep::show);
+        route.get(
+            "/scheduling/patients",
+            crate::http::handlers::scheduling::patients::index,
+        );
+        route.get(
+            "/appointments/conflict",
+            crate::http::handlers::scheduling::conflicts::show,
+        );
+        route.post("/appointments", crate::http::handlers::scheduling::appointments::store);
+        route.put(
+            "/appointments/{appointment}",
+            crate::http::handlers::scheduling::appointments::update,
+        );
         route.post(
             "/patients/{patient}/procedures/{procedure}/returns",
             crate::http::handlers::procedure_returns::store,

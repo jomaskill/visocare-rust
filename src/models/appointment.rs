@@ -1,7 +1,7 @@
 use laravel::db::Condition;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
-use laravel::time::{Timestamp, civil};
+use laravel::time::{SignedDuration, Timestamp, civil};
 use serde::{Deserialize, Serialize};
 
 use crate::models::{Patient, Procedure, ProcedureCategory, User};
@@ -174,4 +174,53 @@ impl AppointmentFactory {
 
 fn start(date: civil::Date, time: Option<civil::Time>) -> Option<Timestamp> {
     time.map(|time| Appointment::local_start(date, time).expect("valid Brasília time"))
+}
+
+/// Booking-time helpers shared by the appointment form and the agenda.
+impl Appointment {
+    /// `14:30`, the visit's start on the Brasília wall clock.
+    pub fn local_time(&self) -> laravel::Result<Option<String>> {
+        let Some(start) = self.starts_at else {
+            return Ok(None);
+        };
+
+        Ok(Some(start.in_tz(TIMEZONE)?.strftime("%H:%M").to_string()))
+    }
+
+    /// The earliest of the professional's timed visits on `date` that shares
+    /// part of `start..start + duration_minutes`. A cancelled visit frees its
+    /// slot, and one that only touches the new visit's edge does not clash.
+    pub async fn first_overlapping(
+        user: &User,
+        date: civil::Date,
+        start: Timestamp,
+        duration_minutes: i64,
+        ignoring: Option<i64>,
+    ) -> laravel::Result<Option<Appointment>> {
+        let end = start + SignedDuration::from_mins(duration_minutes);
+
+        let mut clashing: Vec<_> = Appointment::query()
+            .with(Appointment::patient)
+            .filter(Appointment::for_user(user))
+            .filter(Appointment::patient.exists_where(Patient::for_user(user)))
+            .filter(Appointment::scheduled_on.eq(date))
+            .filter(Appointment::starts_at.is_not_null())
+            .filter(Appointment::outcome.is_null() | Appointment::outcome.ne(AppointmentOutcome::Cancelado))
+            .filter(ignoring.map(|id| Appointment::id.ne(id)))
+            .get()
+            .await?
+            .into_iter()
+            .filter(|existing| {
+                existing.starts_at.is_some_and(|existing_start| {
+                    let existing_end = existing_start + SignedDuration::from_mins(i64::from(existing.duration_minutes));
+
+                    existing_start < end && start < existing_end
+                })
+            })
+            .collect();
+
+        clashing.sort_by_key(|existing| existing.starts_at);
+
+        Ok(clashing.into_iter().next())
+    }
 }

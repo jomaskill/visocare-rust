@@ -11,6 +11,7 @@ pub mod patients;
 pub mod privacy;
 pub mod procedure_returns;
 pub mod robots;
+pub mod scheduling;
 pub mod session;
 pub mod settings;
 pub mod sitemap;
