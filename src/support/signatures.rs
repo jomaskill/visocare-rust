@@ -7,6 +7,8 @@
 
 pub mod archiver;
 pub mod content_hash;
+pub mod evidence;
+pub mod integrity;
 pub mod qr_code;
 pub mod verification_code;
 
