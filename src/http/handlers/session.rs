@@ -6,8 +6,9 @@ use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::{ValidRequest, invalid};
 
-use crate::http::handlers::dashboard;
+use crate::http::handlers::{dashboard, two_factor_challenge};
 use crate::models::User;
+use crate::support::two_factor;
 
 #[laravel::input]
 #[validate(anyone)]
@@ -54,8 +55,17 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
         invalid!(email => "As credenciais indicadas não coincidem com as registradas no sistema.");
     };
 
-    auth.login(&user).remember(login.remember).await?;
     rate_limit::clear(&key).await?;
+
+    if two_factor::is_enabled(&user) {
+        let session = login.request().session()?;
+        session.put("login.id", user.id);
+        session.put("login.remember", login.remember);
+
+        return Ok(redirect!(two_factor_challenge::create));
+    }
+
+    auth.login(&user).remember(login.remember).await?;
 
     Ok(Redirect::intended(dashboard::show, ()))
 }

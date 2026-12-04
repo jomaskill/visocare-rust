@@ -8,4 +8,5 @@ pub mod privacy;
 pub mod returns;
 pub mod signatures;
 pub mod storage;
+pub mod two_factor;
 pub mod whatsapp;

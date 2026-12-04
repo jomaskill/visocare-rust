@@ -1,6 +1,10 @@
 pub mod catalog;
 pub mod electronic_terms;
 pub mod password;
+pub mod password_confirmation;
 pub mod profile;
 pub mod return_intervals;
 pub mod signature;
+pub mod two_factor;
+pub mod two_factor_confirmation;
+pub mod two_factor_recovery_codes;

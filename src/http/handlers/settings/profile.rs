@@ -32,7 +32,7 @@ pub struct UpdateProfile {
     pub cpf: Option<String>,
 }
 
-pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
+pub async fn show(user: Authenticated<User>, session: Session) -> laravel::Result<Page> {
     head::merge(Head::new().title("Configurações").hidden_from_robots());
 
     let councils: Vec<_> = ProfessionalCouncil::ALL
@@ -74,6 +74,7 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
                 "version": professional_terms::CURRENT_VERSION,
                 "acceptedAt": accepted_at,
             }),
+            twoFactor => super::two_factor::props(&user, &session),
         },
     ))
 }
