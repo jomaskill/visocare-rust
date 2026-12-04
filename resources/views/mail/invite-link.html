@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="supported-color-schemes" content="light">
+    <title>Boas-vindas ao beta fechado da VisoCare</title>
+    <style>
+        @media only screen and (max-width:520px) {
+            .m-pad { padding-left:20px !important; padding-right:20px !important; }
+            .m-h1 { font-size:24px !important; line-height:30px !important; }
+        }
+    </style>
+</head>
+<body style="margin:0;padding:0;background-color:#ffffff;">
+    <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#ffffff;opacity:0;">
+        Seu convite pessoal está aqui. Veja o que muda na sua rotina e como começar.
+        &zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;
+    </div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#ffffff;font-family:Arial,Helvetica,sans-serif;">
+        <tr><td align="center" style="padding:0;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
+                <tr><td style="height:6px;background-color:#C18080;font-size:0;line-height:0;">&nbsp;</td></tr>
+                <tr><td class="m-pad" style="padding:36px 40px 0;">
+                    <img src="{{ url("/images/email/logo.png") }}" width="96" height="30" alt="VisoCare" style="display:block;border:0;outline:none;text-decoration:none;width:96px;height:auto;">
+                </td></tr>
+                <tr><td class="m-pad" style="padding:32px 40px 0;">
+                    <p style="margin:0;font-size:15px;color:#6B6B6B;">Olá, {{ recipient_name }},</p>
+                    <h1 class="m-h1" style="margin:10px 0 0;font-size:34px;line-height:42px;color:#2C2C2C;font-weight:bold;letter-spacing:-.5px;">Você está no beta fechado da VisoCare.</h1>
+                    <p style="margin:16px 0 0;font-size:16px;line-height:27px;color:#4A4A4A;">Abrimos poucas vagas por vez, e a sua acabou de ser liberada.</p>
+                    {% if valid_until %}
+                        <p style="margin:18px 0 0;"><span style="display:inline-block;border:1px solid #E8C9C9;background-color:#FAF5F5;color:#8E5555;border-radius:9999px;padding:6px 12px;font-size:13px;">&#9202; Válido até {{ valid_until }}</span></p>
+                    {% endif %}
+                    <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:22px;"><tr><td style="background-color:#2C2C2C;border-radius:10px;">
+                        <a href="{{ invite_url }}" style="display:inline-block;padding:14px 26px;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;">Criar minha conta &rarr;</a>
+                    </td></tr></table>
+                </td></tr>
+
+                <tr><td class="m-pad" style="padding:36px 40px 0;"><div style="height:1px;background-color:#EFE4E4;font-size:0;line-height:0;"></div></td></tr>
+                <tr><td class="m-pad" style="padding:28px 40px 0;">
+                    <p style="margin:0;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#C18080;font-weight:bold;">Durante o beta</p>
+                    <p style="margin:10px 0 0;font-size:16px;line-height:26px;color:#2C2C2C;">O uso é <strong>gratuito</strong>, sem cartão e sem cobrança. O preço final será definido junto com quem está usando, então sua opinião conta de verdade.</p>
+                </td></tr>
+
+                <tr><td class="m-pad" style="padding:36px 40px 0;"><div style="height:1px;background-color:#EFE4E4;font-size:0;line-height:0;"></div></td></tr>
+                <tr><td class="m-pad" style="padding:28px 40px 0;">
+                    <p style="margin:0 0 12px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#C18080;font-weight:bold;">O que você já pode usar</p>
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                        <tr><td width="44" valign="top" style="padding-bottom:16px;"><div style="width:32px;height:32px;border-radius:10px;background-color:#F6ECEC;text-align:center;line-height:32px;font-size:16px;color:#C18080;">&#9776;</div></td><td valign="top" style="padding-bottom:16px;"><p style="margin:0;font-size:15px;font-weight:bold;color:#2C2C2C;">Prontuário e pacientes</p><p style="margin:2px 0 0;font-size:13px;line-height:20px;color:#6B6B6B;">CPF validado, anamnese e autorização de uso de imagem em uma linha do tempo.</p></td></tr>
+                        <tr><td width="44" valign="top" style="padding-bottom:16px;"><div style="width:32px;height:32px;border-radius:10px;background-color:#F6ECEC;text-align:center;line-height:32px;font-size:16px;color:#C18080;">&#9635;</div></td><td valign="top" style="padding-bottom:16px;"><p style="margin:0;font-size:15px;font-weight:bold;color:#2C2C2C;">Procedimentos e fotos</p><p style="margin:2px 0 0;font-size:13px;line-height:20px;color:#6B6B6B;">Antes, marcação, depois e retorno, comparáveis lado a lado.</p></td></tr>
+                        <tr><td width="44" valign="top" style="padding-bottom:16px;"><div style="width:32px;height:32px;border-radius:10px;background-color:#F6ECEC;text-align:center;line-height:32px;font-size:16px;color:#C18080;">&#9998;</div></td><td valign="top" style="padding-bottom:16px;"><p style="margin:0;font-size:15px;font-weight:bold;color:#2C2C2C;">Assinatura eletrônica</p><p style="margin:2px 0 0;font-size:13px;line-height:20px;color:#6B6B6B;">Termos por link ou na cadeira, com código público em /verificar.</p></td></tr>
+                        <tr><td width="44" valign="top" style="padding-bottom:16px;"><div style="width:32px;height:32px;border-radius:10px;background-color:#F6ECEC;text-align:center;line-height:32px;font-size:16px;color:#C18080;">&#9636;</div></td><td valign="top" style="padding-bottom:16px;"><p style="margin:0;font-size:15px;font-weight:bold;color:#2C2C2C;">Central de documentos</p><p style="margin:2px 0 0;font-size:13px;line-height:20px;color:#6B6B6B;">Anamnese, contratos e termos com versão e situação de assinatura.</p></td></tr>
+                        <tr><td width="44" valign="top" style="padding-bottom:16px;"><div style="width:32px;height:32px;border-radius:10px;background-color:#F6ECEC;text-align:center;line-height:32px;font-size:16px;color:#C18080;">R$</div></td><td valign="top" style="padding-bottom:16px;"><p style="margin:0;font-size:15px;font-weight:bold;color:#2C2C2C;">Orçamentos com link público</p><p style="margin:2px 0 0;font-size:13px;line-height:20px;color:#6B6B6B;">Rascunho, enviado, aprovado ou rejeitado, tudo acompanhado.</p></td></tr>
+                        <tr><td width="44" valign="top" style="padding-bottom:16px;"><div style="width:32px;height:32px;border-radius:10px;background-color:#F6ECEC;text-align:center;line-height:32px;font-size:13px;font-weight:bold;color:#C18080;">31</div></td><td valign="top" style="padding-bottom:16px;"><p style="margin:0;font-size:15px;font-weight:bold;color:#2C2C2C;">Agenda integrada ao Google Agenda</p><p style="margin:2px 0 0;font-size:13px;line-height:20px;color:#6B6B6B;">Marque consultas no app e veja tudo sincronizado nos dois sentidos com o seu Google Agenda.</p></td></tr>
+                        <tr><td width="44" valign="top" style="padding-bottom:16px;"><div style="width:32px;height:32px;border-radius:10px;background-color:#F6ECEC;text-align:center;line-height:32px;font-size:16px;color:#C18080;">&#8635;</div></td><td valign="top" style="padding-bottom:16px;"><p style="margin:0;font-size:15px;font-weight:bold;color:#2C2C2C;">Retornos e o dia de hoje</p><p style="margin:2px 0 0;font-size:13px;line-height:20px;color:#6B6B6B;">Quem está em atraso, quem volta esta semana e os próximos 30 dias.</p></td></tr>
+                        <tr><td width="44" valign="top" style=""><div style="width:32px;height:32px;border-radius:10px;background-color:#F6ECEC;text-align:center;line-height:32px;font-size:16px;color:#C18080;">&#10022;</div></td><td valign="top" style=""><p style="margin:0;font-size:15px;font-weight:bold;color:#2C2C2C;">Segurança e privacidade</p><p style="margin:2px 0 0;font-size:13px;line-height:20px;color:#6B6B6B;">Dois fatores, documentos em armazenamento privado e links com prazo.</p></td></tr>
+                    </table>
+                </td></tr>
+
+                <tr><td class="m-pad" style="padding:36px 40px 0;"><div style="height:1px;background-color:#EFE4E4;font-size:0;line-height:0;"></div></td></tr>
+                <tr><td class="m-pad" style="padding:28px 40px 0;">
+                    <p style="margin:0 0 12px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#C18080;font-weight:bold;">Como começar</p>
+                    <p style="margin:0;font-size:15px;line-height:28px;color:#2C2C2C;">
+                        <strong style="color:#C18080;">01</strong>&nbsp;&nbsp; Crie sua conta pelo botão<br>
+                        <strong style="color:#C18080;">02</strong>&nbsp;&nbsp; Cadastre seu primeiro paciente<br>
+                        <strong style="color:#C18080;">03</strong>&nbsp;&nbsp; Siga o tour do app
+                    </p>
+                    <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:26px;"><tr><td style="background-color:#2C2C2C;border-radius:10px;">
+                        <a href="{{ invite_url }}" style="display:inline-block;padding:14px 26px;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;">Criar minha conta &rarr;</a>
+                    </td></tr></table>
+                </td></tr>
+
+                <tr><td class="m-pad" style="padding:40px 40px 36px;font-size:12px;line-height:19px;color:#9A8A8A;">
+                    <div style="height:1px;background-color:#EFE4E4;margin-bottom:20px;"></div>
+                    Se não esperava este convite, ignore este e-mail.<br>
+                    Link alternativo: <span style="color:#C18080;word-break:break-all;">{{ invite_url }}</span>
+                </td></tr>
+            </table>
+        </td></tr>
+    </table>
+</body>
+</html>
