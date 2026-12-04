@@ -33,8 +33,16 @@ function useKeys(keys: Record<string, () => void>) {
 const overlay = 'fixed inset-0 z-[9999] flex flex-col bg-black';
 const roundButton = 'flex items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20';
 
-export function PhotoGallery({ photos, onClose }: { photos: GalleryPhoto[]; onClose: () => void }) {
-    const [filter, setFilter] = useState<PhotoLabel | 'all'>('all');
+export function PhotoGallery({
+    photos,
+    initialFilter = 'all',
+    onClose,
+}: {
+    photos: GalleryPhoto[];
+    initialFilter?: PhotoLabel | 'all';
+    onClose: () => void;
+}) {
+    const [filter, setFilter] = useState<PhotoLabel | 'all'>(initialFilter);
     const [index, setIndex] = useState(0);
     const touchStart = useRef({ x: 0, y: 0 });
 

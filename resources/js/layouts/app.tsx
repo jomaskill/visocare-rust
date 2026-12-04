@@ -45,7 +45,7 @@ const items: NavItem[] = [
     { key: 'agenda', label: 'Agenda', icon: CalendarDaysIcon, onMobileBar: true },
     { key: 'pacientes', label: 'Pacientes', icon: UsersIcon, onMobileBar: true, href: '/patients' },
     { key: 'documentos', label: 'Documentos', icon: DocumentTextIcon, onMobileBar: true },
-    { key: 'fotos', label: 'Fotos', icon: PhotoIcon, onMobileBar: true },
+    { key: 'fotos', label: 'Fotos', icon: PhotoIcon, onMobileBar: true, href: '/gallery' },
     { key: 'orcamentos', label: 'Orçamentos', icon: CurrencyDollarIcon, onMobileBar: true, href: '/treatment-plans' },
     { key: 'relatorios', label: 'Relatórios', icon: ChartBarIcon, onMobileBar: false },
 ];
