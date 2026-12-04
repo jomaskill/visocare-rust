@@ -19,8 +19,8 @@ pub struct ServiceCatalogItem {
     pub default_price: i32,
     #[default]
     pub sort_order: i16,
-    pub created_at: Timestamp,
-    pub updated_at: Timestamp,
+    pub created_at: Option<Timestamp>,
+    pub updated_at: Option<Timestamp>,
 
     #[belongs_to]
     pub user: BelongsTo<User>,
