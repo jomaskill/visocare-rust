@@ -7,12 +7,15 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::civil;
 use laravel::validation::invalid;
+use serde::Serialize;
 use serde_json::json;
 
 use crate::http::handlers::patients;
 use crate::http::handlers::patients::photos;
-use crate::models::{Patient, PatientFollowUpStatus, PaymentMethod, PhotoLabel, Procedure, ProcedureCategory, User};
-use crate::support::{legal_time, money};
+use crate::models::{
+    Patient, PatientFollowUpStatus, PaymentMethod, PhotoLabel, Procedure, ProcedureCategory, ProcedurePhoto, User,
+};
+use crate::support::{legal_time, money, storage};
 
 /// The new-procedure form: its details step and the photos step.
 #[laravel::input]
@@ -115,6 +118,141 @@ pub async fn store(
     }
 
     inertia::flash("toast", "Procedimento registrado com sucesso!")?;
+
+    Ok(redirect!(patients::show, &patient))
+}
+
+/// The edit form. Unlike a new procedure, the title may not be left blank.
+#[laravel::input]
+#[validate(authenticated)]
+pub struct ProcedureChanges {
+    #[validate(
+        required.message("Informe o título do procedimento."),
+        max_length(255).message("O título deve ter no máximo 255 caracteres."),
+    )]
+    pub title: String,
+    #[validate(
+        required.message("Selecione a categoria do procedimento."),
+        invalid = "Selecione uma categoria válida.",
+    )]
+    pub category: ProcedureCategory,
+    #[validate(
+        required.message("Informe a data do procedimento."),
+        invalid = "Informe uma data válida.",
+    )]
+    pub procedure_date: civil::Date,
+    #[validate(regex(
+        r"\A(?:R\$\s*)?(?:\d+(?:,\d{1,2})?|\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+\.\d{1,2})\z"
+    )
+    .message("O formato do valor para o campo preço é inválido."))]
+    pub price: Option<String>,
+    #[validate(invalid = "Selecione uma forma de pagamento válida.")]
+    pub payment_method: Option<PaymentMethod>,
+    #[serde(default)]
+    pub paid: bool,
+    #[validate(max_length(5000).message("A descrição deve ter no máximo 5000 caracteres."))]
+    pub description: Option<String>,
+    #[validate(
+        max_items(20),
+        image.message("Envie apenas imagens (JPEG, PNG ou WebP)."),
+        max_kilobytes(20480).message("Cada foto pode ter no máximo 20 MB."),
+    )]
+    pub photos: Option<Vec<UploadedFile>>,
+    pub labels: Option<Vec<PhotoLabel>>,
+}
+
+/// A stored photo as the edit page lists it, oldest first.
+#[derive(Serialize)]
+struct ExistingPhoto {
+    id: i64,
+    url: String,
+    label: PhotoLabel,
+    name: &'static str,
+}
+
+pub async fn edit(
+    Authenticated(user): Authenticated<User>,
+    patient: Patient,
+    procedure: Procedure,
+) -> laravel::Result<Page> {
+    laravel::abort_unless(patient.is_active_for(&user) && procedure.patient_id == patient.id, 404)?;
+
+    head::merge(Head::new().title("Editar Procedimento").hidden_from_robots());
+
+    let mut photos = Vec::new();
+
+    for photo in procedure.photos().order_by(ProcedurePhoto::id).get().await? {
+        photos.push(ExistingPhoto {
+            url: storage::photo_link(&photo.storage_path).await?,
+            id: photo.id,
+            label: photo.label,
+            name: photo.label.label(),
+        });
+    }
+
+    Ok(inertia::render(
+        "procedures/Edit",
+        props! {
+            patient => props! {
+                id => patient.id,
+                name => patient.name,
+            },
+            procedure => props! {
+                id => procedure.id,
+                title => procedure.title,
+                category => procedure.category,
+                procedure_date => procedure.procedure_date.to_string(),
+                price => procedure.price.map(money::input_from).unwrap_or_default(),
+                payment_method => procedure.payment_method,
+                paid => procedure.paid_at.is_some(),
+                description => procedure.description.unwrap_or_default(),
+            },
+            photos,
+            categories => ProcedureCategory::ALL.map(|category| json!({ "value": category, "label": category.label() })),
+            paymentMethods => PaymentMethod::ALL.map(|method| json!({ "value": method, "label": method.label() })),
+        },
+    ))
+}
+
+/// An already-paid procedure keeps the day the money arrived, so editing it
+/// never re-books an old payment into this month. New photos are stored once
+/// the details are saved, as on the Livewire page.
+pub async fn update(
+    Authenticated(user): Authenticated<User>,
+    patient: Patient,
+    mut procedure: Procedure,
+    Valid(input): Valid<ProcedureChanges>,
+) -> laravel::Result<Redirect> {
+    laravel::abort_unless(patient.is_active_for(&user) && procedure.patient_id == patient.id, 404)?;
+
+    let title = input.title.trim().to_string();
+
+    if title.is_empty() {
+        invalid!(title => "Informe o título do procedimento.");
+    }
+
+    let price = price_in_cents(input.price.as_deref())?;
+    let paid_at = match input.paid {
+        true => Some(procedure.paid_at.unwrap_or_else(|| laravel::now().timestamp())),
+        false => None,
+    };
+
+    update!(procedure {
+        title: title,
+        category: input.category,
+        description: input.description,
+        price: price,
+        payment_method: input.payment_method,
+        paid_at: paid_at,
+        procedure_date: input.procedure_date,
+    })
+    .await?;
+
+    if let Some(photos) = &input.photos {
+        photos::store_each(photos, input.labels.as_deref(), &user, &patient, &procedure).await;
+    }
+
+    inertia::flash("toast", "Procedimento atualizado!")?;
 
     Ok(redirect!(patients::show, &patient))
 }
