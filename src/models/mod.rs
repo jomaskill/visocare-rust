@@ -1,3 +1,5 @@
+mod appointment;
+mod appointment_removal;
 mod lead;
 mod patient;
 mod patient_contact;
@@ -9,6 +11,8 @@ mod treatment_plan;
 mod user;
 mod user_return_interval;
 
+pub use appointment::{Appointment, AppointmentFactory, AppointmentOrigin, AppointmentOutcome, AppointmentVisitType};
+pub use appointment_removal::{AppointmentRemoval, AppointmentRemovalFactory, AppointmentRemovalReason};
 pub use lead::{Lead, LeadFactory, LeadProfession, LeadStatus};
 pub use patient::{GuardianRelationship, Patient, PatientFactory, PatientFollowUpStatus};
 pub use patient_contact::{PatientContact, PatientContactFactory};
