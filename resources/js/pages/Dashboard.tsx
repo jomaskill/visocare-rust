@@ -1,22 +1,19 @@
-import AppLayout from '../layouts/app';
+import { TodayAgenda, type AgendaDay } from '@/components/scheduling/today-agenda';
+import { TomorrowList, type NextAgendaDay } from '@/components/scheduling/tomorrow-list';
+import AppLayout from '@/layouts/app';
 
 interface Props {
-    name: string;
+    agenda: AgendaDay;
+    nextDay: NextAgendaDay | null;
 }
 
-export default function Dashboard({ name }: Props) {
+export default function Dashboard({ agenda, nextDay }: Props) {
     return (
         <AppLayout current="painel">
-            <div className="px-4 py-6 lg:px-0">
-                <h1 className="text-2xl font-semibold text-charcoal">Olá, {name}.</h1>
-                <p className="mt-2 text-sm text-zinc-500">
-                    Esta é a casca do aplicativo. Painel, agenda, pacientes, documentos, fotos, orçamentos e relatórios
-                    entram nas próximas etapas da migração.
-                </p>
+            <div className="mx-auto max-w-4xl space-y-5 pb-6">
+                <TodayAgenda agenda={agenda} />
 
-                <div className="mt-6 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
-                    <p className="text-sm text-zinc-500">Conteúdo do painel ainda não portado.</p>
-                </div>
+                {nextDay !== null && <TomorrowList nextDay={nextDay} />}
             </div>
         </AppLayout>
     );
