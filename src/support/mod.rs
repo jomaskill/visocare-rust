@@ -11,4 +11,5 @@ pub mod returns;
 pub mod scheduling;
 pub mod signatures;
 pub mod storage;
+pub mod two_factor;
 pub mod whatsapp;

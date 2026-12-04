@@ -19,6 +19,14 @@ pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", session::create);
         route.post("/login", session::store);
+        route.get(
+            "/two-factor-challenge",
+            crate::http::handlers::two_factor_challenge::create,
+        );
+        route.post(
+            "/two-factor-challenge",
+            crate::http::handlers::two_factor_challenge::store,
+        );
 
         route.get("/forgot-password", password_reset_link::create);
         route
@@ -139,6 +147,20 @@ pub fn routes(route: &mut Router) {
         route.put("/settings/signature", settings::signature::store);
         route.delete("/settings/signature", settings::signature::destroy);
         route.post("/settings/electronic-terms", settings::electronic_terms::store);
+        route.post(
+            "/settings/password-confirmation",
+            settings::password_confirmation::store,
+        );
+        route.post("/settings/two-factor", settings::two_factor::store);
+        route.delete("/settings/two-factor", settings::two_factor::destroy);
+        route.post(
+            "/settings/two-factor/confirmation",
+            settings::two_factor_confirmation::store,
+        );
+        route.post(
+            "/settings/two-factor/recovery-codes",
+            settings::two_factor_recovery_codes::store,
+        );
         route.put("/settings/password", settings::password::update);
         route.delete("/settings/account", settings::account::destroy);
         route.get("/settings/catalog", settings::catalog::index);

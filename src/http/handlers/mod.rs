@@ -18,4 +18,5 @@ pub mod settings;
 pub mod sitemap;
 pub mod statistics;
 pub mod treatment_plans;
+pub mod two_factor_challenge;
 pub mod waitlist;

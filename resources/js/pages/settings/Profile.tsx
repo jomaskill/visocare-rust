@@ -14,6 +14,7 @@ import {
     Select,
 } from '@/components/form';
 import { SignaturePad } from '@/components/signature-pad';
+import { TwoFactorSettings, type TwoFactorState } from '@/components/two-factor-settings';
 import AppLayout from '@/layouts/app';
 import { formatCpf } from '@/lib/masks';
 
@@ -40,6 +41,7 @@ interface Props {
         version: string;
         acceptedAt: string | null;
     };
+    twoFactor: TwoFactorState;
 }
 
 const tabs = [
@@ -51,7 +53,7 @@ const tabs = [
 
 type TabKey = (typeof tabs)[number]['key'];
 
-export default function Profile({ councils, plan, profile, electronicTerms }: Props) {
+export default function Profile({ councils, plan, profile, electronicTerms, twoFactor }: Props) {
     const [tab, setTab] = useState<TabKey>('profile');
 
     return (
@@ -113,11 +115,11 @@ export default function Profile({ councils, plan, profile, electronicTerms }: Pr
                         className="space-y-6"
                     >
                         <PasswordForm />
+                        <TwoFactorSettings state={twoFactor} />
                         <Card>
-                            <CardTitle>Autenticação em dois fatores</CardTitle>
+                            <CardTitle>Conta Google</CardTitle>
                             <p className="text-sm text-zinc-500">
-                                A autenticação em dois fatores e a conta Google ainda não foram portadas para esta
-                                versão.
+                                A conexão com a conta Google ainda não foi portada para esta versão.
                             </p>
                         </Card>
                     </section>

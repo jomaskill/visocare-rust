@@ -4969,7 +4969,9 @@ name = "visocare-rust"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "getrandom 0.4.3",
  "hex",
+ "hmac",
  "image",
  "laravel-rust",
  "mimalloc",
@@ -4977,6 +4979,7 @@ dependencies = [
  "qrcode",
  "serde",
  "serde_json",
+ "sha1 0.11.0",
  "sha2 0.10.9",
  "thiserror",
  "tokio",

@@ -32,6 +32,11 @@ pub struct User {
     pub electronic_terms_ip: Option<String>,
     pub electronic_terms_user_agent: Option<String>,
     pub beta_tester_at: Option<Timestamp>,
+    #[serde(skip)]
+    pub two_factor_secret: Option<String>,
+    #[serde(skip)]
+    pub two_factor_recovery_codes: Option<String>,
+    pub two_factor_confirmed_at: Option<Timestamp>,
     pub created_at: Option<Timestamp>,
     pub updated_at: Option<Timestamp>,
 
