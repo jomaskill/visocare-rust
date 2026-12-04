@@ -47,6 +47,7 @@ investigation before it can be estimated).
 | Patients · photo upload | Inline panel under each timeline entry (and the *Fotos* shortcut for the newest procedure): stage photos, label each one, save the batch to `r2`; a photo that fails is logged and skipped |
 | Patients · photo gallery + comparison | Before/after hero on each timeline entry, a full-screen gallery filtered by label (arrows, swipe, thumbnails) and a drag-to-compare slider; photos are shown through 60-minute links |
 | F8 · Service catalogue | `service_catalog_items` and `ServiceCatalogItem` with the twelve-item default catalogue at zero price; `seed_defaults_for` only fills an empty catalogue, and `catalog:seed-defaults [--dry-run]` backfills professionals who have none |
+| Procedures · new procedure (details) | `/patients/{patient}/procedures/create` wizard with the details step (title, category, date, price, payment, paid switch, notes) and a summary step that saves; blank titles fall back to the category, saving resets the patient to *A contatar*; `support::money::cents` and the right-to-left `formatMoney` BRL mask; "Proc.", empty-state and list-row entry points |
 
 ---
 
@@ -240,7 +241,7 @@ once their foundations land.
 
 ### 3.3 Procedures
 
-- **3.1 New procedure — steps 1–2** (service, category, date, value) · `Procedures/Create` · depends: F3, F8
+- **3.1 New procedure — steps 1–2** (service, category, date, value) · `Procedures/Create` · depends: F3, F8 · `done`
 - **3.2 New procedure — photos step** · `Create::updatedNewPhotos` · depends: 3.1, F2
 - **3.3 New procedure — face marking** · `SaveProcedureMarking`, `face-marking-engine.js` · depends: 3.2 · **large, split again when started**
 - **3.4 New procedure — return step** · `Create::expectedReturnDate` · depends: 3.1, F9
@@ -337,5 +338,4 @@ Anyone picking up work right now can take any of these without waiting:
 | 10.3 Sitemap + robots | no model work |
 | F4 PDF spike | nothing before it, and it gates three screens |
 | 1.7 Service catalog | F8 is done |
-| 3.1 New procedure — steps 1–2 | F3 and F8 are done |
 | 7.4 Treatment plan list | F1 and F8 are done |
