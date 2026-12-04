@@ -72,7 +72,9 @@ impl User {
         let council = self.council?;
         let registration = self.council_registration.as_deref()?;
 
-        Some(council.formatted_registration(registration))
+        council
+            .accepts_registration(registration)
+            .then(|| council.formatted_registration(registration))
     }
 
     /// Beta testers keep the beta plan; everyone else gets their highest plan
