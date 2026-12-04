@@ -13,49 +13,87 @@ pub fn brl(cents: i32) -> String {
     format!("R$ {grouped},{:02}", cents % 100)
 }
 
-/// Reads a typed pt-BR amount, such as `1.200,00`, `1200` or the legacy
-/// `350.00`, as cents.
+/// Reads a pt-BR amount such as `1.500,00`, `R$ 1.500,00`, `1200` or the
+/// plain `350.00` older screens send, in cents. `None` when it isn't money.
 ///
-/// With a comma, every dot groups thousands. Without one, a dot groups
-/// thousands only when there are several, or three digits follow the last
-/// one (`1.200`); otherwise it is the decimal point.
-pub fn cents(input: &str) -> Option<i64> {
-    let clean: String = input
-        .chars()
-        .filter(|c| c.is_ascii_digit() || matches!(c, ',' | '.'))
-        .collect();
+/// With a comma, dots group thousands and the comma marks the cents. Without
+/// one, a dot groups thousands only when there are several or it is followed
+/// by exactly three digits (`1.200`); otherwise it is the decimal point.
+pub fn cents_from(input: &str) -> Option<i32> {
+    let amount = input.trim();
+    let amount = amount.strip_prefix("R$").map_or(amount, str::trim_start);
 
-    let decimal = if clean.contains(',') {
-        clean.replace('.', "").replace(',', ".")
-    } else if clean.matches('.').count() > 1 || groups_thousands(&clean) {
-        clean.replace('.', "")
-    } else {
-        clean
+    let (whole, fraction) = match amount.split_once(',') {
+        Some((whole, fraction)) => (grouped(whole)?, fraction),
+        None => match amount.rsplit_once('.') {
+            Some((_, tail)) if tail.len() == 3 => (grouped(amount)?, ""),
+            Some((whole, fraction)) if !whole.contains('.') => (whole.to_string(), fraction),
+            Some(_) => (grouped(amount)?, ""),
+            None => (amount.to_string(), ""),
+        },
     };
 
-    let (reais, fraction) = decimal.split_once('.').unwrap_or((&decimal, ""));
+    let digits = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
 
-    if (reais.is_empty() && fraction.is_empty()) || fraction.contains('.') {
+    if !digits(&whole) || fraction.len() > 2 || (!fraction.is_empty() && !digits(fraction)) {
         return None;
     }
 
-    let reais: i64 = if reais.is_empty() { 0 } else { reais.parse().ok()? };
-    let mut centavos: i64 = format!("{fraction:0<2}")[..2].parse().ok()?;
+    let cents = format!("{fraction:0<2}").parse::<i64>().ok()?;
+    let total = whole.parse::<i64>().ok()?.checked_mul(100)?.checked_add(cents)?;
 
-    if fraction.as_bytes().get(2).is_some_and(|digit| *digit >= b'5') {
-        centavos += 1;
-    }
-
-    reais.checked_mul(100)?.checked_add(centavos)
+    i32::try_from(total).ok()
 }
 
-fn groups_thousands(clean: &str) -> bool {
-    clean.rsplit_once('.').is_some_and(|(_, tail)| tail.len() == 3)
+/// `1.234.567` without its dots, when every group after the first has three
+/// digits.
+fn grouped(whole: &str) -> Option<String> {
+    let mut groups = whole.split('.');
+    let first = groups.next()?;
+
+    if whole.contains('.') && (first.is_empty() || first.len() > 3) {
+        return None;
+    }
+
+    let rest: Vec<_> = groups.collect();
+
+    rest.iter()
+        .all(|group| group.len() == 3)
+        .then(|| format!("{first}{}", rest.concat()))
+}
+
+/// Cents as the bare amount the money input shows: `1.500,00`.
+pub fn input_from(cents: i32) -> String {
+    brl(cents).trim_start_matches("R$ ").to_string()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{brl, cents};
+    use super::{brl, cents_from, input_from};
+
+    #[test]
+    fn amounts_are_read_the_way_people_type_them() {
+        assert_eq!(cents_from("1.500,00"), Some(150_000));
+        assert_eq!(cents_from("R$ 1.500,5"), Some(150_050));
+        assert_eq!(cents_from("1200"), Some(120_000));
+        assert_eq!(cents_from("1.200"), Some(120_000));
+        assert_eq!(cents_from("350.00"), Some(35_000));
+        assert_eq!(cents_from("0,05"), Some(5));
+        assert_eq!(cents_from("2.500.000,00"), Some(250_000_000));
+    }
+
+    #[test]
+    fn anything_else_is_not_money() {
+        for input in ["", "abc", "1,2,3", "1.50,00", "12,345", "1.2.3", "-5", "R$", "1.500.0"] {
+            assert_eq!(cents_from(input), None, "{input:?}");
+        }
+    }
+
+    #[test]
+    fn cents_go_back_into_the_input() {
+        assert_eq!(input_from(150_000), "1.500,00");
+        assert_eq!(input_from(0), "0,00");
+    }
 
     #[test]
     fn prices_read_as_reais() {
@@ -63,36 +101,5 @@ mod tests {
         assert_eq!(brl(5), "R$ 0,05");
         assert_eq!(brl(45_000), "R$ 450,00");
         assert_eq!(brl(123_456_789), "R$ 1.234.567,89");
-    }
-
-    #[test]
-    fn masked_amounts_read_as_cents() {
-        assert_eq!(cents("2.450,00"), Some(245_000));
-        assert_eq!(cents("1.234.567,89"), Some(123_456_789));
-        assert_eq!(cents("35,00"), Some(3_500));
-        assert_eq!(cents("0,05"), Some(5));
-        assert_eq!(cents("R$ 1.500,5"), Some(150_050));
-    }
-
-    #[test]
-    fn plain_and_legacy_amounts_read_as_cents() {
-        assert_eq!(cents("1200"), Some(120_000));
-        assert_eq!(cents("350.00"), Some(35_000));
-        assert_eq!(cents("1.200"), Some(120_000));
-        assert_eq!(cents("1.200.000"), Some(120_000_000));
-        assert_eq!(cents("9.999"), Some(999_900));
-    }
-
-    #[test]
-    fn a_third_decimal_rounds_half_up() {
-        assert_eq!(cents("10,005"), Some(1_001));
-        assert_eq!(cents("10,004"), Some(1_000));
-    }
-
-    #[test]
-    fn text_without_an_amount_reads_as_nothing() {
-        assert_eq!(cents(""), None);
-        assert_eq!(cents("R$"), None);
-        assert_eq!(cents("1,2,3"), None);
     }
 }

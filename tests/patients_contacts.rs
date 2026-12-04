@@ -73,7 +73,7 @@ async fn deleting_a_contact_falls_back_to_the_previous_one(app: Application) -> 
 
     assert_eq!(
         Patient::find_or_fail(patient.id).await?.last_contacted_at,
-        Some(older.created_at)
+        older.created_at
     );
 
     app.delete(format!("/patients/{}/contacts/{}", patient.id, older.id))

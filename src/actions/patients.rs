@@ -38,7 +38,7 @@ pub async fn delete_contact(patient: &mut Patient, contact: PatientContact) -> l
             .await?;
 
         update!(patient {
-            last_contacted_at: newest.map(|contact| contact.created_at),
+            last_contacted_at: newest.and_then(|contact| contact.created_at),
         })
         .await?;
 

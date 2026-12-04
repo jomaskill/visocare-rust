@@ -11,8 +11,8 @@ pub struct ProcedureReturn {
     pub procedure_id: i64,
     pub return_date: civil::Date,
     pub notes: Option<String>,
-    pub created_at: Timestamp,
-    pub updated_at: Timestamp,
+    pub created_at: Option<Timestamp>,
+    pub updated_at: Option<Timestamp>,
 
     #[belongs_to]
     pub procedure: BelongsTo<Procedure>,

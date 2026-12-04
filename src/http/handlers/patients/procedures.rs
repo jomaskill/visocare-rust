@@ -110,7 +110,7 @@ fn price_in_cents(price: Option<&str>) -> laravel::Result<Option<i32>> {
         return Ok(None);
     };
 
-    match money::cents(price).and_then(|cents| i32::try_from(cents).ok()) {
+    match money::cents_from(price) {
         Some(cents) => Ok(Some(cents)),
         None => invalid!(price => "Informe um valor de até R$ 21.474.836,47."),
     }

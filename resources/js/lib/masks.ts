@@ -33,16 +33,13 @@ export function formatPhone(value: string) {
     return `(${number.slice(0, 2)}) ${head}${tail ? `-${tail}` : ''}`;
 }
 
-/** Upper bound on stored digits — 9.999.999.999,99 — keeps the value inside a safe integer. */
-const MONEY_DIGITS = 12;
-
 /**
- * Right-to-left pt-BR currency, like a card terminal: the field accumulates
- * centavos, so `5` reads `0,05` and `5000` reads `50,00`. Leading zeros are
- * dropped, which is what lets backspacing empty the field again.
+ * Right-to-left currency, like a card terminal: digits fill in from the
+ * centavos, so `5`, `50`, `500`, `5000` read `0,05`, `0,50`, `5,00`, `50,00`.
+ * Leading zeros drop, so backspacing through `0,01` empties the field.
  */
 export function formatMoney(value: string) {
-    const typed = value.replace(/\D/g, '').replace(/^0+/, '').slice(0, MONEY_DIGITS);
+    const typed = value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 12);
 
     if (typed === '') {
         return '';
