@@ -48,7 +48,7 @@ investigation before it can be estimated).
 | Patients · photo gallery + comparison | Before/after hero on each timeline entry, a full-screen gallery filtered by label (arrows, swipe, thumbnails) and a drag-to-compare slider; photos are shown through 60-minute links |
 | F8 · Service catalogue | `service_catalog_items` and `ServiceCatalogItem` with the twelve-item default catalogue at zero price; `seed_defaults_for` only fills an empty catalogue, and `catalog:seed-defaults [--dry-run]` backfills professionals who have none |
 | Settings · Catálogo de Serviços | `/settings/catalog`: add, edit and remove services with a right-to-left BRL price input; prices are read from pt-BR amounts by `support::money::cents_from`. The return-intervals section of the same PHP page stays with 2.6 |
-| Procedures · new procedure (details) | `/patients/{patient}/procedures/create` wizard with the details step (title, category, date, price, payment, paid switch, notes) and a summary step that saves; blank titles fall back to the category, saving resets the patient to *A contatar*; prices read with `support::money::cents_from` and typed in the shared `formatMoney` BRL mask; "Proc.", empty-state and list-row entry points |
+| Email verification | `/email/verify` notice, throttled resend with the pt-BR e-mail, signed `/email/verify/{id}/{hash}` link; nothing is gated, as in PHP, whose `User` is not `MustVerifyEmail` |
 
 ---
 
@@ -242,7 +242,7 @@ once their foundations land.
 
 ### 3.3 Procedures
 
-- **3.1 New procedure — steps 1–2** (service, category, date, value) · `Procedures/Create` · depends: F3, F8 · `done`
+- **3.1 New procedure — steps 1–2** (service, category, date, value) · `Procedures/Create` · depends: F3, F8
 - **3.2 New procedure — photos step** · `Create::updatedNewPhotos` · depends: 3.1, F2
 - **3.3 New procedure — face marking** · `SaveProcedureMarking`, `face-marking-engine.js` · depends: 3.2 · **large, split again when started**
 - **3.4 New procedure — return step** · `Create::expectedReturnDate` · depends: 3.1, F9
@@ -304,7 +304,7 @@ once their foundations land.
 ### 3.8 Account and onboarding
 
 - **8.1 Password reset** · Fortify `forgot`/`reset` views · depends: none · `done`
-- **8.2 Email verification** · `verify-email` · depends: none
+- **8.2 Email verification** · `verify-email` · depends: none · `done`
 - **8.3 Google sign-in** · `AuthenticateWithGoogle` · depends: F6
 - **8.4 Invite registration** · `Auth/InviteRegister` · depends: F10
 - **8.5 Guided tour** · `AppTour`, `app-tour.js` · depends: most screens — do late
@@ -334,8 +334,8 @@ Anyone picking up work right now can take any of these without waiting:
 
 | Piece | Why it's free |
 | --- | --- |
-| 8.2 Email verification | framework has verification |
 | 10.1 Purge stale leads | `leads` is ported |
 | 10.3 Sitemap + robots | no model work |
 | F4 PDF spike | nothing before it, and it gates three screens |
+| 3.1 New procedure — steps 1–2 | F3 and F8 are done |
 | 7.4 Treatment plan list | F1 and F8 are done |
