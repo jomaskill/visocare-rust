@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import { EmptyState, emptyStateActionClasses } from '@/components/empty-state';
 import { WhatsAppIcon } from '@/components/icons';
 import { ContactHistory, type ContactEntry } from '@/components/patients/contact-history';
+import { FollowUpPanel, type FollowUp } from '@/components/patients/follow-up-panel';
 import { PatientDialog, type PatientDetails } from '@/components/patients/patient-dialog';
 import { PhotoUpload, type PhotoLabel } from '@/components/patients/photo-upload';
 import { comparisonPair, PhotoComparison, PhotoGallery, type GalleryPhoto } from '@/components/patients/photo-viewer';
@@ -72,6 +73,7 @@ interface Props {
     details: PatientDetails;
     procedures: Procedure[];
     contacts: ContactEntry[];
+    followUp: FollowUp;
     today: string;
 }
 
@@ -99,7 +101,7 @@ const photoTones: Record<PhotoLabel, string> = {
 };
 
 /** The Livewire `patients.show` record: identity header and clinical timeline. */
-export default function Show({ patient, details, procedures, contacts, today }: Props) {
+export default function Show({ patient, details, procedures, contacts, followUp, today }: Props) {
     const [editing, setEditing] = useState(false);
     const [uploadingTo, setUploadingTo] = useState<number | null>(null);
     const [deleting, setDeleting] = useState<Procedure | null>(null);
@@ -210,6 +212,8 @@ export default function Show({ patient, details, procedures, contacts, today }: 
                 <PatientDialog open={editing} onOpenChange={setEditing} patient={{ id: patient.id, details }} />
 
                 <ContactHistory patientId={patient.id} contacts={contacts} />
+
+                <FollowUpPanel patientId={patient.id} followUp={followUp} />
 
                 {procedures.length === 0 ? (
                     <EmptyState

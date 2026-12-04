@@ -182,6 +182,11 @@ pub async fn show(Authenticated(user): Authenticated<User>, patient: Patient) ->
             },
             procedures,
             contacts,
+            followUp => props! {
+                status => patient.follow_up_status,
+                contactOn => patient.follow_up_contact_on.map(|day| day.to_string()).unwrap_or_default(),
+                statuses => PatientFollowUpStatus::ALL.map(|status| json!({ "value": status.value(), "label": status.label() })),
+            },
             today => laravel::now().in_tz(legal_time::TIMEZONE)?.date().to_string(),
         },
     ))
