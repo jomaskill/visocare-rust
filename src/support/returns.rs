@@ -4,7 +4,7 @@
 //! moves it.
 
 use std::cmp::Ordering;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use laravel::prelude::*;
 use laravel::time::civil;
@@ -279,6 +279,58 @@ impl ReturnProjection {
     pub fn is_overdue(&self, today: civil::Date) -> bool {
         self.expected_return <= today
     }
+}
+
+/// How many patients a change of intervals would move onto or off the
+/// overdue list, shown before the change is saved.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ReturnIntervalImpact {
+    pub entering: usize,
+    pub leaving: usize,
+}
+
+impl ReturnIntervalImpact {
+    /// Compares the saved intervals with the same ones after `changes`.
+    /// Archived patients are left out.
+    // The PHP app also leaves out patients with an upcoming appointment;
+    // appointments are not ported yet, so nobody is suppressed here.
+    pub async fn preview(user: &User, changes: &[ReturnIntervalSetting], today: civil::Date) -> laravel::Result<Self> {
+        let saved = ReturnIntervals::for_user(user.id).await?;
+        let draft = saved.with_settings(changes);
+
+        let patients: Vec<i64> = Patient::query()
+            .filter(Patient::for_user(user))
+            .get()
+            .await?
+            .into_iter()
+            .map(|patient| patient.id)
+            .collect();
+
+        let procedures = Procedure::query()
+            .filter(Procedure::patient_id.is_in(patients))
+            .get()
+            .await?;
+
+        let before = overdue_patients(&procedures, &saved, today);
+        let after = overdue_patients(&procedures, &draft, today);
+
+        Ok(Self {
+            entering: after.difference(&before).count(),
+            leaving: before.difference(&after).count(),
+        })
+    }
+
+    pub fn moves_anyone(&self) -> bool {
+        self.entering + self.leaving > 0
+    }
+}
+
+fn overdue_patients(procedures: &[Procedure], intervals: &ReturnIntervals, today: civil::Date) -> HashSet<i64> {
+    project(procedures, intervals, |_| String::new())
+        .into_iter()
+        .filter(|projection| projection.is_overdue(today))
+        .map(|projection| projection.patient_id)
+        .collect()
 }
 
 fn by_date_then_category(a: &ReturnProjection, b: &ReturnProjection) -> Ordering {
