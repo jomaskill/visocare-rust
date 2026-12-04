@@ -1,5 +1,7 @@
 use app::models::{Patient, PaymentMethod, PhotoLabel, Procedure, ProcedureCategory, ProcedurePhoto, User};
+use app::support::storage::PHOTOS;
 use laravel::model::create;
+use laravel::storage;
 use laravel::testing::prelude::*;
 use laravel::time::civil;
 use serde_json::Value;
@@ -40,6 +42,7 @@ async fn a_professional_opens_their_patients_record(app: Application) -> laravel
 
 #[laravel::test]
 async fn the_timeline_lists_procedures_newest_first(app: Application) -> laravel::Result<()> {
+    let _photos = storage::fake(PHOTOS)?;
     let user = User::factory().create().await?;
     let patient = create!(Patient::factory() { user: &user }).await?;
     create!(Procedure::factory() {
@@ -79,6 +82,40 @@ async fn the_timeline_lists_procedures_newest_first(app: Application) -> laravel
         .equals("procedures.1.title", "Primeira aplicação")
         .equals("procedures.1.price", Value::Null)
         .has_count("procedures.1.photos", 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn each_procedure_brings_its_photos_for_the_gallery(app: Application) -> laravel::Result<()> {
+    let _photos = storage::fake(PHOTOS)?;
+    let user = User::factory().create().await?;
+    let patient = create!(Patient::factory() { user: &user }).await?;
+    let procedure = create!(Procedure::factory() { patient: &patient }).await?;
+    create!(ProcedurePhoto::factory() {
+        procedure: &procedure,
+        label: PhotoLabel::After,
+        storage_path: "user_1/patients/ana/procedures/After_Proc_1/depois_20260310_130509.jpg",
+    })
+    .await?;
+    create!(ProcedurePhoto::factory() {
+        procedure: &procedure,
+        label: PhotoLabel::Before,
+        storage_path: "user_1/patients/ana/procedures/Before_Proc_1/antes_20260310_130000.jpg",
+    })
+    .await?;
+
+    app.get(format!("/patients/{}", patient.id))
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .has_count("procedures.0.gallery", 2)
+        .equals("procedures.0.gallery.0.label", "depois")
+        .equals("procedures.0.gallery.0.name", "Depois")
+        .equals("procedures.0.gallery.1.label", "antes")
+        .satisfies("procedures.0.gallery.0.url", |url: String| {
+            url.contains("depois_20260310_130509.jpg")
+        });
 
     Ok(())
 }

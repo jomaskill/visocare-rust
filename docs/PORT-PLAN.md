@@ -45,6 +45,7 @@ investigation before it can be estimated).
 | Patients · delete procedure | Timeline entry menu with an "Excluir Procedimento?" confirmation; photos and returns go with it through the foreign-key cascade |
 | F2 · Object storage | `r2` (photos) and private `r2-docs` (signed documents) disks from the `R2_*` variables, local folders without them; `support::storage` keeps the PHP folder layout, shrinks photos to 1600 px JPEG, hands out 60-minute photo links and archives signed PDFs without a URL |
 | Patients · photo upload | Inline panel under each timeline entry (and the *Fotos* shortcut for the newest procedure): stage photos, label each one, save the batch to `r2`; a photo that fails is logged and skipped |
+| Patients · photo gallery + comparison | Before/after hero on each timeline entry, a full-screen gallery filtered by label (arrows, swipe, thumbnails) and a drag-to-compare slider; photos are shown through 60-minute links |
 
 ---
 
@@ -228,7 +229,7 @@ once their foundations land.
 - **2.4 Show page shell** — header, identity, timeline · `Patients/Show` · depends: 2.1, F3 · `done`. Still to fill in as their pieces land: the action shelf links (procedure, photos, docs, budget, schedule), the missing-items checklist (agreements, anamnese, image authorization), upcoming appointments, treatment plans and each procedure's returns panel
   - **2.4.1 Edit patient** · `Show::openEdit/saveEdit` · depends: 2.4 · `done`
   - **2.4.2 Photo upload** · `Show::uploadPhotos` · depends: 2.4, F2, F3 · `done`
-  - **2.4.3 Photo gallery + comparison** · `Show::openGallery/openComparison` · depends: 2.4.2 · `next`
+  - **2.4.3 Photo gallery + comparison** · `Show::openGallery/openComparison` · depends: 2.4.2 · `done`
   - **2.4.4 Delete procedure** · `Show::deleteProcedure` · depends: 2.4, F3 · `done`
   - **2.4.5 Follow-up panel** · `Show::saveFollowUp` · depends: 2.4, F9
 - **2.5 Contacts panel** — a panel on the patient page, not its own screen · `Patients/Contacts` · depends: 2.3, 2.4 · `done`
@@ -333,5 +334,4 @@ Anyone picking up work right now can take any of these without waiting:
 | 8.2 Email verification | framework has verification |
 | 10.1 Purge stale leads | `leads` is ported |
 | 10.3 Sitemap + robots | no model work |
-| 2.4.3 Photo gallery + comparison | 2.4.2 is done |
 | F4 PDF spike | nothing before it, and it gates three screens |

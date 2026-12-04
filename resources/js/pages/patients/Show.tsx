@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Camera, ClipboardList, EllipsisVertical, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeftRight, Camera, ClipboardList, EllipsisVertical, Images, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -8,6 +8,7 @@ import { WhatsAppIcon } from '@/components/icons';
 import { ContactHistory, type ContactEntry } from '@/components/patients/contact-history';
 import { PatientDialog, type PatientDetails } from '@/components/patients/patient-dialog';
 import { PhotoUpload, type PhotoLabel } from '@/components/patients/photo-upload';
+import { comparisonPair, PhotoComparison, PhotoGallery, type GalleryPhoto } from '@/components/patients/photo-viewer';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import {
     DropdownMenu,
@@ -41,6 +42,7 @@ interface Procedure {
     date: string;
     description: string | null;
     photos: { label: PhotoLabel; name: string; count: number }[];
+    gallery: GalleryPhoto[];
 }
 
 interface Props {
@@ -88,6 +90,8 @@ export default function Show({ patient, details, procedures, contacts }: Props) 
     const [uploadingTo, setUploadingTo] = useState<number | null>(null);
     const [deleting, setDeleting] = useState<Procedure | null>(null);
     const [removing, setRemoving] = useState(false);
+    const [viewing, setViewing] = useState<{ photos: GalleryPhoto[]; comparing: boolean } | null>(null);
+    const comparing = viewing?.comparing ? comparisonPair(viewing.photos) : null;
 
     function uploadToLatest() {
         const latest = procedures[0];
@@ -197,9 +201,24 @@ export default function Show({ patient, details, procedures, contacts }: Props) 
                                 uploading={uploadingTo === procedure.id}
                                 onUpload={(open) => setUploadingTo(open ? procedure.id : null)}
                                 onDelete={() => setDeleting(procedure)}
+                                onView={(comparing) => setViewing({ photos: procedure.gallery, comparing })}
                             />
                         ))}
                     </div>
+                )}
+
+                {comparing ? (
+                    <PhotoComparison
+                        before={comparing[0]}
+                        after={comparing[1]}
+                        onGallery={() => setViewing((open) => open && { ...open, comparing: false })}
+                        onClose={() => setViewing(null)}
+                    />
+                ) : (
+                    viewing &&
+                    viewing.photos.length > 0 && (
+                        <PhotoGallery photos={viewing.photos} onClose={() => setViewing(null)} />
+                    )
                 )}
 
                 <Dialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
@@ -245,13 +264,17 @@ function TimelineEntry({
     uploading,
     onUpload,
     onDelete,
+    onView,
 }: {
     patientId: number;
     procedure: Procedure;
     uploading: boolean;
     onUpload: (open: boolean) => void;
     onDelete: () => void;
+    onView: (comparing: boolean) => void;
 }) {
+    const pair = comparisonPair(procedure.gallery);
+
     return (
         <article
             data-procedure={procedure.id}
@@ -292,17 +315,68 @@ function TimelineEntry({
                 </DropdownMenu>
             </div>
 
+            {pair && (
+                <div className="px-4 pb-3">
+                    <div className="relative grid aspect-[2/1] grid-cols-2 gap-1 overflow-hidden rounded-xl">
+                        {pair.map((photo, side) => (
+                            <button
+                                key={photo.url}
+                                type="button"
+                                onClick={() => onView(true)}
+                                aria-label="Comparar antes e depois"
+                                className="group relative overflow-hidden"
+                            >
+                                <img
+                                    src={photo.url}
+                                    alt={photo.name}
+                                    loading="lazy"
+                                    className="h-full w-full object-cover transition-transform duration-300 group-active:scale-[1.02]"
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+                                <span
+                                    className={`absolute bottom-2 text-[10px] font-semibold tracking-widest text-white uppercase ${side === 0 ? 'left-2' : 'right-2'}`}
+                                >
+                                    {photo.name}
+                                </span>
+                            </button>
+                        ))}
+                        <div className="pointer-events-none absolute inset-y-0 left-1/2 flex -translate-x-1/2 flex-col items-center justify-center gap-1">
+                            <div className="w-px flex-1 bg-white/60" />
+                            <button
+                                type="button"
+                                onClick={() => onView(true)}
+                                aria-label="Comparar antes e depois"
+                                className="pointer-events-auto flex size-8 items-center justify-center rounded-full bg-white shadow-lg transition-transform hover:scale-110"
+                            >
+                                <ArrowLeftRight aria-hidden="true" className="size-3.5 text-[#C18080]" />
+                            </button>
+                            <div className="w-px flex-1 bg-white/60" />
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {procedure.photos.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
                     {procedure.photos.map((photo) => (
-                        <span
+                        <button
                             key={photo.label}
-                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${photoTones[photo.label]}`}
+                            type="button"
+                            onClick={() => onView(false)}
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium transition-opacity hover:opacity-80 ${photoTones[photo.label]}`}
                         >
                             <span>{photo.count}</span>
                             <span>{photo.name}</span>
-                        </span>
+                        </button>
                     ))}
+                    <button
+                        type="button"
+                        onClick={() => onView(false)}
+                        className="ml-auto flex items-center gap-1 text-xs font-medium text-[#C18080] transition-colors hover:text-[#A96A6A]"
+                    >
+                        <Images aria-hidden="true" className="size-3.5" />
+                        Ver todas
+                    </button>
                 </div>
             )}
 

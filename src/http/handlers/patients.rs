@@ -11,7 +11,7 @@ use serde_json::json;
 use crate::models::{Patient, PatientContact, PatientFollowUpStatus, PhotoLabel, Procedure, ProcedureCategory, User};
 use crate::rules::Cpf;
 use crate::support::address::Uf;
-use crate::support::{dates, legal_time, whatsapp};
+use crate::support::{dates, legal_time, storage, whatsapp};
 
 pub mod contacts;
 pub mod follow_up;
@@ -123,16 +123,18 @@ pub async fn show(Authenticated(user): Authenticated<User>, patient: Patient) ->
 
     head::merge(Head::new().title(&patient.name).hidden_from_robots());
 
-    let procedures: Vec<_> = patient
+    let mut procedures = Vec::new();
+
+    for procedure in patient
         .procedures()
         .with(Procedure::photos)
         .order_by(Procedure::procedure_date.desc())
         .order_by(Procedure::id.desc())
         .get()
         .await?
-        .into_iter()
-        .map(timeline_entry)
-        .collect();
+    {
+        procedures.push(timeline_entry(procedure).await?);
+    }
 
     let contacts: Vec<_> = patient
         .contacts()
@@ -192,6 +194,7 @@ struct TimelineEntry {
     date: String,
     description: Option<String>,
     photos: Vec<PhotoCount>,
+    gallery: Vec<GalleryPhoto>,
 }
 
 #[derive(Serialize)]
@@ -209,7 +212,27 @@ struct PhotoCount {
     count: usize,
 }
 
-fn timeline_entry(procedure: Procedure) -> TimelineEntry {
+/// A photo as the gallery and the before/after slider show it.
+#[derive(Serialize)]
+struct GalleryPhoto {
+    url: String,
+    label: PhotoLabel,
+    name: &'static str,
+}
+
+async fn timeline_entry(mut procedure: Procedure) -> laravel::Result<TimelineEntry> {
+    procedure.photos.sort_by_key(|photo| photo.id);
+
+    let mut gallery = Vec::with_capacity(procedure.photos.len());
+
+    for photo in procedure.photos.iter() {
+        gallery.push(GalleryPhoto {
+            url: storage::photo_link(&photo.storage_path).await?,
+            label: photo.label,
+            name: photo.label.label(),
+        });
+    }
+
     let photos = PhotoLabel::ALL
         .into_iter()
         .map(|label| PhotoCount {
@@ -220,7 +243,7 @@ fn timeline_entry(procedure: Procedure) -> TimelineEntry {
         .filter(|tally| tally.count > 0)
         .collect();
 
-    TimelineEntry {
+    Ok(TimelineEntry {
         id: procedure.id,
         category: procedure.category,
         category_label: procedure.category.label(),
@@ -229,7 +252,8 @@ fn timeline_entry(procedure: Procedure) -> TimelineEntry {
         description: procedure.description,
         title: procedure.title,
         photos,
-    }
+        gallery,
+    })
 }
 
 pub async fn store(
