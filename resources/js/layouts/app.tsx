@@ -47,7 +47,7 @@ const items: NavItem[] = [
     { key: 'documentos', label: 'Documentos', icon: DocumentTextIcon, onMobileBar: true },
     { key: 'fotos', label: 'Fotos', icon: PhotoIcon, onMobileBar: true },
     { key: 'orcamentos', label: 'Orçamentos', icon: CurrencyDollarIcon, onMobileBar: true, href: '/treatment-plans' },
-    { key: 'relatorios', label: 'Relatórios', icon: ChartBarIcon, onMobileBar: false },
+    { key: 'relatorios', label: 'Relatórios', icon: ChartBarIcon, onMobileBar: false, href: '/statistics' },
 ];
 
 const actionClasses =

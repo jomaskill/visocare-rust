@@ -11,5 +11,6 @@ pub mod robots;
 pub mod session;
 pub mod settings;
 pub mod sitemap;
+pub mod statistics;
 pub mod treatment_plans;
 pub mod waitlist;
