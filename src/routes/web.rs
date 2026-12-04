@@ -141,6 +141,11 @@ pub fn routes(route: &mut Router) {
             "/treatment-plans/{treatment_plan}/copies",
             treatment_plans::copies::store,
         );
+        route.get("/treatment-plans/create", treatment_plans::create);
+        route
+            .post("/treatment-plans", treatment_plans::store)
+            .middleware(LimitUploads::megabytes(20))
+            .middleware(Timeout::after(2.minutes()));
 
         route.get("/settings", settings::profile::show);
         route.patch("/settings/profile", settings::profile::update);

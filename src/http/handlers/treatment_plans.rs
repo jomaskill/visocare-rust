@@ -1,12 +1,16 @@
 use laravel::auth::Authenticated;
 use laravel::head::{self, Head};
+use laravel::http::UploadedFile;
 use laravel::inertia::{self, Page, props};
+use laravel::model::create;
 use laravel::prelude::*;
+use laravel::validation::invalid;
 use serde::Serialize;
-use serde_json::json;
+use serde_json::{Value, json};
 
-use crate::models::{Patient, TreatmentPlan, TreatmentPlanStatus, User};
-use crate::support::legal_time;
+use crate::http::handlers::patients;
+use crate::models::{Patient, ServiceCatalogItem, TreatmentPlan, TreatmentPlanStatus, User};
+use crate::support::{face_markers, legal_time, storage};
 
 pub mod copies;
 pub mod status;
@@ -17,6 +21,32 @@ pub struct PlanFilters {
     #[validate(max_length(100))]
     pub busca: Option<String>,
     pub status: Option<TreatmentPlanStatus>,
+}
+
+/// Which patient a new plan is for, as the list's patient picker sends it.
+#[laravel::query]
+pub struct NewPlanFor {
+    pub paciente: Option<i64>,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct NewPlan {
+    #[validate(required)]
+    pub patient_id: i64,
+    #[validate(
+        required.message("É obrigatória a indicação de um valor para o campo título."),
+        max_length(255).message("O campo título não deve conter mais de 255 caracteres."),
+    )]
+    pub title: String,
+    #[validate(
+        image.message("O campo foto do paciente deve conter uma imagem."),
+        max_kilobytes(10240).message("O campo foto do paciente não deve ter um tamanho superior a 10240 quilobytes."),
+    )]
+    pub background_photo: Option<UploadedFile>,
+    /// The pad's objects as JSON text, since the form also carries a file.
+    #[validate(json)]
+    pub markers: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -55,7 +85,15 @@ pub async fn index(
         .appends(&filters)
         .map(row);
 
-    let has_patients = Patient::query().filter(Patient::for_user(&user)).exists().await?;
+    let patients: Vec<_> = Patient::query()
+        .filter(Patient::for_user(&user))
+        .order_by(Patient::name)
+        .order_by(Patient::id)
+        .get()
+        .await?
+        .into_iter()
+        .map(|patient| json!({ "id": patient.id, "name": patient.name }))
+        .collect();
 
     Ok(inertia::render(
         "treatment-plans/Index",
@@ -66,9 +104,97 @@ pub async fn index(
                 status => filters.status,
             },
             statuses => TreatmentPlanStatus::ALL.map(|status| json!({ "value": status, "label": status.label() })),
-            hasPatients => has_patients,
+            hasPatients => !patients.is_empty(),
+            patients,
         },
     ))
+}
+
+/// The marking pad starts on the face drawing; the patient's photo, once
+/// chosen, is offered as the other background.
+pub async fn create(
+    Authenticated(user): Authenticated<User>,
+    Query(target): Query<NewPlanFor>,
+) -> laravel::Result<Page> {
+    let patient = Patient::find_or_fail(target.paciente.unwrap_or_default()).await?;
+    laravel::abort_unless(patient.is_active_for(&user), 404)?;
+
+    head::merge(Head::new().title("Novo Orçamento Visual").hidden_from_robots());
+
+    let catalog: Vec<_> = user
+        .catalog_items()
+        .order_by(ServiceCatalogItem::sort_order)
+        .order_by(ServiceCatalogItem::name)
+        .get()
+        .await?
+        .into_iter()
+        .map(|item| json!({ "name": item.name, "unit": item.unit, "defaultPrice": item.default_price }))
+        .collect();
+
+    Ok(inertia::render(
+        "treatment-plans/Create",
+        props! {
+            patient => props! {
+                id => patient.id,
+                name => patient.name.clone(),
+            },
+            defaultTitle => format!("Plano de Tratamento - {}", patient.name),
+            catalog,
+            phaseColors => face_markers::PHASE_COLORS.map(|(phase, color)| json!({ "phase": phase, "color": color })),
+            textColors => face_markers::text_colors(),
+            inks => face_markers::INK_COLORS,
+        },
+    ))
+}
+
+/// The price is always worked out here from the cleaned markers, never
+/// taken from the browser. Image objects are dropped: a new plan has no
+/// stored drawing to restore one from, and no tool places one.
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    Valid(input): Valid<NewPlan>,
+) -> laravel::Result<Redirect> {
+    let patient = Patient::find_or_fail(input.patient_id).await?;
+    laravel::abort_unless(patient.is_active_for(&user), 404)?;
+
+    let markers = markers_from(input.markers.as_deref());
+    let Ok(total_price) = i32::try_from(face_markers::total(&markers)) else {
+        invalid!(markers => "O total do orçamento passa do valor máximo permitido.");
+    };
+
+    let background = match &input.background_photo {
+        Some(photo) => Some(storage::upload_treatment_plan_background(&photo.bytes().await?, &user, &patient).await?),
+        None => None,
+    };
+
+    create!(TreatmentPlan {
+        patient: &patient,
+        user: &user,
+        title: input.title,
+        background_image_path: background.map(|photo| photo.storage_path),
+        markers: Value::Array(markers),
+        total_price: total_price,
+        status: TreatmentPlanStatus::Draft,
+    })
+    .await?;
+
+    inertia::flash("toast", "Orçamento visual criado!")?;
+
+    Ok(redirect!(patients::show, &patient))
+}
+
+fn markers_from(text: Option<&str>) -> Vec<Value> {
+    let objects = match text.map(serde_json::from_str::<Value>) {
+        Some(Ok(Value::Array(objects))) => objects,
+        _ => return Vec::new(),
+    };
+
+    let placeable: Vec<_> = objects
+        .into_iter()
+        .filter(|object| object.is_object() && object["type"] != "image")
+        .collect();
+
+    face_markers::normalize(&placeable)
 }
 
 pub async fn destroy(

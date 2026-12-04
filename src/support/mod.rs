@@ -1,6 +1,7 @@
 pub mod address;
 pub mod cep;
 pub mod dates;
+pub mod face_markers;
 pub mod identity;
 pub mod invitations;
 pub mod legal_time;
