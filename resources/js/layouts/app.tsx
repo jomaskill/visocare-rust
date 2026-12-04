@@ -1,8 +1,9 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { ComponentType, ReactNode, SVGProps } from 'react';
 import { toast } from 'sonner';
 
+import { BugReportDialog } from '@/components/bug-report-dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -57,6 +58,7 @@ export default function AppLayout({ current, children }: { current: NavKey; chil
     const page = usePage<{ auth: AuthUser | null }>();
     const auth = page.props.auth;
     const flashed = page.flash.toast;
+    const [reporting, setReporting] = useState(false);
 
     useEffect(() => {
         if (typeof flashed === 'string') {
@@ -88,12 +90,12 @@ export default function AppLayout({ current, children }: { current: NavKey; chil
                         <span>Tour guiado</span>
                     </button>
 
-                    <button type="button" className={actionClasses}>
+                    <button type="button" onClick={() => setReporting(true)} className={actionClasses}>
                         <BugAntIcon className="size-4" />
                         <span>Relatar um Bug</span>
                     </button>
 
-                    <UserMenu align="start">
+                    <UserMenu align="start" onReportBug={() => setReporting(true)}>
                         <button
                             type="button"
                             className="flex w-full items-center gap-3 rounded-xl p-2 transition-colors hover:bg-zinc-50"
@@ -119,12 +121,13 @@ export default function AppLayout({ current, children }: { current: NavKey; chil
                     <button
                         type="button"
                         aria-label="Relatar um Bug"
+                        onClick={() => setReporting(true)}
                         className="flex size-9 items-center justify-center rounded-xl border border-muted-beige bg-rose-quartz text-deep-rose transition-colors hover:bg-zinc-100"
                     >
                         <BugAntIcon className="size-5" />
                     </button>
 
-                    <UserMenu align="end">
+                    <UserMenu align="end" onReportBug={() => setReporting(true)}>
                         <button
                             type="button"
                             className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-zinc-50"
@@ -159,13 +162,22 @@ export default function AppLayout({ current, children }: { current: NavKey; chil
                 </div>
             </nav>
 
+            <BugReportDialog open={reporting} onClose={() => setReporting(false)} />
+
             <Toaster position="top-center" />
         </div>
     );
 }
 
-/// The bug report is disabled until that screen is ported.
-function UserMenu({ align, children }: { align: 'start' | 'end'; children: ReactNode }) {
+function UserMenu({
+    align,
+    onReportBug,
+    children,
+}: {
+    align: 'start' | 'end';
+    onReportBug: () => void;
+    children: ReactNode;
+}) {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
@@ -176,7 +188,7 @@ function UserMenu({ align, children }: { align: 'start' | 'end'; children: React
                 <DropdownMenuItem asChild>
                     <Link href="/settings/catalog">Catálogo de Serviços</Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem disabled>Relatar um Bug</DropdownMenuItem>
+                <DropdownMenuItem onSelect={onReportBug}>Relatar um Bug</DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={() => router.post('/logout')}>Sair</DropdownMenuItem>
             </DropdownMenuContent>
