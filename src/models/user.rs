@@ -32,8 +32,8 @@ pub struct User {
     pub electronic_terms_ip: Option<String>,
     pub electronic_terms_user_agent: Option<String>,
     pub beta_tester_at: Option<Timestamp>,
-    pub created_at: Timestamp,
-    pub updated_at: Timestamp,
+    pub created_at: Option<Timestamp>,
+    pub updated_at: Option<Timestamp>,
 
     #[has_many]
     pub catalog_items: HasMany<ServiceCatalogItem>,

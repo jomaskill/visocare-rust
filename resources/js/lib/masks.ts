@@ -32,3 +32,21 @@ export function formatPhone(value: string) {
 
     return `(${number.slice(0, 2)}) ${head}${tail ? `-${tail}` : ''}`;
 }
+
+/**
+ * Right-to-left currency, like a card terminal: digits fill in from the
+ * centavos, so `5`, `50`, `500`, `5000` read `0,05`, `0,50`, `5,00`, `50,00`.
+ * Leading zeros drop, so backspacing through `0,01` empties the field.
+ */
+export function formatMoney(value: string) {
+    const typed = value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 12);
+
+    if (typed === '') {
+        return '';
+    }
+
+    const padded = typed.padStart(3, '0');
+    const reais = padded.slice(0, -2).replace(/^0+(?=\d)/, '');
+
+    return `${reais.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${padded.slice(-2)}`;
+}

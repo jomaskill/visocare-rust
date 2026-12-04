@@ -18,8 +18,8 @@ pub struct Lead {
     pub consent_version: String,
     pub ip_address: Option<String>,
     pub user_agent: Option<String>,
-    pub created_at: Timestamp,
-    pub updated_at: Timestamp,
+    pub created_at: Option<Timestamp>,
+    pub updated_at: Option<Timestamp>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum)]

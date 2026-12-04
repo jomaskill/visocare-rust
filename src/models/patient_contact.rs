@@ -9,8 +9,8 @@ pub struct PatientContact {
     pub id: i64,
     pub patient_id: i64,
     pub body: String,
-    pub created_at: Timestamp,
-    pub updated_at: Timestamp,
+    pub created_at: Option<Timestamp>,
+    pub updated_at: Option<Timestamp>,
 
     #[belongs_to]
     pub patient: BelongsTo<Patient>,

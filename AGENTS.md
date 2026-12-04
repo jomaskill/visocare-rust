@@ -50,6 +50,9 @@ Postgres) while the port is underway. Two rules follow from that:
   final shape, there is no reason to replay the PHP app's column-by-column
   history. Reproduce the table's production shape in a single create migration,
   including columns a ported surface does not read yet.
+- **Read nullable columns as nullable.** The PHP app's `timestamps()` columns
+  allow `NULL` and production has rows without them, so a model on a
+  PHP-owned table declares `created_at`/`updated_at` as `Option<Timestamp>`.
 
 Sessions, cache and queues are **not** shared: Laravel PHP stores
 `sessions.last_activity` and `cache.expiration` as unix integers where this
