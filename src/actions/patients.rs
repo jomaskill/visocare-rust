@@ -1,7 +1,8 @@
 use laravel::db;
 use laravel::model::{create, update};
+use laravel::time::Timestamp;
 
-use crate::models::{Patient, PatientContact, PatientFollowUpStatus};
+use crate::models::{Patient, PatientContact, PatientFollowUpStatus, User};
 
 /// Logs that the clinic reached out, and moves the patient to waiting for
 /// their reply.
@@ -39,6 +40,38 @@ pub async fn delete_contact(patient: &mut Patient, contact: PatientContact) -> l
 
         update!(patient {
             last_contacted_at: newest.and_then(|contact| contact.created_at),
+        })
+        .await?;
+
+        Ok(())
+    })
+    .await
+}
+
+/// Takes a patient out of daily use without destroying their records.
+///
+/// Contact details, which serve the relationship rather than the record, are
+/// scrubbed. Name, CPF and date of birth stay: they identify whose prontuário
+/// the retained signed documents are, and the law keeps those for years
+/// (Lei 13.787/2018 art. 6º; LGPD art. 16, I).
+pub async fn archive(patient: &mut Patient, archived_by: &User) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        patient.contacts().delete().await?;
+
+        update!(patient {
+            phone: None::<String>,
+            notes: None::<String>,
+            cep: None::<String>,
+            logradouro: None::<String>,
+            numero: None::<String>,
+            complemento: None::<String>,
+            bairro: None::<String>,
+            cidade: None::<String>,
+            uf: None::<String>,
+            last_contacted_at: None::<Timestamp>,
+            anonymised_at: laravel::now(),
+            archived_by_user_id: archived_by.id,
+            deleted_at: laravel::now(),
         })
         .await?;
 

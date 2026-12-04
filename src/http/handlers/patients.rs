@@ -13,6 +13,7 @@ use crate::rules::Cpf;
 use crate::support::address::Uf;
 use crate::support::{dates, legal_time, storage, whatsapp};
 
+pub mod archive;
 pub mod contacts;
 pub mod follow_up;
 pub mod photos;

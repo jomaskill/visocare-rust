@@ -57,6 +57,7 @@ pub fn routes(route: &mut Router) {
             patients::contacts::destroy,
         );
         route.put("/patients/{patient}/follow-up", patients::follow_up::update);
+        route.post("/patients/{patient}/archive", patients::archive::store);
         route.get("/patients/{patient}/procedures/create", patients::procedures::create);
         route
             .post("/patients/{patient}/procedures", patients::procedures::store)
