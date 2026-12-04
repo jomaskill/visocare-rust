@@ -47,6 +47,8 @@ enum CalendarEntry {
         start_minute: Option<i32>,
         duration_minutes: i16,
         placement: Option<Placement>,
+        /// Only a visit still without an outcome can be dragged elsewhere.
+        draggable: bool,
     },
     Return {
         patient_id: i64,
@@ -157,6 +159,7 @@ fn appointment_entry(appointment: &Appointment) -> laravel::Result<CalendarEntry
         start_minute: starts.map(scheduling::minute_of_day),
         duration_minutes: appointment.duration_minutes,
         placement: None,
+        draggable: appointment.outcome.is_none(),
     })
 }
 
