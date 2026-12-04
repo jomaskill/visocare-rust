@@ -164,7 +164,7 @@ export default function AppLayout({ current, children }: { current: NavKey; chil
     );
 }
 
-/// The service catalog and bug report are disabled until those screens are ported.
+/// The bug report is disabled until that screen is ported.
 function UserMenu({ align, children }: { align: 'start' | 'end'; children: ReactNode }) {
     return (
         <DropdownMenu>
@@ -173,7 +173,9 @@ function UserMenu({ align, children }: { align: 'start' | 'end'; children: React
                 <DropdownMenuItem asChild>
                     <Link href="/settings">Configurações</Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem disabled>Catálogo de Serviços</DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                    <Link href="/settings/catalog">Catálogo de Serviços</Link>
+                </DropdownMenuItem>
                 <DropdownMenuItem disabled>Relatar um Bug</DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={() => router.post('/logout')}>Sair</DropdownMenuItem>
