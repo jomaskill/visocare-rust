@@ -19,8 +19,8 @@ pub struct Lead {
     pub ip_address: Option<String>,
     pub user_agent: Option<String>,
     pub invite_expires_at: Option<Timestamp>,
-    pub created_at: Timestamp,
-    pub updated_at: Timestamp,
+    pub created_at: Option<Timestamp>,
+    pub updated_at: Option<Timestamp>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum)]
