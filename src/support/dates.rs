@@ -22,6 +22,13 @@ pub fn long(date: civil::Date) -> String {
     format!("{:02} de {month} de {}", date.day(), date.year())
 }
 
+/// `13 set`, how the patient list dates a projected return.
+pub fn short(date: civil::Date) -> String {
+    let month = MONTHS[usize::try_from(date.month() - 1).unwrap_or_default()];
+
+    format!("{} {}", date.day(), month.chars().take(3).collect::<String>())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -30,5 +37,7 @@ mod tests {
     fn dates_are_written_out_in_portuguese() {
         assert_eq!(long(civil::date(2026, 3, 12)), "12 de março de 2026");
         assert_eq!(long(civil::date(2025, 12, 1)), "01 de dezembro de 2025");
+        assert_eq!(short(civil::date(2026, 9, 5)), "5 set");
+        assert_eq!(short(civil::date(2026, 3, 13)), "13 mar");
     }
 }
