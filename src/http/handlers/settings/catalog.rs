@@ -9,6 +9,8 @@ use serde::Serialize;
 use crate::models::{ServiceCatalogItem, User};
 use crate::support::money;
 
+use super::return_intervals;
+
 /// A catalogue line, both when adding one and when editing it.
 #[laravel::input]
 #[validate(authenticated)]
@@ -50,7 +52,9 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         })
         .collect();
 
-    Ok(inertia::render("settings/Catalog", props! { items }))
+    let intervals = return_intervals::fields_for(&user).await?;
+
+    Ok(inertia::render("settings/Catalog", props! { items, intervals }))
 }
 
 pub async fn store(

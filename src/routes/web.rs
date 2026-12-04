@@ -125,6 +125,7 @@ pub fn routes(route: &mut Router) {
         route.post("/settings/catalog", settings::catalog::store);
         route.put("/settings/catalog/{service_catalog_item}", settings::catalog::update);
         route.delete("/settings/catalog/{service_catalog_item}", settings::catalog::destroy);
+        route.put("/settings/return-intervals", settings::return_intervals::update);
     });
 
     route.fallback(async || laravel::abort(404));
