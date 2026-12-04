@@ -8,6 +8,7 @@ use serde_json::json;
 use crate::models::{ProfessionalCouncil, User};
 use crate::rules::{Cpf, ProfessionalRegistration};
 use crate::support::legal_time;
+use crate::support::retention;
 use crate::support::signatures::professional_terms;
 
 #[laravel::input(fills = User)]
@@ -55,12 +56,14 @@ pub async fn show(user: Authenticated<User>) -> laravel::Result<Page> {
     };
 
     let plan = user.subscription_plan().await?.label();
+    let retained_patients = retention::retained_patient_count(&user).await?;
 
     Ok(inertia::render(
         "settings/Profile",
         props! {
             councils,
             plan,
+            retainedPatients => retained_patients,
             profile => json!({
                 "name": user.name,
                 "title": user.title,

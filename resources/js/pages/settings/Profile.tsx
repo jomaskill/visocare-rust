@@ -14,6 +14,7 @@ import {
     Select,
 } from '@/components/form';
 import { SignaturePad } from '@/components/signature-pad';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import AppLayout from '@/layouts/app';
 import { formatCpf } from '@/lib/masks';
 
@@ -27,6 +28,7 @@ interface Council {
 interface Props {
     councils: Council[];
     plan: string;
+    retainedPatients: number;
     profile: {
         name: string;
         title: string | null;
@@ -51,7 +53,7 @@ const tabs = [
 
 type TabKey = (typeof tabs)[number]['key'];
 
-export default function Profile({ councils, plan, profile, electronicTerms }: Props) {
+export default function Profile({ councils, plan, retainedPatients, profile, electronicTerms }: Props) {
     const [tab, setTab] = useState<TabKey>('profile');
 
     return (
@@ -120,6 +122,7 @@ export default function Profile({ councils, plan, profile, electronicTerms }: Pr
                                 versão.
                             </p>
                         </Card>
+                        <DeleteAccount retainedPatients={retainedPatients} />
                     </section>
                 )}
 
@@ -336,6 +339,100 @@ function PasswordForm() {
                     Salvar
                 </PrimaryButton>
             </form>
+        </Card>
+    );
+}
+
+function DeleteAccount({ retainedPatients }: { retainedPatients: number }) {
+    const [open, setOpen] = useState(false);
+    const { data, setData, delete: destroy, processing, errors, reset, clearErrors } = useForm({ password: '' });
+
+    function submit(event: React.FormEvent) {
+        event.preventDefault();
+
+        destroy('/settings/account', {
+            preserveScroll: true,
+            onFinish: () => reset(),
+        });
+    }
+
+    function toggle(next: boolean) {
+        setOpen(next);
+
+        if (!next) {
+            reset();
+            clearErrors();
+        }
+    }
+
+    return (
+        <Card>
+            <div>
+                <CardTitle>Excluir conta</CardTitle>
+                <p className="mt-0.5 text-xs text-zinc-400">Exclua sua conta e todos os seus recursos</p>
+            </div>
+
+            <button
+                type="button"
+                onClick={() => toggle(true)}
+                className="rounded-xl bg-red-600 px-6 py-2.5 text-sm font-medium text-white transition-all hover:bg-red-700 active:scale-95"
+            >
+                Excluir conta
+            </button>
+
+            <Dialog open={open} onOpenChange={toggle}>
+                <DialogContent className="w-[calc(100%-1rem)] max-w-lg rounded-2xl p-3 sm:w-full sm:p-6">
+                    <form onSubmit={submit} className="space-y-6">
+                        <div className="space-y-2">
+                            <DialogTitle className="text-lg font-semibold text-zinc-800">
+                                Tem certeza que quer excluir a sua conta?
+                            </DialogTitle>
+                            <DialogDescription className="text-sm text-zinc-500">
+                                Uma vez excluída, todos os dados e recursos relativos a ela serão permanentemente
+                                excluídos. Por favor informe a sua senha para confirmar que você deseja excluir
+                                permanentemente a sua conta.
+                            </DialogDescription>
+
+                            {retainedPatients > 0 && (
+                                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                                    Você é responsável pela guarda dos documentos assinados de {retainedPatients}{' '}
+                                    paciente(s), dentro do prazo legal. Enquanto isso, a conta não pode ser excluída.
+                                </div>
+                            )}
+                        </div>
+
+                        <Field>
+                            <Label htmlFor="delete_account_password">Senha</Label>
+                            <PasswordInput
+                                id="delete_account_password"
+                                value={data.password}
+                                onChange={(event) => setData('password', event.target.value)}
+                                autoComplete="current-password"
+                                invalid={!!errors.password}
+                            />
+                            <FieldError>{errors.password}</FieldError>
+                        </Field>
+
+                        <div className="flex justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => toggle(false)}
+                                className="rounded-xl px-4 py-2 text-sm font-medium text-zinc-500 hover:bg-zinc-100"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={processing}
+                                data-test="confirm-delete-user-button"
+                                className="rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white transition-all hover:bg-red-700 active:scale-95 disabled:opacity-60"
+                            >
+                                Excluir conta
+                            </button>
+                        </div>
+                    </form>
+                </DialogContent>
+            </Dialog>
         </Card>
     );
 }

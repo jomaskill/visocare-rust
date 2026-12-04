@@ -5,6 +5,7 @@ pub mod identity;
 pub mod legal_time;
 pub mod money;
 pub mod privacy;
+pub mod retention;
 pub mod returns;
 pub mod signatures;
 pub mod storage;

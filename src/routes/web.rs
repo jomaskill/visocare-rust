@@ -126,6 +126,7 @@ pub fn routes(route: &mut Router) {
         route.delete("/settings/signature", settings::signature::destroy);
         route.post("/settings/electronic-terms", settings::electronic_terms::store);
         route.put("/settings/password", settings::password::update);
+        route.delete("/settings/account", settings::account::destroy);
         route.get("/settings/catalog", settings::catalog::index);
         route.post("/settings/catalog", settings::catalog::store);
         route.put("/settings/catalog/{service_catalog_item}", settings::catalog::update);
