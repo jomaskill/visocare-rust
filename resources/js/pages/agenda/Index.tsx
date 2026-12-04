@@ -1,10 +1,13 @@
 import { router } from '@inertiajs/react';
 import { CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon } from 'lucide-react';
-import { Fragment, useState } from 'react';
+import { Fragment, useCallback, useState } from 'react';
+import { toast } from 'sonner';
 
-import { EntryBlock, entryKey } from '@/components/scheduling/calendar-block';
+import { CalendarBlock, EntryBlock, draggableAttributes, entryKey } from '@/components/scheduling/calendar-block';
 import type { CalendarDay } from '@/components/scheduling/calendar-block';
-import { DayHeader, WeekTimeGrid } from '@/components/scheduling/week-time-grid';
+import { DragGhost, draggableClasses, dropActiveClasses, useCalendarDrag } from '@/components/scheduling/calendar-drag';
+import type { MoveAppointment } from '@/components/scheduling/calendar-drag';
+import { DayHeader, PIXELS_PER_MINUTE, WeekTimeGrid } from '@/components/scheduling/week-time-grid';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import AppLayout from '@/layouts/app';
 import { cn } from '@/lib/utils';
@@ -41,6 +44,30 @@ export default function Index({
     initialScrollMinute,
 }: Props) {
     const [detail, setDetail] = useState<CalendarDay | null>(null);
+
+    const move = useCallback<MoveAppointment>(
+        (appointmentId, payload) =>
+            new Promise((resolve) => {
+                router.post(
+                    `/appointments/${appointmentId}/moves`,
+                    {
+                        scheduled_on: payload.scheduledOn,
+                        starts_at: payload.startsAt,
+                        keep_time: payload.keepTime,
+                        view,
+                        offset,
+                    },
+                    {
+                        preserveScroll: true,
+                        preserveState: true,
+                        onError: (errors) =>
+                            toast.error(errors.appointment ?? 'Não foi possível mover este agendamento.'),
+                        onFinish: resolve,
+                    },
+                );
+            }),
+        [view, offset],
+    );
 
     const visit = (nextView: CalendarView, nextOffset: number) =>
         router.get(
@@ -148,11 +175,12 @@ export default function Index({
                                 nowMinute={nowMinute}
                                 initialScrollMinute={initialScrollMinute}
                                 onShowDay={setDetail}
+                                onMove={move}
                             />
                         </div>
                     ) : (
                         <div data-tour="agenda-grid">
-                            <MonthGrid weeks={weeks} onShowDay={setDetail} />
+                            <MonthGrid weeks={weeks} onShowDay={setDetail} onMove={move} />
 
                             {isEmpty && (
                                 <div className="flex flex-col items-center gap-2 border-t border-zinc-100 py-10">
@@ -170,10 +198,20 @@ export default function Index({
     );
 }
 
-function MonthGrid({ weeks, onShowDay }: { weeks: CalendarDay[][]; onShowDay: (day: CalendarDay) => void }) {
+function MonthGrid({
+    weeks,
+    onShowDay,
+    onMove,
+}: {
+    weeks: CalendarDay[][];
+    onShowDay: (day: CalendarDay) => void;
+    onMove: MoveAppointment;
+}) {
+    const drag = useCalendarDrag<HTMLDivElement>(PIXELS_PER_MINUTE, onMove);
+
     return (
         <div className="overflow-x-auto" data-calendar-scroll>
-            <div className="min-w-[26rem]">
+            <div ref={drag.ref} className="min-w-[26rem]">
                 {weeks.map((week, index) => (
                     <Fragment key={week[0].date}>
                         {index > 0 && <div className="h-px bg-zinc-100" />}
@@ -202,11 +240,24 @@ function MonthGrid({ weeks, onShowDay }: { weeks: CalendarDay[][]; onShowDay: (d
                                             column < 6 && 'border-r border-zinc-100',
                                             day.isWeekend && 'bg-zinc-100/40',
                                             !day.inRange && 'opacity-40',
+                                            dropActiveClasses,
                                         )}
+                                        data-drop-zone={day.inRange ? 'day' : undefined}
+                                        data-drop-day={day.inRange ? day.date : undefined}
                                     >
-                                        {day.entries.slice(0, MONTH_VISIBLE_ENTRIES).map((entry) => (
-                                            <EntryBlock key={entryKey(entry)} entry={entry} />
-                                        ))}
+                                        {day.entries.slice(0, MONTH_VISIBLE_ENTRIES).map((entry) =>
+                                            entry.type === 'appointment' && entry.draggable ? (
+                                                <div
+                                                    key={entryKey(entry)}
+                                                    className={draggableClasses}
+                                                    {...draggableAttributes(entry, day.date)}
+                                                >
+                                                    <CalendarBlock appointment={entry} />
+                                                </div>
+                                            ) : (
+                                                <EntryBlock key={entryKey(entry)} entry={entry} />
+                                            ),
+                                        )}
                                         {overflow > 0 && (
                                             <button
                                                 type="button"
@@ -222,6 +273,8 @@ function MonthGrid({ weeks, onShowDay }: { weeks: CalendarDay[][]; onShowDay: (d
                         </div>
                     </Fragment>
                 ))}
+
+                <DragGhost preview={drag.preview} />
             </div>
         </div>
     );

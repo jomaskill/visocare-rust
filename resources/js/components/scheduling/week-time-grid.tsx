@@ -3,8 +3,10 @@ import type { CSSProperties } from 'react';
 
 import { cn } from '@/lib/utils';
 
-import { CalendarBlock, EntryBlock, entryKey } from './calendar-block';
+import { CalendarBlock, EntryBlock, draggableAttributes, entryKey } from './calendar-block';
 import type { AppointmentEntry, CalendarDay } from './calendar-block';
+import { DragGhost, draggableClasses, dropActiveClasses, useCalendarDrag } from './calendar-drag';
+import type { MoveAppointment } from './calendar-drag';
 
 export const PIXELS_PER_MINUTE = 0.8;
 const ALL_DAY_VISIBLE_ENTRIES = 2;
@@ -30,6 +32,7 @@ export function WeekTimeGrid({
     onShowDay,
     onOpenAppointment,
     onPickSlot,
+    onMove,
 }: {
     days: CalendarDay[];
     nowMinute: number | null;
@@ -37,9 +40,11 @@ export function WeekTimeGrid({
     onShowDay: (day: CalendarDay) => void;
     onOpenAppointment?: (appointment: AppointmentEntry) => void;
     onPickSlot?: (date: string, startsAt: string) => void;
+    onMove: MoveAppointment;
 }) {
     const scroller = useRef<HTMLDivElement>(null);
     const minute = useNowMinute(nowMinute);
+    const drag = useCalendarDrag<HTMLDivElement>(PIXELS_PER_MINUTE, onMove);
 
     useEffect(() => {
         const element = scroller.current;
@@ -65,7 +70,7 @@ export function WeekTimeGrid({
             className="relative h-[min(42rem,calc(100dvh-17rem))] min-h-80 overflow-auto"
             style={{ '--minute-px': `${PIXELS_PER_MINUTE}px` } as CSSProperties}
         >
-            <div className="min-w-[34.5rem]">
+            <div ref={drag.ref} className="min-w-[34.5rem]">
                 <div className="sticky top-0 z-20 border-b border-zinc-100 bg-white">
                     <div className={columns}>
                         <div className="sticky left-0 z-30 bg-white" />
@@ -85,14 +90,29 @@ export function WeekTimeGrid({
                             const overflow = allDay.length - ALL_DAY_VISIBLE_ENTRIES;
 
                             return (
-                                <div key={day.date} className="min-h-10 space-y-1 border-l border-zinc-100 p-1">
-                                    {allDay.slice(0, ALL_DAY_VISIBLE_ENTRIES).map((entry) => (
-                                        <EntryBlock
-                                            key={entryKey(entry)}
-                                            entry={entry}
-                                            onOpenAppointment={onOpenAppointment}
-                                        />
-                                    ))}
+                                <div
+                                    key={day.date}
+                                    className={cn('min-h-10 space-y-1 border-l border-zinc-100 p-1', dropActiveClasses)}
+                                    data-drop-zone="all-day"
+                                    data-drop-day={day.date}
+                                >
+                                    {allDay.slice(0, ALL_DAY_VISIBLE_ENTRIES).map((entry) =>
+                                        entry.type === 'appointment' && entry.draggable ? (
+                                            <div
+                                                key={entryKey(entry)}
+                                                className={draggableClasses}
+                                                {...draggableAttributes(entry, day.date)}
+                                            >
+                                                <CalendarBlock appointment={entry} onOpen={onOpenAppointment} />
+                                            </div>
+                                        ) : (
+                                            <EntryBlock
+                                                key={entryKey(entry)}
+                                                entry={entry}
+                                                onOpenAppointment={onOpenAppointment}
+                                            />
+                                        ),
+                                    )}
                                     {overflow > 0 && (
                                         <button
                                             type="button"
@@ -132,6 +152,8 @@ export function WeekTimeGrid({
                         <div
                             key={day.date}
                             data-week-column={day.date}
+                            data-drop-zone="time"
+                            data-drop-day={day.date}
                             data-today-column={day.isToday || undefined}
                             className="relative border-l border-zinc-100"
                             style={{
@@ -160,7 +182,10 @@ export function WeekTimeGrid({
                                 entry.type === 'appointment' && entry.placement ? (
                                     <div
                                         key={entryKey(entry)}
-                                        className="absolute px-0.5 [&>button]:h-full [&>button]:overflow-hidden"
+                                        className={cn(
+                                            'absolute px-0.5 [&>button]:h-full [&>button]:overflow-hidden',
+                                            entry.draggable && draggableClasses,
+                                        )}
                                         style={{
                                             top: `calc(var(--minute-px) * ${entry.placement.top})`,
                                             height: `calc(var(--minute-px) * ${entry.placement.height})`,
@@ -169,6 +194,7 @@ export function WeekTimeGrid({
                                         }}
                                         data-start-minute={entry.placement.top}
                                         data-duration-minutes={entry.durationMinutes}
+                                        {...draggableAttributes(entry, day.date)}
                                     >
                                         <CalendarBlock appointment={entry} onOpen={onOpenAppointment} />
                                     </div>
@@ -177,6 +203,8 @@ export function WeekTimeGrid({
                         </div>
                     ))}
                 </div>
+
+                <DragGhost preview={drag.preview} />
             </div>
         </div>
     );
