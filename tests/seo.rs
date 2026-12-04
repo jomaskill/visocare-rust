@@ -1,3 +1,4 @@
+use app::http::handlers::{landing, privacy, sitemap};
 use laravel::testing::prelude::*;
 
 #[laravel::test]
@@ -9,20 +10,29 @@ async fn the_sitemap_is_served_as_xml(app: Application) {
 }
 
 #[laravel::test]
-async fn the_sitemap_lists_exactly_home_then_privacy(app: Application) {
+async fn the_sitemap_lists_exactly_home_then_privacy(app: Application) -> laravel::Result<()> {
     let response = app.get("/sitemap.xml").await;
 
     assert_eq!(response.text().matches("<loc>").count(), 2);
-    response.assert_see_in_order(&["<loc>http://localhost</loc>", "<loc>http://localhost/privacidade</loc>"]);
+    let home = format!("<loc>{}</loc>", route!(landing::show)?);
+    let privacy = format!("<loc>{}</loc>", route!(privacy::show)?);
+
+    response.assert_see_in_order(&[home.as_str(), privacy.as_str()]);
+
+    Ok(())
 }
 
 #[laravel::test]
-async fn the_sitemap_home_url_matches_the_landing_canonical(app: Application) {
-    app.get("/").await.assert_head().link("canonical", "http://localhost");
+async fn the_sitemap_home_url_matches_the_landing_canonical(app: Application) -> laravel::Result<()> {
+    let home = route!(landing::show)?;
+
+    app.get("/").await.assert_head().link("canonical", &home);
 
     app.get("/sitemap.xml")
         .await
-        .assert_see_html("<loc>http://localhost</loc>");
+        .assert_see_html(&format!("<loc>{home}</loc>"));
+
+    Ok(())
 }
 
 #[laravel::test]
@@ -44,7 +54,9 @@ async fn the_robots_file_is_served_as_plain_text(app: Application) {
 }
 
 #[laravel::test]
-async fn the_robots_file_allows_the_public_pages_and_disallows_the_rest(app: Application) {
+async fn the_robots_file_allows_the_public_pages_and_disallows_the_rest(app: Application) -> laravel::Result<()> {
+    let sitemap_line = format!("\nSitemap: {}\n", route!(sitemap::show)?);
+
     app.get("/robots.txt").await.assert_ok().assert_see_in_order(&[
         "User-agent: *\n",
         "Allow: /$\n",
@@ -56,8 +68,10 @@ async fn the_robots_file_allows_the_public_pages_and_disallows_the_rest(app: App
         "Disallow: /verificar\n",
         "Disallow: /orcamento\n",
         "Disallow: /cdn-cgi/\n",
-        "\nSitemap: http://localhost/sitemap.xml\n",
+        &sitemap_line,
     ]);
+
+    Ok(())
 }
 
 #[laravel::test]
