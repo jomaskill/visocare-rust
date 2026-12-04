@@ -46,6 +46,7 @@ pub fn routes(route: &mut Router) {
             .middleware(Throttle::per_minute(6).bucket("verification-resend"));
 
         route.get("/inicio", dashboard::show);
+        route.get("/statistics", crate::http::handlers::statistics::index);
         route.get("/patients", patients::index);
         route.post("/patients", patients::store);
         route.get("/patients/{patient}", patients::show);
