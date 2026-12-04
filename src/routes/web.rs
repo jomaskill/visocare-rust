@@ -110,6 +110,7 @@ pub fn routes(route: &mut Router) {
 
         route.get("/treatment-plans", treatment_plans::index);
         route.get("/gallery", crate::http::handlers::gallery::index);
+        route.get("/agenda", crate::http::handlers::agenda::index);
         route.delete("/treatment-plans/{treatment_plan}", treatment_plans::destroy);
         route.put(
             "/treatment-plans/{treatment_plan}/status",

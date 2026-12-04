@@ -6,6 +6,7 @@ pub mod legal_time;
 pub mod money;
 pub mod privacy;
 pub mod returns;
+pub mod scheduling;
 pub mod signatures;
 pub mod storage;
 pub mod whatsapp;

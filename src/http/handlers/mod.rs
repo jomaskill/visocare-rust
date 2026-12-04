@@ -1,3 +1,4 @@
+pub mod agenda;
 pub mod bug_reports;
 pub mod cep;
 pub mod dashboard;

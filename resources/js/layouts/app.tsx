@@ -43,7 +43,7 @@ interface NavItem {
 
 const items: NavItem[] = [
     { key: 'painel', label: 'Painel', icon: LayoutGridIcon, onMobileBar: true, href: '/inicio' },
-    { key: 'agenda', label: 'Agenda', icon: CalendarDaysIcon, onMobileBar: true },
+    { key: 'agenda', label: 'Agenda', icon: CalendarDaysIcon, onMobileBar: true, href: '/agenda' },
     { key: 'pacientes', label: 'Pacientes', icon: UsersIcon, onMobileBar: true, href: '/patients' },
     { key: 'documentos', label: 'Documentos', icon: DocumentTextIcon, onMobileBar: true },
     { key: 'fotos', label: 'Fotos', icon: PhotoIcon, onMobileBar: true, href: '/gallery' },
