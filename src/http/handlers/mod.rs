@@ -7,4 +7,5 @@ pub mod patients;
 pub mod privacy;
 pub mod session;
 pub mod settings;
+pub mod treatment_plans;
 pub mod waitlist;

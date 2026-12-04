@@ -3,7 +3,8 @@ use laravel::http::middleware::{LimitUploads, Throttle, Timeout};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    cep, dashboard, landing, password_reset, password_reset_link, patients, privacy, session, settings, waitlist,
+    cep, dashboard, landing, password_reset, password_reset_link, patients, privacy, session, settings,
+    treatment_plans, waitlist,
 };
 
 pub fn routes(route: &mut Router) {
@@ -56,6 +57,17 @@ pub fn routes(route: &mut Router) {
             .middleware(LimitUploads::megabytes(200))
             .middleware(Timeout::after(2.minutes()));
         route.get("/cep/{cep}", cep::show);
+
+        route.get("/treatment-plans", treatment_plans::index);
+        route.delete("/treatment-plans/{treatment_plan}", treatment_plans::destroy);
+        route.put(
+            "/treatment-plans/{treatment_plan}/status",
+            treatment_plans::status::update,
+        );
+        route.post(
+            "/treatment-plans/{treatment_plan}/copies",
+            treatment_plans::copies::store,
+        );
 
         route.get("/settings", settings::profile::show);
         route.patch("/settings/profile", settings::profile::update);

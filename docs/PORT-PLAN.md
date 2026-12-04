@@ -47,6 +47,7 @@ investigation before it can be estimated).
 | Patients · photo upload | Inline panel under each timeline entry (and the *Fotos* shortcut for the newest procedure): stage photos, label each one, save the batch to `r2`; a photo that fails is logged and skipped |
 | Patients · photo gallery + comparison | Before/after hero on each timeline entry, a full-screen gallery filtered by label (arrows, swipe, thumbnails) and a drag-to-compare slider; photos are shown through 60-minute links |
 | F8 · Service catalogue | `service_catalog_items` and `ServiceCatalogItem` with the twelve-item default catalogue at zero price; `seed_defaults_for` only fills an empty catalogue, and `catalog:seed-defaults [--dry-run]` backfills professionals who have none |
+| 7.4 · Treatment plan list | `treatment_plans` and `TreatmentPlan`; `/treatment-plans` with search by patient or title, status filter, empty states and 15-row pages; row menu to duplicate, move the status along, copy the WhatsApp message and remove; Orçamentos nav link. Novo orçamento, opening a plan, its PDF and its public link wait for 7.5–7.8 |
 
 ---
 
@@ -292,7 +293,7 @@ once their foundations land.
 - **7.1 Document centre** · `Documents/Index`, `ListPatientDocuments` · depends: 4.2
 - **7.2 Share links** · `AuthorizeShareLink` · depends: 7.1, 4.9
 - **7.3 Printing** · `Documents/PrintController` · depends: 7.1, F4
-- **7.4 Treatment plan list** · `TreatmentPlans/Index` · depends: F1, F8
+- **7.4 Treatment plan list** · `TreatmentPlans/Index` · depends: F1, F8 · `done`
 - **7.5 Create plan** · `TreatmentPlans/Create` · depends: 7.4, F11
 - **7.6 Edit plan** · `TreatmentPlans/Edit` · depends: 7.5
 - **7.7 Public plan view** · `TreatmentPlans/PublicView` · depends: 7.5
@@ -338,4 +339,3 @@ Anyone picking up work right now can take any of these without waiting:
 | F4 PDF spike | nothing before it, and it gates three screens |
 | 1.7 Service catalog | F8 is done |
 | 3.1 New procedure — steps 1–2 | F3 and F8 are done |
-| 7.4 Treatment plan list | F1 and F8 are done |
