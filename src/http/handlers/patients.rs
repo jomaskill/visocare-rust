@@ -144,7 +144,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, patient: Patient) ->
         .await?
         .into_iter()
         .map(|contact| ContactEntry {
-            logged_at: local_moment(contact.created_at),
+            logged_at: contact.created_at.and_then(local_moment),
             id: contact.id,
             body: contact.body,
         })
