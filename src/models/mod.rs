@@ -7,6 +7,7 @@ mod procedure_return;
 mod service_catalog_item;
 mod treatment_plan;
 mod user;
+mod user_return_interval;
 
 pub use lead::{Lead, LeadFactory, LeadProfession, LeadStatus};
 pub use patient::{GuardianRelationship, Patient, PatientFactory, PatientFollowUpStatus};
@@ -17,3 +18,4 @@ pub use procedure_return::{ProcedureReturn, ProcedureReturnFactory};
 pub use service_catalog_item::{DEFAULT_CATALOG, ServiceCatalogItem, ServiceCatalogItemFactory};
 pub use treatment_plan::{TreatmentPlan, TreatmentPlanFactory, TreatmentPlanStatus};
 pub use user::{ProfessionalCouncil, SubscriptionPlan, User, UserFactory};
+pub use user_return_interval::{ReturnIntervalUnit, UserReturnInterval, UserReturnIntervalFactory};

@@ -98,6 +98,25 @@ impl ProcedureCategory {
         }
     }
 
+    /// The value stored in `procedures.category`.
+    pub fn value(self) -> &'static str {
+        match self {
+            Self::BotulinumToxin => "toxina_botulinica",
+            Self::BioStimulator => "bio_stimulator",
+            Self::LipsFilling => "lips_filling",
+            Self::FacialFilling => "facial_filling",
+            Self::Skinbooster => "skinbooster",
+            Self::Microagulhamento => "microagulhamento",
+            Self::PdoLiso => "pdo_liso",
+            Self::PdoFarpado => "pdo_farpado",
+            Self::Peel => "peel",
+            Self::Laser => "laser",
+            Self::Melasma => "melasma",
+            Self::LipoEnzimatica => "lipo_enzimatica",
+            Self::Other => "other",
+        }
+    }
+
     /// How long the result usually lasts, which sets when the patient is due
     /// back. `Other` has no default.
     pub fn lifespan_months(self) -> Option<u8> {
