@@ -56,3 +56,16 @@ impl InvitationFactory {
         })
     }
 }
+
+impl Invitation {
+    /// The registration link for this invite, signed with `APP_KEY` the way
+    /// Laravel signs it and valid until the invite expires, so the PHP app
+    /// accepts the links this one mints and the other way round.
+    pub fn signed_url(&self) -> laravel::Result<String> {
+        laravel::url::temporary_signed_route(
+            crate::http::handlers::invite_registration::create,
+            self.expires_at,
+            [(Self::QUERY_KEY, self.id)],
+        )
+    }
+}
