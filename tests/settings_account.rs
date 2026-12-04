@@ -1,4 +1,5 @@
 use app::models::{Appointment, Patient, PatientAgreement, PatientAgreementType, Procedure, ProcedureAgreement, User};
+use app::support::retention;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -77,18 +78,14 @@ async fn a_signed_consent_term_keeps_the_account(app: Application) -> laravel::R
 }
 
 #[laravel::test]
-async fn a_contract_is_kept_ten_years_and_a_clinical_record_twenty(app: Application) -> laravel::Result<()> {
+async fn a_contract_is_kept_ten_years_and_a_clinical_record_twenty(_app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let contract = create!(Patient::factory() { user: &user }).await?;
     signed(&contract, PatientAgreementType::ContratoPrestacaoServicos, 11).await?;
     let anamnese = create!(Patient::factory() { user: &user }).await?;
     signed(&anamnese, PatientAgreementType::Anamnese, 11).await?;
 
-    app.get("/settings")
-        .acting_as(&user)
-        .await
-        .assert_inertia()
-        .equals("retainedPatients", 1);
+    assert_eq!(retention::retained_patient_count(&user).await?, 1);
 
     Ok(())
 }
@@ -111,16 +108,12 @@ async fn records_past_their_retention_period_do_not_keep_the_account(app: Applic
 }
 
 #[laravel::test]
-async fn another_professionals_records_do_not_count(app: Application) -> laravel::Result<()> {
+async fn another_professionals_records_do_not_count(_app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let colleague = Patient::factory().create().await?;
     signed(&colleague, PatientAgreementType::Anamnese, 0).await?;
 
-    app.get("/settings")
-        .acting_as(&user)
-        .await
-        .assert_inertia()
-        .equals("retainedPatients", 0);
+    assert_eq!(retention::retained_patient_count(&user).await?, 0);
 
     Ok(())
 }
