@@ -8,6 +8,7 @@ use laravel::validation::invalid;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
+use crate::http::handlers::procedure_returns;
 use crate::models::{Patient, PatientContact, PatientFollowUpStatus, PhotoLabel, Procedure, ProcedureCategory, User};
 use crate::rules::Cpf;
 use crate::support::address::Uf;
@@ -128,6 +129,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, patient: Patient) ->
     for procedure in patient
         .procedures()
         .with(Procedure::photos)
+        .with(Procedure::returns)
         .order_by(Procedure::procedure_date.desc())
         .order_by(Procedure::id.desc())
         .get()
@@ -179,6 +181,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, patient: Patient) ->
             },
             procedures,
             contacts,
+            today => laravel::now().in_tz(legal_time::TIMEZONE)?.date().to_string(),
         },
     ))
 }
@@ -195,6 +198,7 @@ struct TimelineEntry {
     description: Option<String>,
     photos: Vec<PhotoCount>,
     gallery: Vec<GalleryPhoto>,
+    returns: Vec<procedure_returns::ReturnEntry>,
 }
 
 #[derive(Serialize)]
@@ -251,6 +255,7 @@ async fn timeline_entry(mut procedure: Procedure) -> laravel::Result<TimelineEnt
         date: dates::long(procedure.procedure_date),
         description: procedure.description,
         title: procedure.title,
+        returns: procedure_returns::entries(&procedure.returns),
         photos,
         gallery,
     })

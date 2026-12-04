@@ -9,6 +9,7 @@ import { ContactHistory, type ContactEntry } from '@/components/patients/contact
 import { PatientDialog, type PatientDetails } from '@/components/patients/patient-dialog';
 import { PhotoUpload, type PhotoLabel } from '@/components/patients/photo-upload';
 import { comparisonPair, PhotoComparison, PhotoGallery, type GalleryPhoto } from '@/components/patients/photo-viewer';
+import { ProcedureReturns, type ReturnEntry } from '@/components/patients/procedure-returns';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import {
     DropdownMenu,
@@ -44,6 +45,7 @@ interface Procedure {
     description: string | null;
     photos: { label: PhotoLabel; name: string; count: number }[];
     gallery: GalleryPhoto[];
+    returns: ReturnEntry[];
 }
 
 interface Props {
@@ -60,6 +62,7 @@ interface Props {
     details: PatientDetails;
     procedures: Procedure[];
     contacts: ContactEntry[];
+    today: string;
 }
 
 const categoryTones: Record<Category, string> = {
@@ -86,7 +89,7 @@ const photoTones: Record<PhotoLabel, string> = {
 };
 
 /** The Livewire `patients.show` record: identity header and clinical timeline. */
-export default function Show({ patient, details, procedures, contacts }: Props) {
+export default function Show({ patient, details, procedures, contacts, today }: Props) {
     const [editing, setEditing] = useState(false);
     const [uploadingTo, setUploadingTo] = useState<number | null>(null);
     const [deleting, setDeleting] = useState<Procedure | null>(null);
@@ -211,6 +214,7 @@ export default function Show({ patient, details, procedures, contacts }: Props) 
                                 key={procedure.id}
                                 patientId={patient.id}
                                 procedure={procedure}
+                                today={today}
                                 uploading={uploadingTo === procedure.id}
                                 onUpload={(open) => setUploadingTo(open ? procedure.id : null)}
                                 onDelete={() => setDeleting(procedure)}
@@ -274,6 +278,7 @@ export default function Show({ patient, details, procedures, contacts }: Props) 
 function TimelineEntry({
     patientId,
     procedure,
+    today,
     uploading,
     onUpload,
     onDelete,
@@ -281,6 +286,7 @@ function TimelineEntry({
 }: {
     patientId: number;
     procedure: Procedure;
+    today: string;
     uploading: boolean;
     onUpload: (open: boolean) => void;
     onDelete: () => void;
@@ -425,6 +431,13 @@ function TimelineEntry({
                     </button>
                 </div>
             )}
+
+            <ProcedureReturns
+                patientId={patientId}
+                procedureId={procedure.id}
+                returns={procedure.returns}
+                today={today}
+            />
         </article>
     );
 }
