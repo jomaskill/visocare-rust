@@ -3,7 +3,8 @@ use laravel::http::middleware::{LimitUploads, Throttle, Timeout};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    cep, dashboard, landing, password_reset, password_reset_link, patients, privacy, session, settings, waitlist,
+    cep, dashboard, email_verification, email_verification_notification, landing, password_reset, password_reset_link,
+    patients, privacy, session, settings, waitlist,
 };
 
 pub fn routes(route: &mut Router) {
@@ -28,6 +29,18 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(Authenticate).group(|route| {
         route.post("/logout", session::destroy);
+
+        route.get("/email/verify", email_verification::show);
+        route
+            .get("/email/verify/{id}/{hash}", email_verification::update)
+            .middleware(Throttle::per_minute(6).bucket("verification-verify"));
+        route
+            .post(
+                "/email/verification-notification",
+                email_verification_notification::store,
+            )
+            .middleware(Throttle::per_minute(6).bucket("verification-resend"));
+
         route.get("/inicio", dashboard::show);
         route.get("/patients", patients::index);
         route.post("/patients", patients::store);
