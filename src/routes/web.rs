@@ -63,6 +63,10 @@ pub fn routes(route: &mut Router) {
         route.delete("/settings/signature", settings::signature::destroy);
         route.post("/settings/electronic-terms", settings::electronic_terms::store);
         route.put("/settings/password", settings::password::update);
+        route.get("/settings/catalog", settings::catalog::index);
+        route.post("/settings/catalog", settings::catalog::store);
+        route.put("/settings/catalog/{service_catalog_item}", settings::catalog::update);
+        route.delete("/settings/catalog/{service_catalog_item}", settings::catalog::destroy);
     });
 
     route.fallback(async || laravel::abort(404));
