@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::Serialize;
 
-use crate::models::{IdentityChallengeOutcome, PatientErasure, ProcedureCategory, SignatureEvent, SignatureProvenance};
+use crate::models::{IdentityChallengeOutcome, PatientErasure, SignatureEvent, SignatureProvenance};
 use crate::support::legal_time;
 use crate::support::signatures::{archiver, verification_code};
 
@@ -115,7 +115,7 @@ struct AcceptedTerms {
 
 fn document(event: &SignatureEvent) -> laravel::Result<Document> {
     Ok(Document {
-        label: document_label(event),
+        label: event.document_label(),
         formatted_code: event.formatted_verification_code(),
         signed_at: legal_time::legal(event.signed_at)?,
         signed_at_utc: utc(event.signed_at),
@@ -166,30 +166,6 @@ fn caveat(event: &SignatureEvent) -> Option<String> {
     } else {
         "Este registro não reúne todos os elementos da assinatura eletrônica avançada.".to_owned()
     })
-}
-
-fn document_label(event: &SignatureEvent) -> String {
-    if event.document_type == "procedure" {
-        let category = event
-            .document_subtype
-            .as_deref()
-            .and_then(|subtype| serde_json::from_value::<ProcedureCategory>(subtype.into()).ok());
-
-        return match category {
-            Some(category) => format!("Termo de Consentimento — {}", category.label()),
-            None => "Termo de Consentimento".to_owned(),
-        };
-    }
-
-    match event.document_type.as_str() {
-        "image_authorization" => "Autorização de Uso de Imagem",
-        "anamnese" => "Anamnese",
-        "contrato_prestacao_servicos" => "Contrato de Prestação de Serviços",
-        "contrato_pagamento_antecipado" => "Contrato com Pagamento Antecipado",
-        "desistencia_interrupcao" => "Desistência / Interrupção de Tratamento",
-        other => other,
-    }
-    .to_owned()
 }
 
 /// `2026-09-07T22:30:15Z`, the form that cannot be misread.
