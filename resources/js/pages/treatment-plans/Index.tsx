@@ -7,6 +7,7 @@ import {
     Filter,
     LayoutGrid,
     MessageSquareMore,
+    Plus,
     Search,
     Send,
     Trash2,
@@ -18,6 +19,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { EmptyState, emptyStateActionClasses } from '@/components/empty-state';
+import { Field, FieldError, Label, Select } from '@/components/form';
 import { CurrencyDollarIcon } from '@/components/icons';
 import { Pagination, type PaginationLink } from '@/components/pagination';
 import {
@@ -27,6 +29,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import AppLayout from '@/layouts/app';
 
 type PlanStatus = 'draft' | 'sent' | 'approved' | 'rejected' | 'archived';
@@ -53,6 +56,7 @@ interface Props {
     };
     statuses: { value: PlanStatus; label: string }[];
     hasPatients: boolean;
+    patients: { id: number; name: string }[];
 }
 
 const statusTones: Record<PlanStatus, string> = {
@@ -65,22 +69,31 @@ const statusTones: Record<PlanStatus, string> = {
 
 const columnHeading = 'px-4 py-3 text-xs font-semibold tracking-wider text-zinc-500 uppercase';
 
-/**
- * "Novo orçamento", opening a plan and its PDF and public link wait for the
- * create, edit, PDF and public view screens.
- */
-export default function Index({ plans, filters, statuses, hasPatients }: Props) {
+/** Opening a plan and its PDF and public link wait for the edit, PDF and public view screens. */
+export default function Index({ plans, filters, statuses, hasPatients, patients }: Props) {
     const [search, setSearch] = useState(filters.search);
     const [status, setStatus] = useState(filters.status ?? '');
+    const [choosingPatient, setChoosingPatient] = useState(false);
 
     useFilters(search, status);
 
     return (
         <AppLayout current="orcamentos">
             <div className="mx-auto max-w-4xl space-y-6 pb-10" data-tour-page="budgets">
-                <div data-tour="budgets-header">
-                    <h1 className="font-serif text-2xl font-semibold text-charcoal">Orçamentos Visuais</h1>
-                    <p className="mt-0.5 text-sm text-zinc-400">Planos de tratamento personalizados</p>
+                <div className="flex items-center justify-between" data-tour="budgets-header">
+                    <div>
+                        <h1 className="font-serif text-2xl font-semibold text-charcoal">Orçamentos Visuais</h1>
+                        <p className="mt-0.5 text-sm text-zinc-400">Planos de tratamento personalizados</p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setChoosingPatient(true)}
+                        data-tour="budgets-create"
+                        className="flex items-center gap-2 rounded-xl bg-[#C18080] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all active:scale-95"
+                    >
+                        <Plus aria-hidden="true" className="size-4" />
+                        Novo orçamento
+                    </button>
                 </div>
 
                 <div className="flex flex-wrap gap-3" data-tour="budgets-filters">
@@ -149,10 +162,13 @@ export default function Index({ plans, filters, statuses, hasPatients }: Props) 
                             hasPatients={hasPatients}
                             onClearSearch={() => setSearch('')}
                             onClearStatus={() => setStatus('')}
+                            onCreate={() => setChoosingPatient(true)}
                         />
                     )}
                 </div>
             </div>
+
+            <NewPlanDialog open={choosingPatient} patients={patients} onClose={() => setChoosingPatient(false)} />
         </AppLayout>
     );
 }
@@ -284,12 +300,14 @@ function Empty({
     hasPatients,
     onClearSearch,
     onClearStatus,
+    onCreate,
 }: {
     search: string;
     filtered: boolean;
     hasPatients: boolean;
     onClearSearch: () => void;
     onClearStatus: () => void;
+    onCreate: () => void;
 }) {
     if (search) {
         return (
@@ -345,6 +363,97 @@ function Empty({
             eyebrow="Planejamento visual"
             title="Crie o primeiro orçamento"
             description="Apresente um plano de tratamento claro, visual e fácil de compartilhar com o paciente."
-        />
+        >
+            <button type="button" onClick={onCreate} className={emptyStateActionClasses}>
+                <Plus aria-hidden="true" className="size-4" />
+                Criar primeiro orçamento
+            </button>
+        </EmptyState>
+    );
+}
+
+/** Every plan starts from a patient, picked here before the marking page opens. */
+function NewPlanDialog({
+    open,
+    patients,
+    onClose,
+}: {
+    open: boolean;
+    patients: { id: number; name: string }[];
+    onClose: () => void;
+}) {
+    const [patientId, setPatientId] = useState('');
+    const [missing, setMissing] = useState(false);
+
+    function close() {
+        setPatientId('');
+        setMissing(false);
+        onClose();
+    }
+
+    function proceed() {
+        if (!patientId) {
+            setMissing(true);
+            return;
+        }
+
+        router.get('/treatment-plans/create', { paciente: patientId });
+    }
+
+    return (
+        <Dialog open={open} onOpenChange={(next) => !next && close()}>
+            <DialogContent className="w-[calc(100%-1rem)] max-w-sm rounded-2xl p-6">
+                <div className="space-y-5">
+                    <div>
+                        <DialogTitle className="font-serif text-lg font-semibold text-charcoal">
+                            Novo Orçamento Visual
+                        </DialogTitle>
+                        <DialogDescription className="mt-1 text-sm text-zinc-400">
+                            Selecione o paciente para este orçamento
+                        </DialogDescription>
+                    </div>
+
+                    <Field>
+                        <Label htmlFor="new-plan-patient">Paciente</Label>
+                        <Select
+                            id="new-plan-patient"
+                            value={patientId}
+                            onChange={(event) => {
+                                setPatientId(event.target.value);
+                                setMissing(false);
+                            }}
+                            invalid={missing}
+                        >
+                            <option value="">Selecionar paciente...</option>
+                            {patients.map((patient) => (
+                                <option key={patient.id} value={patient.id}>
+                                    {patient.name}
+                                </option>
+                            ))}
+                        </Select>
+                        <FieldError>
+                            {missing ? 'É obrigatória a indicação de um valor para o campo paciente.' : undefined}
+                        </FieldError>
+                    </Field>
+
+                    <div className="flex gap-3 pt-1">
+                        <button
+                            type="button"
+                            onClick={close}
+                            className="flex-1 rounded-xl bg-zinc-100 py-2.5 text-sm font-medium text-zinc-600 transition-all active:scale-95"
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            type="button"
+                            onClick={proceed}
+                            className="flex-1 rounded-xl bg-[#C18080] py-2.5 text-sm font-medium text-white shadow-sm transition-all active:scale-95"
+                        >
+                            Continuar
+                        </button>
+                    </div>
+                </div>
+            </DialogContent>
+        </Dialog>
     );
 }
