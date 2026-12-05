@@ -20,6 +20,7 @@ pub struct Lead {
     pub user_agent: Option<String>,
     pub invite_expires_at: Option<Timestamp>,
     pub registered_at: Option<Timestamp>,
+    pub user_id: Option<i64>,
     pub created_at: Option<Timestamp>,
     pub updated_at: Option<Timestamp>,
 }
