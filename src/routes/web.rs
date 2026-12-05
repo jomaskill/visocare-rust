@@ -11,6 +11,9 @@ use crate::http::handlers::{
 pub fn routes(route: &mut Router) {
     route.get("/", landing::show);
     route.get("/privacidade", privacy::show);
+    route
+        .get("/verificar/{code}", crate::http::handlers::signature_verification::show)
+        .middleware(Throttle::per_minute(20).bucket("signature-verification"));
 
     route
         .post("/lista-de-espera", waitlist::store)
