@@ -6,7 +6,9 @@ use laravel::time::{Timestamp, civil};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::models::{GuardianRelationship, Patient, ProfessionalCouncil, User};
+use crate::models::{
+    GuardianRelationship, Patient, PatientAgreementType, ProcedureCategory, ProfessionalCouncil, User,
+};
 use crate::support::identity;
 use crate::support::signatures::{self, TEMPLATE_VERSION, archiver, electronic_means_terms, verification_code};
 use crate::support::storage::DOCUMENTS;
@@ -138,6 +140,24 @@ impl SignatureEvent {
     pub fn verification_url(&self) -> String {
         archiver::verification_url(&self.verification_code)
     }
+
+    /// The document's name as the agreement screens title it, falling back to
+    /// the raw type for one this app no longer knows.
+    pub fn document_label(&self) -> String {
+        if self.document_type == "procedure" {
+            return match self
+                .document_subtype
+                .as_deref()
+                .and_then(from_column::<ProcedureCategory>)
+            {
+                Some(category) => format!("Termo de Consentimento — {}", category.label()),
+                None => "Termo de Consentimento".to_owned(),
+            };
+        }
+
+        from_column::<PatientAgreementType>(&self.document_type)
+            .map_or_else(|| self.document_type.clone(), |kind| agreement_label(kind).to_owned())
+    }
 }
 
 /// Evidence is append-only: a row that can be edited after the fact proves
@@ -157,6 +177,20 @@ impl Hooks for SignatureEvent {
 #[error(r"Signature evidence [App\Models\SignatureEvent#{id}] is append-only and cannot be modified or deleted.")]
 pub struct SignatureEvidenceIsImmutable {
     pub id: i64,
+}
+
+fn from_column<T: serde::de::DeserializeOwned>(value: &str) -> Option<T> {
+    serde_json::from_value(serde_json::Value::String(value.to_owned())).ok()
+}
+
+fn agreement_label(kind: PatientAgreementType) -> &'static str {
+    match kind {
+        PatientAgreementType::ImageAuthorization => "Autorização de Uso de Imagem",
+        PatientAgreementType::Anamnese => "Anamnese",
+        PatientAgreementType::ContratoPrestacaoServicos => "Contrato de Prestação de Serviços",
+        PatientAgreementType::ContratoPagamentoAntecipado => "Contrato com Pagamento Antecipado",
+        PatientAgreementType::DesistenciaInterrupcao => "Desistência / Interrupção de Tratamento",
+    }
 }
 
 fn mask_name(name: &str) -> String {
