@@ -39,6 +39,15 @@ pub fn routes(route: &mut Router) {
         route.post("/reset-password", password_reset::update);
     });
 
+    route
+        .get("/convite", crate::http::handlers::invite_registration::create)
+        .middleware(laravel::http::middleware::ValidateSignature)
+        .middleware(Throttle::per_minute(10).bucket("invite-register"));
+    route
+        .post("/convite", crate::http::handlers::invite_registration::store)
+        .middleware(laravel::http::middleware::ValidateSignature)
+        .middleware(Throttle::per_minute(10).bucket("invite-register-submit"));
+
     route.middleware(Authenticate).group(|route| {
         route.post("/logout", session::destroy);
         route.get("/bug-reports", crate::http::handlers::bug_reports::index);
