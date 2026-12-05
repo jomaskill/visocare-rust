@@ -11,6 +11,7 @@ use serde_json::json;
 use crate::http::handlers::dashboard;
 use crate::models::Lead;
 use crate::models::{Invitation, LeadStatus, ProfessionalCouncil, ServiceCatalogItem, User};
+use crate::notifications::NewRegistration;
 use crate::rules::{Cpf, ProfessionalRegistration};
 use crate::support::signatures::{self, professional_terms};
 
@@ -147,6 +148,8 @@ pub async fn store(
     .await?;
 
     ServiceCatalogItem::seed_defaults_for(&user).await?;
+
+    NewRegistration::announce(&user).await;
 
     auth.login(&user).await?;
 

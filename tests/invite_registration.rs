@@ -1,6 +1,7 @@
 use app::models::{Invitation, Lead, LeadStatus, ServiceCatalogItem, SubscriptionPlan, User};
 use app::support::signatures::professional_terms;
 use laravel::db::{self, col};
+use laravel::http::client;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
@@ -441,6 +442,72 @@ async fn a_new_professional_starts_with_the_default_catalogue_only_once(app: App
 
     assert_eq!(ServiceCatalogItem::seed_defaults_for(&user).await?, 0);
     assert_eq!(user.catalog_items().count().await?, 12);
+
+    Ok(())
+}
+
+const SLACK_WEBHOOK: &str = "https://hooks.slack.com/services/T000/B000/XXXX";
+
+fn invite_app_with_slack() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("APP_KEY", KEY),
+            ("APP_URL", "http://localhost"),
+            ("LOG_SLACK_REGISTRATIONS_WEBHOOK_URL", SLACK_WEBHOOK),
+        ])
+        .create()
+}
+
+#[laravel::test(app = invite_app_with_slack)]
+async fn a_new_registration_is_announced_on_slack(app: Application) -> laravel::Result<()> {
+    let http = client::fake().prevent_stray_requests().with("hooks.slack.com/*", 200);
+    let url = invitation_for(None, "ana@clinica.test").await?.signed_url()?;
+
+    app.post(&url)
+        .form(registration("ana@clinica.test"))
+        .await
+        .assert_redirect_to("/inicio");
+
+    http.assert_sent_count(1);
+    http.assert_sent(|request| {
+        let body = String::from_utf8_lossy(request.body());
+
+        request.url() == SLACK_WEBHOOK
+            && request.data()["text"] == "Nova conta criada no VisoCare"
+            && ["Dra. Ana Costa", "ana@clinica.test", "Dra.", "CRO MG-069427"]
+                .iter()
+                .all(|value| body.contains(value))
+    });
+
+    Ok(())
+}
+
+#[laravel::test(app = invite_app_with_slack)]
+async fn slack_being_down_never_costs_the_registration(app: Application) -> laravel::Result<()> {
+    let http = client::fake().with("hooks.slack.com/*", 500);
+    let url = invitation_for(None, "ana@clinica.test").await?.signed_url()?;
+
+    let response = app.post(&url).form(registration("ana@clinica.test")).await;
+
+    let user = registered("ana@clinica.test").await?;
+
+    response.assert_redirect_to("/inicio").assert_authenticated_as(&user);
+    http.assert_sent_count(1);
+
+    Ok(())
+}
+
+#[laravel::test(app = invite_app)]
+async fn nothing_is_posted_without_a_webhook(app: Application) -> laravel::Result<()> {
+    let http = client::fake();
+    let url = invitation_for(None, "ana@clinica.test").await?.signed_url()?;
+
+    app.post(&url)
+        .form(registration("ana@clinica.test"))
+        .await
+        .assert_redirect_to("/inicio");
+
+    http.assert_nothing_sent();
 
     Ok(())
 }
