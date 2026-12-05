@@ -73,6 +73,13 @@ investigation before it can be estimated).
 | 5.6 · Agenda grid | `/agenda?view=week|next_30_days&offset=`: week time grid and 30-day grid with appointments and projected returns; `support::scheduling` holds the calendar math |
 | 1.6 · Delete account | `DELETE /settings/account` only, refused while patients' signed records are inside their retention period. No button: PHP never mounts its modal |
 | Procedures · new procedure (details) | `/patients/{patient}/procedures/create` wizard with the details step (title, category, date, price, payment, paid switch, notes) and a summary step that saves; blank titles fall back to the category, saving resets the patient to *A contatar*; prices read with `support::money::cents_from` and typed in the shared `formatMoney` BRL mask; "Proc.", empty-state and list-row entry points |
+| 4.1 + 4.14 · Signature recording | `support::signatures::evidence::record` and `record_co_signature` write the append-only evidence; `integrity::verify` re-hashes archived documents, and `signatures:verify` runs it nightly at 03:30 (mismatches log at `error`) |
+| 4.12 · Public verification | `/verificar/{code}`: the signed record with masked names, signers, provenance and integrity, `410` for an erased patient, `404` for an unknown code, hidden from robots, throttled to 20 a minute |
+| 5.4 · Confirm, outcome, undo | `POST`/`DELETE /appointments/{appointment}/confirmation` and `/outcome` on the agenda cards, with status pills and undo; visits are flagged for Google sync, which nothing exports yet |
+| 5.7 · Drag to move | `POST /appointments/{appointment}/moves` with `calendar-drag.tsx` on the week grid |
+| 7.5 · Create plan | `/treatment-plans/create` (and `?paciente=`) with the face marking pad from `support::face_markers`; the background photo goes to `r2` through `storage::upload_treatment_plan_background` |
+| 8.4 · Invite registration | `/convite` behind `ValidateSignature`, accepting links the PHP app signed; beta role, electronic terms, default catalogue and the invited lead linked. `Invitation::signed_url` mints links both apps accept. The Slack notice for new accounts is in #59; there is no `uncompromised()` password check |
+| 9.2 + 9.3 · Admin user and lead lists | `/admin/users` with suspension and beta-tester toggles (a suspended account can no longer log in) and `/admin/leads` with the status filter |
 
 ---
 
@@ -276,7 +283,7 @@ once their foundations land.
 
 ### 3.4 Agreements and signatures
 
-- **4.1 Signature core** · `Actions/Signatures/RecordSignatureEvent`, `Support/Signatures/*` · depends: F5 · **do first**
+- **4.1 Signature core** · `Actions/Signatures/RecordSignatureEvent`, `Support/Signatures/*` · depends: F5 · `done`
 - **4.2 Agreements hub** · `Agreements/Hub` · depends: 4.1, 2.4
 - **4.3 Image authorization** · `Agreements/ImageAuthorization` · depends: 4.2 · *smallest agreement — port it first as the pattern*
 - **4.4 Anamnese** · `Agreements/Anamnese` · depends: 4.3
@@ -287,19 +294,19 @@ once their foundations land.
 - **4.9 Signing links** · `IssueSigningLink`, `signing-link-share.js` · depends: 4.1
 - **4.10 Public signing page** · `Livewire/PublicSign` · depends: 4.9 · **large, split by step**
 - **4.11 Identity challenge** · `ConfirmSignerIdentity`, `DeclarePatientIdentity` · depends: 4.10
-- **4.12 Public verification** · `Signatures/VerifyController` · depends: 4.1
+- **4.12 Public verification** · `Signatures/VerifyController` · depends: 4.1 · `done`
 - **4.13 Signed document download** · `DownloadSignedDocumentController` · depends: 4.1, F2
-- **4.14 Archive integrity command** · `VerifySignatureArchives` · depends: 4.1
+- **4.14 Archive integrity command** · `VerifySignatureArchives` · depends: 4.1 · `done`
 
 ### 3.5 Agenda
 
 - **5.1 Appointment model + tables** · `appointments`, `appointment_removals` · depends: F1 · `done`
 - **5.2 Today / tomorrow lists** · `Scheduling/{TodayAgenda,TomorrowList}` · depends: 5.1 · `done`
 - **5.3 Appointment form** · `Scheduling/AppointmentForm` · depends: 5.1 · `done`
-- **5.4 Confirm, outcome, undo** · `Actions/Scheduling/{Confirm,RecordOutcome,Undo*}` · depends: 5.2
+- **5.4 Confirm, outcome, undo** · `Actions/Scheduling/{Confirm,RecordOutcome,Undo*}` · depends: 5.2 · `done`
 - **5.5 WhatsApp confirmation link** · `Support/Messaging/WhatsAppLink` · depends: 5.2
 - **5.6 Calendar grid** · `Livewire/Agenda`, `Support/Scheduling/WeekTimeGrid` · depends: 5.1 · `done`
-- **5.7 Drag to move** · `calendar-drag.js`, `MoveAppointment` · depends: 5.6
+- **5.7 Drag to move** · `calendar-drag.js`, `MoveAppointment` · depends: 5.6 · `done`
 - **5.8 Link procedure to appointment** · `LinkProcedureToAppointment` · depends: 5.1, 3.1
 - **5.9 Google Calendar connection** · `ConnectGoogleCalendar` · depends: F6, 1.4
 - **5.10 Export to Google** · `SyncAppointmentToGoogle`, `ExportAppointmentToGoogle` job · depends: 5.9
@@ -319,7 +326,7 @@ once their foundations land.
 - **7.2 Share links** · `AuthorizeShareLink` · depends: 7.1, 4.9
 - **7.3 Printing** · `Documents/PrintController` · depends: 7.1, F4
 - **7.4 Treatment plan list** · `TreatmentPlans/Index` · depends: F1, F8 · `done`
-- **7.5 Create plan** · `TreatmentPlans/Create` · depends: 7.4, F11
+- **7.5 Create plan** · `TreatmentPlans/Create` · depends: 7.4, F11 · `done`
 - **7.6 Edit plan** · `TreatmentPlans/Edit` · depends: 7.5
 - **7.7 Public plan view** · `TreatmentPlans/PublicView` · depends: 7.5
 - **7.8 Plan PDF** · `TreatmentPlans/PdfController` · depends: 7.5, F4
@@ -330,15 +337,15 @@ once their foundations land.
 - **8.1 Password reset** · Fortify `forgot`/`reset` views · depends: none · `done`
 - **8.2 Email verification** · `verify-email` · depends: none · `done`
 - **8.3 Google sign-in** · `AuthenticateWithGoogle` · depends: F6
-- **8.4 Invite registration** · `Auth/InviteRegister` · depends: F10
+- **8.4 Invite registration** · `Auth/InviteRegister` · depends: F10 · `done`
 - **8.5 Guided tour** · `AppTour`, `app-tour.js` · depends: most screens — do late
 - **8.6 Bug report** · `Reports/BugReportForm` · depends: F2 · `done`
 
 ### 3.9 Admin
 
 - **9.1 Admin role + policy** · depends: F12 · `done`
-- **9.2 User list** · `Admin/UserList` · depends: 9.1
-- **9.3 Lead list** · `Admin/LeadList` · depends: 9.1
+- **9.2 User list** · `Admin/UserList` · depends: 9.1 · `done`
+- **9.3 Lead list** · `Admin/LeadList` · depends: 9.1 · `done`
 - **9.4 Invite a lead** · `InviteLead`, `SendInviteLink` · depends: 9.3, F10
 - **9.5 WhatsApp invite** · `InvitationWhatsAppController` · depends: 9.4
 - **9.6 Network diagnostics** · `Admin/NetworkDiagnosticsController` · depends: 9.1
@@ -358,14 +365,13 @@ Anyone picking up work right now can take any of these without waiting:
 
 | Piece | Why it's free |
 | --- | --- |
-| 4.1 Signature recording + 4.14 archive integrity | F5 is done |
-| 4.12 Public verification | F5 is done |
-| 5.4 Confirm, outcome, undo | 5.2 is done |
+| 4.2 Agreements hub | 4.1 and 2.4 are done |
+| 4.9 Signing links | 4.1 is done |
+| 4.13 Signed document download | 4.1 and F2 are done |
 | 5.5 WhatsApp confirmation link | 5.2 is done |
-| 5.7 Drag to move | 5.6 is done |
 | 5.8 Link procedure to appointment | 5.1 and 3.1 are done |
-| 7.5 Create plan | 7.4 and F11 are done |
-| 8.4 Invite registration | F10 is done |
-| 9.2 User list, 9.3 Lead list, 9.6 Network diagnostics | 9.1 is done |
+| 7.6 Edit plan, 7.7 Public plan view | 7.5 is done |
+| 9.4 Invite a lead | 9.3 and F10 are done |
+| 9.6 Network diagnostics | 9.1 is done |
 | 2.8 Erasure (`PurgePatientRecords`) | archive and the agreement tables are in |
 | F4 PDF rendering | decided; confirm Chromium on the Cloud plan first |
