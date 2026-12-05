@@ -203,5 +203,30 @@ pub fn routes(route: &mut Router) {
         route.put("/settings/return-intervals", settings::return_intervals::update);
     });
 
+    route
+        .prefix("/admin")
+        .middleware(Authenticate)
+        .middleware(crate::http::middleware::ensure_user_is_admin)
+        .group(|route| {
+            route.get("/users", crate::http::handlers::admin::users::index);
+            route.post(
+                "/users/{user}/suspension",
+                crate::http::handlers::admin::users::suspension::store,
+            );
+            route.delete(
+                "/users/{user}/suspension",
+                crate::http::handlers::admin::users::suspension::destroy,
+            );
+            route.post(
+                "/users/{user}/beta-tester",
+                crate::http::handlers::admin::users::beta_tester::store,
+            );
+            route.delete(
+                "/users/{user}/beta-tester",
+                crate::http::handlers::admin::users::beta_tester::destroy,
+            );
+            route.get("/leads", crate::http::handlers::admin::leads::index);
+        });
+
     route.fallback(async || laravel::abort(404));
 }
