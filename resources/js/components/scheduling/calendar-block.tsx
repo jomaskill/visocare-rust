@@ -18,6 +18,7 @@ export interface AppointmentEntry {
     time: string | null;
     durationMinutes: number;
     placement: Placement | null;
+    draggable: boolean;
 }
 
 export interface ReturnEntry {
@@ -122,6 +123,20 @@ export function EntryBlock({
     ) : (
         <ReturnBlock entry={entry} />
     );
+}
+
+/** The data attributes the agenda drag reads off a block that can move. */
+export function draggableAttributes(appointment: AppointmentEntry, day: string) {
+    if (!appointment.draggable) {
+        return {};
+    }
+
+    return {
+        'data-draggable-appointment': appointment.id,
+        'data-day': day,
+        'data-start-time': appointment.time ?? undefined,
+        'data-duration-minutes': appointment.durationMinutes,
+    };
 }
 
 export function entryKey(entry: CalendarEntry) {

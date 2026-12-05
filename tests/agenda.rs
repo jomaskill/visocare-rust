@@ -119,6 +119,7 @@ async fn timed_appointments_are_placed_on_the_grid(app: Application) -> laravel:
                 "time": null,
                 "durationMinutes": 60,
                 "placement": null,
+                "draggable": true,
             }),
         )
         .equals("weeks.0.3.entries.1.id", first.id)
