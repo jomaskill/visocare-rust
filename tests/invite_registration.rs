@@ -62,12 +62,7 @@ async fn invitation_for(lead: Option<&Lead>, email: &str) -> laravel::Result<Inv
 }
 
 async fn lead_user_id(lead: &Lead) -> laravel::Result<Option<i64>> {
-    let user_id: Option<Option<i64>> = db::table("leads")
-        .filter(col("id").eq(lead.id))
-        .value("user_id")
-        .await?;
-
-    Ok(user_id.flatten())
+    Ok(Lead::find_or_fail(lead.id).await?.user_id)
 }
 
 async fn registered(email: &str) -> laravel::Result<User> {

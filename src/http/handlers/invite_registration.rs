@@ -3,12 +3,13 @@ use laravel::db::{self, col, values};
 use laravel::hash::Password;
 use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::ValidRequest;
 use serde_json::json;
 
 use crate::http::handlers::dashboard;
+use crate::models::Lead;
 use crate::models::{Invitation, LeadStatus, ProfessionalCouncil, ServiceCatalogItem, User};
 use crate::rules::{Cpf, ProfessionalRegistration};
 use crate::support::signatures::{self, professional_terms};
@@ -207,16 +208,12 @@ async fn link_lead(user: &User, invitation_id: Option<i64>) -> laravel::Result<(
         return Ok(());
     };
 
-    db::table("leads")
-        .filter(col("id").eq(lead_id))
-        .filter(col("user_id").is_null())
-        .update(values! {
-            user_id: user.id,
-            registered_at: laravel::now(),
-            status: "cadastrado",
-            updated_at: laravel::now(),
-        })
-        .await?;
+    update!(Lead::query().filter(Lead::id.eq(lead_id)).filter(Lead::user_id.is_null()) {
+        user_id: user.id,
+        registered_at: laravel::now(),
+        status: LeadStatus::Registered,
+    })
+    .await?;
 
     Ok(())
 }
@@ -233,7 +230,7 @@ async fn invited_lead(user: &User, invitation_id: Option<i64>) -> laravel::Resul
             .flatten();
 
         if let Some(lead_id) = lead_id {
-            let exists = db::table("leads").filter(col("id").eq(lead_id)).exists().await?;
+            let exists = Lead::query().filter(Lead::id.eq(lead_id)).exists().await?;
 
             return Ok(exists.then_some(lead_id));
         }
@@ -253,12 +250,12 @@ async fn invited_lead(user: &User, invitation_id: Option<i64>) -> laravel::Resul
         return Ok(invited);
     }
 
-    let candidates: Vec<i64> = db::table("leads")
-        .filter(col("status").eq(LeadStatus::Invited))
-        .filter(col("user_id").is_null())
+    let candidates: Vec<i64> = Lead::query()
+        .filter(Lead::status.eq(LeadStatus::Invited))
+        .filter(Lead::user_id.is_null())
         .filter(db::raw!("lower(email) = {email}"))
         .limit(2)
-        .pluck("id")
+        .pluck(Lead::id)
         .await?;
 
     Ok(match candidates.as_slice() {
