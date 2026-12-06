@@ -1,5 +1,5 @@
 use laravel::time::civil;
-use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
+use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 
 /// The greeting a professional starts a WhatsApp chat with from a patient row.
 pub const GREETING: &str = "Olá! Tudo bem? Podemos conversar?";
@@ -45,17 +45,36 @@ pub fn usable_digits(phone: &str) -> Option<String> {
     matches!(digits.len(), 10 | 11).then_some(digits)
 }
 
+/// PHP's `rawurlencode`, which the Livewire app builds these links with: it
+/// leaves `-`, `_`, `.` and `~` as they are.
+const RAW_URL_ENCODE: &AsciiSet = &NON_ALPHANUMERIC.remove(b'-').remove(b'_').remove(b'.').remove(b'~');
+
 /// A `wa.me` link that opens a chat with the number and the text typed in.
 pub fn url(digits: &str, text: &str) -> String {
-    format!(
-        "https://wa.me/55{digits}?text={}",
-        utf8_percent_encode(text, NON_ALPHANUMERIC)
-    )
+    format!("https://wa.me/55{digits}?text={}", encode(text))
+}
+
+/// A `wa.me` link with the text typed in, leaving the chat to pick.
+pub fn text_url(text: &str) -> String {
+    format!("https://wa.me/?text={}", encode(text))
+}
+
+fn encode(text: &str) -> String {
+    utf8_percent_encode(text, RAW_URL_ENCODE).to_string()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn text_is_encoded_as_phps_rawurlencode_encodes_it() {
+        assert_eq!(
+            url("31999990001", "Olá! amanhã, 18/09 às 14:00. a-b_c~d"),
+            "https://wa.me/5531999990001?text=Ol%C3%A1%21%20amanh%C3%A3%2C%2018%2F09%20%C3%A0s%2014%3A00.%20a-b_c~d",
+        );
+        assert_eq!(text_url("viso.test"), "https://wa.me/?text=viso.test");
+    }
 
     #[test]
     fn only_brazilian_landlines_and_mobiles_are_usable() {
