@@ -17,6 +17,7 @@ pub mod robots;
 pub mod scheduling;
 pub mod session;
 pub mod settings;
+pub mod signature_documents;
 pub mod signature_verification;
 pub mod sitemap;
 pub mod statistics;

@@ -14,6 +14,13 @@ pub fn routes(route: &mut Router) {
     route
         .get("/verificar/{code}", crate::http::handlers::signature_verification::show)
         .middleware(Throttle::per_minute(20).bucket("signature-verification"));
+    route
+        .get(
+            "/assinar/documentos/{signature_event}/baixar",
+            crate::http::handlers::signature_documents::show,
+        )
+        .middleware(laravel::http::middleware::ValidateSignature)
+        .middleware(Throttle::per_minute(10).bucket("signed-document-download"));
 
     route
         .post("/lista-de-espera", waitlist::store)
