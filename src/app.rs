@@ -3,6 +3,7 @@ use laravel::head::{Head, Icon, ImageType, OgType, Robots, TwitterCard};
 use laravel::validation::PasswordRule;
 use laravel::{Application, inertia, model};
 
+use crate::config::proxies::TrustedProxies;
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
 use crate::models::User;
 use crate::routes;
@@ -43,7 +44,16 @@ pub fn configure() -> ApplicationBuilder {
                 .routes(routes::seo::routes)
                 .health("/up");
         })
-        .with_middleware(|middleware, _| {
+        .with_middleware(|middleware, config| {
+            // Set even when empty: a list the app never gives makes the
+            // framework trust every proxy on Laravel Cloud, letting a client
+            // forge the IP written onto its own signature.
+            let proxies = config.section::<TrustedProxies>().proxies();
+            if let Err(error) = middleware.try_trust_proxies(&proxies) {
+                tracing::error!("TRUSTED_PROXIES is invalid, trusting no proxies: {error}");
+                middleware.trust_proxies(Vec::<String>::new());
+            }
+
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests))
                     .append(example_middleware);
