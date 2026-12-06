@@ -6,7 +6,7 @@ use laravel::prelude::*;
 use laravel::time::{Timestamp, civil};
 use serde::Serialize;
 
-use crate::models::{Appointment, AppointmentOutcome, Patient, User};
+use crate::models::{Appointment, AppointmentOutcome, Patient, TreatmentPlan, TreatmentPlanStatus, User};
 use crate::support::legal_time::TIMEZONE;
 use crate::support::scheduling::{self, MINUTES_PER_DAY, Placement, TimedItem, VISIBLE_MINUTES, WORKDAY_START_MINUTE};
 use crate::support::whatsapp;
@@ -71,6 +71,14 @@ struct TimedEntry {
     column: usize,
     columns: usize,
     appointment: Card,
+}
+
+/// The counts on the "Pendências" panel, each linking to the list that
+/// clears it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Pending {
+    open_budgets: u64,
 }
 
 #[derive(Serialize)]
@@ -154,8 +162,24 @@ pub async fn show(Authenticated(user): Authenticated<User>, Query(day): Query<Ag
         props! {
             agenda,
             nextDay => next_day(&user, today).await?,
+            pending => pending(&user).await?,
         },
     ))
+}
+
+async fn pending(user: &User) -> laravel::Result<Pending> {
+    Ok(Pending {
+        open_budgets: open_budgets(user).await?,
+    })
+}
+
+/// Plans still being drafted or waiting on the patient's answer.
+async fn open_budgets(user: &User) -> laravel::Result<u64> {
+    TreatmentPlan::query()
+        .filter(TreatmentPlan::for_user(user))
+        .filter(TreatmentPlan::status.is_in([TreatmentPlanStatus::Draft, TreatmentPlanStatus::Sent]))
+        .count()
+        .await
 }
 
 /// The first later day holding a visit that is not called off, with every
