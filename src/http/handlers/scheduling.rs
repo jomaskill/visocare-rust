@@ -8,3 +8,4 @@ pub mod patients;
 pub mod procedure_links;
 
 pub mod moves;
+pub mod whatsapp_openings;

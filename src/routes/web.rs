@@ -128,6 +128,10 @@ pub fn routes(route: &mut Router) {
             "/appointments/conflict",
             crate::http::handlers::scheduling::conflicts::show,
         );
+        route.post(
+            "/appointments/{appointment}/whatsapp-opening",
+            crate::http::handlers::scheduling::whatsapp_openings::store,
+        );
         route.post("/appointments", crate::http::handlers::scheduling::appointments::store);
         route.put(
             "/appointments/{appointment}",

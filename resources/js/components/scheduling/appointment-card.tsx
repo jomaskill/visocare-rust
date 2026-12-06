@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 
 import { Badge } from '@/components/badge';
+import { WhatsAppIcon } from '@/components/icons';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
@@ -28,6 +29,8 @@ export interface AppointmentCardData {
     isCancelled: boolean;
     needsReview: boolean;
     timeChangedInGoogle: boolean;
+    /** A `wa.me` link asking the patient to confirm, or `null` without a usable phone. */
+    whatsappUrl: string | null;
     whatsappOpenedAt: string | null;
     rescheduledFrom: string | null;
     procedureUrl: string | null;
@@ -70,8 +73,8 @@ const statusTones: Partial<Record<AppointmentState, string>> = {
 };
 
 /**
- * The `x-scheduling.appointment-card` Blade component. The edit button and
- * the WhatsApp link belong to the pieces that port those actions.
+ * The `x-scheduling.appointment-card` Blade component. The edit button
+ * belongs to the piece that ports the appointment modal.
  */
 export function AppointmentCard({
     appointment,
@@ -115,6 +118,12 @@ export function AppointmentCard({
         router.delete(`${url}/${step}`, visit);
     }
 
+    const whatsappUrl = context === 'tomorrow' ? appointment.whatsappUrl : null;
+
+    function recordWhatsAppOpened() {
+        router.post(`${url}/whatsapp-opening`, {}, { preserveScroll: true });
+    }
+
     return (
         <div
             className={cn(shells[context], appointment.isMuted && 'opacity-60')}
@@ -150,20 +159,35 @@ export function AppointmentCard({
                         <p className="text-sm font-medium whitespace-normal text-charcoal">{appointment.title}</p>
                     </div>
 
-                    {appointment.needsReview && (
+                    {(appointment.needsReview || whatsappUrl !== null) && (
                         <div className="flex shrink-0 items-center gap-3">
-                            <TooltipProvider>
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <span tabIndex={0} aria-label="Horário alterado nos dois lados">
-                                            <TriangleAlert className="size-4 shrink-0 text-amber-500" />
-                                        </span>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        Horário alterado nos dois lados — confira antes de confirmar.
-                                    </TooltipContent>
-                                </Tooltip>
-                            </TooltipProvider>
+                            {appointment.needsReview && (
+                                <TooltipProvider>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <span tabIndex={0} aria-label="Horário alterado nos dois lados">
+                                                <TriangleAlert className="size-4 shrink-0 text-amber-500" />
+                                            </span>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            Horário alterado nos dois lados — confira antes de confirmar.
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </TooltipProvider>
+                            )}
+
+                            {whatsappUrl !== null && (
+                                <a
+                                    href={whatsappUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label="Abrir WhatsApp"
+                                    onClick={recordWhatsAppOpened}
+                                    className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-full text-emerald-600 transition-colors before:absolute before:-inset-1.5 hover:bg-emerald-50 active:scale-95"
+                                >
+                                    <WhatsAppIcon className="size-4.5" />
+                                </a>
+                            )}
                         </div>
                     )}
                 </div>
