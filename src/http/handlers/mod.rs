@@ -3,6 +3,7 @@ pub mod agenda;
 pub mod bug_reports;
 pub mod cep;
 pub mod dashboard;
+pub mod documents;
 pub mod email_verification;
 pub mod email_verification_notification;
 pub mod gallery;
