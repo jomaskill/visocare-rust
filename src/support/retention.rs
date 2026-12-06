@@ -8,6 +8,7 @@
 
 use laravel::db::Condition;
 use laravel::prelude::*;
+use laravel::time::{Dates, Timestamp};
 
 use crate::models::{Patient, PatientAgreement, PatientAgreementType, Procedure, ProcedureAgreement, User};
 
@@ -50,4 +51,40 @@ pub async fn retained_patient_count(user: &User) -> laravel::Result<u64> {
         .filter(holds_retained_records())
         .count()
         .await
+}
+
+/// The last moment any of the patient's signed documents may be destroyed,
+/// or `None` when they hold none.
+pub async fn ends_for(patient: &Patient) -> laravel::Result<Option<Timestamp>> {
+    let agreements = PatientAgreement::query()
+        .filter(PatientAgreement::patient_id.eq(patient.id))
+        .filter(PatientAgreement::signed_at.is_not_null())
+        .get()
+        .await?;
+
+    let procedures = Procedure::query()
+        .filter(Procedure::patient_id.eq(patient.id))
+        .select_column(Procedure::id);
+
+    let consent_terms = ProcedureAgreement::query()
+        .filter(ProcedureAgreement::procedure_id.is_in(procedures))
+        .filter(ProcedureAgreement::signed_at.is_not_null())
+        .get()
+        .await?;
+
+    let patient_documents = agreements.iter().filter_map(|agreement| {
+        let years = if PatientAgreementType::CLINICAL.contains(&agreement.kind) {
+            CLINICAL_YEARS
+        } else {
+            CONTRACT_YEARS
+        };
+
+        agreement.signed_at.map(|signed_at| signed_at.plus(years.years()))
+    });
+
+    let consents = consent_terms
+        .iter()
+        .filter_map(|term| term.signed_at.map(|signed_at| signed_at.plus(CLINICAL_YEARS.years())));
+
+    Ok(patient_documents.chain(consents).max())
 }
