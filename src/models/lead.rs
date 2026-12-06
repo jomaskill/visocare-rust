@@ -1,7 +1,9 @@
-use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::model::{Faker, IntoCreate, create, factory, model, update};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
+
+use crate::models::User;
 
 #[model]
 pub struct Lead {
@@ -18,11 +20,57 @@ pub struct Lead {
     pub consent_version: String,
     pub ip_address: Option<String>,
     pub user_agent: Option<String>,
+    pub invited_at: Option<Timestamp>,
+    pub invited_by_user_id: Option<i64>,
     pub invite_expires_at: Option<Timestamp>,
     pub registered_at: Option<Timestamp>,
     pub user_id: Option<i64>,
     pub created_at: Option<Timestamp>,
     pub updated_at: Option<Timestamp>,
+}
+
+impl Lead {
+    /// How long an invite may stay open, in hours: the PHP
+    /// `InviteLead::ALLOWED_EXPIRY_HOURS`.
+    pub const INVITE_EXPIRY_HOURS: [i64; 4] = [24, 72, 168, 720];
+
+    pub const DEFAULT_INVITE_EXPIRY_HOURS: i64 = 72;
+
+    /// Stamps the lead as invited by `admin` until `hours` from now. Only the
+    /// lead moves: minting and mailing the link is [`invitations::send`]'s
+    /// job. A lead that already registered keeps that status.
+    ///
+    /// [`invitations::send`]: crate::support::invitations::send
+    pub async fn invite(&mut self, admin: &User, hours: i64) -> laravel::Result<()> {
+        Self::ensure_invite_expiry(hours)?;
+
+        let now = laravel::now();
+        let status = match self.status {
+            LeadStatus::Registered => LeadStatus::Registered,
+            _ => LeadStatus::Invited,
+        };
+
+        update!(self {
+            status: status,
+            invited_at: now.timestamp(),
+            invited_by_user_id: admin.id,
+            invite_expires_at: now.plus(hours.hours()).timestamp(),
+        })
+        .await?;
+
+        Ok(())
+    }
+
+    pub fn ensure_invite_expiry(hours: i64) -> laravel::Result<()> {
+        if Self::INVITE_EXPIRY_HOURS.contains(&hours) {
+            return Ok(());
+        }
+
+        Err(laravel::Error::msg(format!(
+            "Expiry hours must be one of: {:?}",
+            Self::INVITE_EXPIRY_HOURS
+        )))
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum)]
