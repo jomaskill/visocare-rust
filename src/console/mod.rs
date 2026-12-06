@@ -1,4 +1,5 @@
 mod inspire;
+mod purge_expired_patient_records;
 mod purge_stale_leads;
 mod seed_default_catalogs;
 mod verify_signature_archives;
