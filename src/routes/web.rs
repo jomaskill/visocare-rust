@@ -19,6 +19,11 @@ pub fn routes(route: &mut Router) {
         .post("/lista-de-espera", waitlist::store)
         .middleware(Throttle::per_minute(10).bucket("waitlist"));
 
+    route.get(
+        "/orcamento/{token}",
+        crate::http::handlers::treatment_plans::public_view::show,
+    );
+
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", session::create);
         route.post("/login", session::store);
