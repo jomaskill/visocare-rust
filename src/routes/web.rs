@@ -173,6 +173,11 @@ pub fn routes(route: &mut Router) {
             "/treatment-plans/{treatment_plan}/copies",
             treatment_plans::copies::store,
         );
+        route.get("/treatment-plans/{treatment_plan}/edit", treatment_plans::edit);
+        route
+            .put("/treatment-plans/{treatment_plan}", treatment_plans::update)
+            .middleware(LimitUploads::megabytes(20))
+            .middleware(Timeout::after(2.minutes()));
         route.get("/treatment-plans/create", treatment_plans::create);
         route
             .post("/treatment-plans", treatment_plans::store)

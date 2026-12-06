@@ -1,8 +1,9 @@
 import { Link, router } from '@inertiajs/react';
-import { ArrowLeft, Check, Image, Info, Upload, X } from 'lucide-react';
+import { ArrowLeft, Check, Info } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { Field, FieldError, Input, Label } from '@/components/form';
+import { BackgroundPhoto } from '@/components/treatment-plans/background-photo';
 import { type CatalogItem, FaceMarkingPad } from '@/components/treatment-plans/face-marking-pad';
 import AppLayout from '@/layouts/app';
 import type { Marker } from '@/lib/face-marking';
@@ -29,13 +30,9 @@ export default function Create({ patient, defaultTitle, catalog, phaseColors, te
 
     useEffect(() => () => void (photoUrl && URL.revokeObjectURL(photoUrl)), [photoUrl]);
 
-    function choosePhoto(files: FileList | null) {
-        const file = files?.[0];
-
-        if (file) {
-            setPhoto(file);
-            setPhotoUrl(URL.createObjectURL(file));
-        }
+    function choosePhoto(file: File) {
+        setPhoto(file);
+        setPhotoUrl(URL.createObjectURL(file));
     }
 
     function clearPhoto() {
@@ -92,58 +89,12 @@ export default function Create({ patient, defaultTitle, catalog, phaseColors, te
                     </Field>
                 </div>
 
-                <div className="space-y-3 rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <p className="text-sm font-medium text-charcoal">Foto do paciente</p>
-                            <p className="text-xs text-zinc-400">Opcional — será usada como fundo para as marcações</p>
-                        </div>
-                        {photoUrl && (
-                            <button
-                                type="button"
-                                onClick={clearPhoto}
-                                className="flex items-center gap-1 text-xs text-red-400 transition-colors hover:text-red-600"
-                            >
-                                <X aria-hidden="true" className="size-3.5" />
-                                Remover
-                            </button>
-                        )}
-                    </div>
-
-                    {photoUrl ? (
-                        <>
-                            <img
-                                src={photoUrl}
-                                alt="Foto do paciente"
-                                className="max-h-48 w-full rounded-xl border border-zinc-100 object-cover"
-                            />
-                            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-[#C18080] hover:underline">
-                                <Upload aria-hidden="true" className="size-3.5" />
-                                Alterar foto
-                                <input
-                                    type="file"
-                                    accept="image/*"
-                                    onChange={(event) => choosePhoto(event.target.files)}
-                                    className="sr-only"
-                                />
-                            </label>
-                        </>
-                    ) : (
-                        <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-zinc-200 py-8 transition-colors hover:border-[#C18080]">
-                            <Image aria-hidden="true" className="size-8 text-zinc-300" />
-                            <span className="text-sm text-zinc-400">Carregar foto do paciente</span>
-                            <span className="text-xs text-zinc-300">PNG, JPG até 10MB</span>
-                            <input
-                                type="file"
-                                accept="image/*"
-                                onChange={(event) => choosePhoto(event.target.files)}
-                                className="sr-only"
-                            />
-                        </label>
-                    )}
-
-                    <FieldError>{errors.background_photo}</FieldError>
-                </div>
+                <BackgroundPhoto
+                    url={photoUrl}
+                    error={errors.background_photo}
+                    onChoose={choosePhoto}
+                    onClear={clearPhoto}
+                />
 
                 <div className="rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm">
                     <FaceMarkingPad
