@@ -8,6 +8,8 @@ use crate::http::handlers::admin::short;
 use crate::models::{Lead, LeadStatus};
 use crate::support::invitations;
 
+pub mod invitation;
+
 #[laravel::query]
 #[derive(Serialize)]
 pub struct LeadFilters {
@@ -33,7 +35,6 @@ struct LeadRow {
 }
 
 /// A missing or tampered `status` lists every lead, as the PHP `todos` does.
-/// Inviting a lead waits for its own piece.
 pub async fn index(Query(filters): Query<LeadFilters>) -> laravel::Result<Page> {
     head::merge(Head::new().title("Leads").hidden_from_robots());
 

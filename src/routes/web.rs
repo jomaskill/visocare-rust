@@ -230,6 +230,10 @@ pub fn routes(route: &mut Router) {
                 crate::http::handlers::admin::users::beta_tester::destroy,
             );
             route.get("/leads", crate::http::handlers::admin::leads::index);
+            route.post(
+                "/leads/{lead}/invitation",
+                crate::http::handlers::admin::leads::invitation::store,
+            );
         });
 
     route.fallback(async || laravel::abort(404));
