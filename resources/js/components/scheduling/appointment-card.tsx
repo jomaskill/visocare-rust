@@ -31,6 +31,7 @@ export interface AppointmentCardData {
     whatsappOpenedAt: string | null;
     rescheduledFrom: string | null;
     procedureUrl: string | null;
+    registerProcedureUrl: string | null;
 }
 
 export type AppointmentCardContext = 'today' | 'today-modal' | 'tomorrow' | 'calendar';
@@ -185,7 +186,8 @@ export function AppointmentCard({
 
             {(appointment.statusLabel !== null ||
                 appointment.pills.length > 0 ||
-                appointment.procedureUrl !== null) && (
+                appointment.procedureUrl !== null ||
+                appointment.registerProcedureUrl !== null) && (
                 <div data-card-footer className="flex flex-col gap-3 @lg:flex-row @lg:items-end @lg:justify-between">
                     <div data-response-area className="flex flex-col gap-2">
                         {appointment.statusLabel !== null && (
@@ -244,9 +246,20 @@ export function AppointmentCard({
                         )}
                     </div>
 
+                    {appointment.registerProcedureUrl !== null && (
+                        <Link
+                            href={appointment.registerProcedureUrl}
+                            data-procedure-action="registrar"
+                            className="relative inline-flex h-8 w-full items-center justify-center rounded-full bg-[#F4E1E1] px-4 text-sm font-medium whitespace-nowrap text-[#8A4B4B] transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 hover:bg-[#EFD6D6] active:scale-95 @lg:w-auto"
+                        >
+                            Registrar procedimento
+                        </Link>
+                    )}
+
                     {appointment.procedureUrl !== null && (
                         <Link
                             href={appointment.procedureUrl}
+                            data-procedure-action="ver"
                             className="relative inline-flex h-8 w-full items-center justify-center rounded-full bg-zinc-100 px-4 text-sm font-medium whitespace-nowrap text-zinc-900 transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 hover:bg-zinc-200 active:scale-95 @lg:w-auto"
                         >
                             Ver procedimento

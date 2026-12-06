@@ -149,6 +149,10 @@ pub fn routes(route: &mut Router) {
             "/appointments/{appointment}/outcome",
             crate::http::handlers::scheduling::outcome::destroy,
         );
+        route.get(
+            "/patients/{patient}/appointments/{appointment}/procedure",
+            crate::http::handlers::scheduling::procedure_links::create,
+        );
         route.post(
             "/patients/{patient}/procedures/{procedure}/returns",
             crate::http::handlers::procedure_returns::store,
