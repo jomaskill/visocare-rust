@@ -4,9 +4,11 @@ import {
     CheckCircle,
     Copy,
     EllipsisVertical,
+    Link as LinkIcon,
     Filter,
     LayoutGrid,
     MessageSquareMore,
+    Pencil,
     Plus,
     Search,
     Send,
@@ -43,6 +45,7 @@ interface PlanRow {
     statusLabel: string;
     createdOn: string | null;
     whatsappMessage: string;
+    publicUrl: string | null;
 }
 
 interface Props {
@@ -69,7 +72,7 @@ const statusTones: Record<PlanStatus, string> = {
 
 const columnHeading = 'px-4 py-3 text-xs font-semibold tracking-wider text-zinc-500 uppercase';
 
-/** Opening a plan and its PDF and public link wait for the edit, PDF and public view screens. */
+/** A plan's PDF waits for the PDF screen. */
 export default function Index({ plans, filters, statuses, hasPatients, patients }: Props) {
     const [search, setSearch] = useState(filters.search);
     const [status, setStatus] = useState(filters.status ?? '');
@@ -195,8 +198,22 @@ function useFilters(search: string, status: string) {
 }
 
 function PlanTableRow({ plan }: { plan: PlanRow }) {
+    const editUrl = `/treatment-plans/${plan.id}/edit`;
+
     return (
-        <tr className="transition-colors hover:bg-zinc-50/50">
+        <tr
+            onClick={() => router.visit(editUrl)}
+            onKeyDown={(event) => {
+                if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+                    event.preventDefault();
+                    router.visit(editUrl);
+                }
+            }}
+            tabIndex={0}
+            role="link"
+            aria-label={`Editar orçamento ${plan.title}`}
+            className="cursor-pointer transition-colors hover:bg-zinc-50/50 focus-visible:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-[#C18080]/40 focus-visible:outline-none"
+        >
             <td className="px-4 py-3">
                 <span className="font-medium text-zinc-800">{plan.patientName}</span>
                 <span className="mt-1 block truncate text-xs text-zinc-400 sm:hidden">{plan.title}</span>
@@ -209,7 +226,12 @@ function PlanTableRow({ plan }: { plan: PlanRow }) {
                 </span>
             </td>
             <td className="hidden px-4 py-3 text-right text-xs text-zinc-400 lg:table-cell">{plan.createdOn}</td>
-            <td className="px-4 py-3" data-tour="budgets-row-actions">
+            <td
+                className="px-4 py-3"
+                data-tour="budgets-row-actions"
+                onClick={(event) => event.stopPropagation()}
+                onKeyDown={(event) => event.stopPropagation()}
+            >
                 <div className="flex items-center justify-end gap-1">
                     <PlanMenu plan={plan} />
                 </div>
@@ -231,6 +253,10 @@ function PlanMenu({ plan }: { plan: PlanRow }) {
         }
     }
 
+    function copyLink(url: string) {
+        void navigator.clipboard?.writeText(url).then(() => toast.success('Link copiado!'));
+    }
+
     function copyWhatsApp() {
         void navigator.clipboard.writeText(plan.whatsappMessage).then(() => toast.success('Mensagem copiada!'));
     }
@@ -247,10 +273,22 @@ function PlanMenu({ plan }: { plan: PlanRow }) {
                 </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+                <DropdownMenuItem asChild>
+                    <Link href={`/treatment-plans/${plan.id}/edit`}>
+                        <Pencil aria-hidden="true" />
+                        Editar
+                    </Link>
+                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => router.post(`/treatment-plans/${plan.id}/copies`, {}, options)}>
                     <Copy aria-hidden="true" />
                     Duplicar
                 </DropdownMenuItem>
+                {plan.publicUrl && (
+                    <DropdownMenuItem onSelect={() => copyLink(plan.publicUrl!)}>
+                        <LinkIcon aria-hidden="true" />
+                        Copiar link
+                    </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onSelect={copyWhatsApp}>
                     <MessageSquareMore aria-hidden="true" />
                     Mensagem WhatsApp
