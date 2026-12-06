@@ -6,6 +6,7 @@ import {
     Camera,
     ClipboardList,
     EllipsisVertical,
+    FileText,
     Images,
     Pencil,
     Plus,
@@ -209,6 +210,13 @@ export default function Show({ patient, details, procedures, contacts, followUp,
                             <Camera aria-hidden="true" className="size-5" />
                             <span className="text-center text-[9px] leading-tight font-medium">Fotos</span>
                         </button>
+                        <Link
+                            href={`/patients/${patient.id}/agreements`}
+                            className="flex w-16 shrink-0 snap-start flex-col items-center gap-1 px-1 py-3 text-zinc-500 transition-colors hover:bg-zinc-50 active:bg-zinc-50"
+                        >
+                            <FileText aria-hidden="true" className="size-5" />
+                            <span className="text-center text-[9px] leading-tight font-medium">Docs</span>
+                        </Link>
                         <button
                             type="button"
                             onClick={() => setEditing(true)}
