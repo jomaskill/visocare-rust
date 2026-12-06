@@ -221,6 +221,7 @@ pub fn routes(route: &mut Router) {
                 "/users/{user}/suspension",
                 crate::http::handlers::admin::users::suspension::destroy,
             );
+            route.get("/rede", crate::http::handlers::admin::network::index);
             route.post(
                 "/users/{user}/beta-tester",
                 crate::http::handlers::admin::users::beta_tester::store,
