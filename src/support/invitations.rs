@@ -1,10 +1,134 @@
-//! The words and links an invite travels with, by e-mail or WhatsApp.
+//! Sending an invite, and the words and links it travels with, by e-mail or
+//! WhatsApp.
 
+use laravel::db;
+use laravel::mail;
+use laravel::model::{create, update};
+use laravel::prelude::*;
 use laravel::time::Timestamp;
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 
+use crate::mail::InviteLink;
+use crate::models::{Invitation, Lead, LeadStatus, User};
 use crate::support::legal_time::TIMEZONE;
 use crate::support::whatsapp;
+
+/// Who an invite goes to, the PHP `InviteDispatch`. With a lead, the lead is
+/// stamped as invited alongside.
+pub struct Dispatch<'a> {
+    pub admin: &'a User,
+    pub recipient_name: String,
+    pub recipient_email: String,
+    pub expiry_hours: i64,
+    pub lead: Option<&'a mut Lead>,
+    pub phone: Option<String>,
+}
+
+/// Records the invitation, mints its signed link and e-mails it right away,
+/// all in one transaction, so a mail that fails leaves nothing stamped. The
+/// recipient's latest invitation is reused, so its id stays the same in every
+/// link they get. Returns the link.
+pub async fn send(dispatch: Dispatch<'_>) -> laravel::Result<String> {
+    let Dispatch {
+        admin,
+        recipient_name,
+        recipient_email,
+        expiry_hours,
+        mut lead,
+        phone,
+    } = dispatch;
+
+    if lead.as_ref().is_some_and(|lead| lead.status == LeadStatus::Registered) {
+        return Err(laravel::Error::msg("Lead already registered."));
+    }
+
+    if recipient_name.chars().count() > 120 {
+        return Err(laravel::Error::msg("Recipient name must not exceed 120 characters."));
+    }
+
+    if recipient_email.chars().count() > 190 {
+        return Err(laravel::Error::msg("Recipient email must not exceed 190 characters."));
+    }
+
+    if phone.as_deref().is_some_and(|phone| !is_valid_phone(phone)) {
+        return Err(laravel::Error::msg(
+            "Phone must be a normalised Brazilian mobile number.",
+        ));
+    }
+
+    Lead::ensure_invite_expiry(expiry_hours)?;
+
+    db::transaction(async |_| {
+        let mut expires_at = laravel::now().plus(expiry_hours.hours()).timestamp();
+
+        if let Some(lead) = lead.as_deref_mut() {
+            lead.invite(admin, expiry_hours).await?;
+            expires_at = lead.invite_expires_at.unwrap_or(expires_at);
+        }
+
+        let invitation = record(
+            admin,
+            &recipient_name,
+            &recipient_email,
+            lead.as_deref().map(|lead| lead.id),
+            phone.as_deref(),
+            expires_at,
+        )
+        .await?;
+
+        let url = invitation.signed_url()?;
+
+        mail::to(&recipient_email)
+            .send(InviteLink::new(&invitation, url.clone())?)
+            .await?;
+
+        Ok(url)
+    })
+    .await
+}
+
+async fn record(
+    admin: &User,
+    recipient_name: &str,
+    recipient_email: &str,
+    lead_id: Option<i64>,
+    phone: Option<&str>,
+    expires_at: Timestamp,
+) -> laravel::Result<Invitation> {
+    let email = recipient_email.to_lowercase();
+
+    let latest = Invitation::query()
+        .filter(db::raw!("lower(recipient_email) = {email}"))
+        .order_by(Invitation::sent_at.desc())
+        .order_by(Invitation::id.desc())
+        .first()
+        .await?;
+
+    let Some(mut invitation) = latest else {
+        return create!(Invitation {
+            invited_by_user_id: admin.id,
+            lead_id: lead_id,
+            recipient_name: recipient_name,
+            recipient_email: recipient_email,
+            phone: phone,
+            sent_at: laravel::now(),
+            expires_at: expires_at,
+        })
+        .await;
+    };
+
+    update!(invitation {
+        invited_by_user_id: admin.id,
+        lead_id: lead_id.or(invitation.lead_id),
+        recipient_name: recipient_name,
+        phone: phone,
+        sent_at: laravel::now(),
+        expires_at: expires_at,
+    })
+    .await?;
+
+    Ok(invitation)
+}
 
 /// `26/09/2026 às 22:30`, the moment an invite closes, in Brasília time.
 pub fn expiry(expires_at: Timestamp) -> laravel::Result<String> {
