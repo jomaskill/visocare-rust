@@ -5,7 +5,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Field, FieldError, Input, Label, Select, Textarea } from '@/components/form';
 import { photoLabels, type PhotoLabel } from '@/components/patients/photo-upload';
 import { comparisonPair, PhotoComparison, PhotoGallery, type GalleryPhoto } from '@/components/patients/photo-viewer';
+import { FaceMarkingPad } from '@/components/treatment-plans/face-marking-pad';
 import AppLayout from '@/layouts/app';
+import { type Marker, serializeForWire } from '@/lib/face-marking';
 import { formatMoney } from '@/lib/masks';
 import { cn } from '@/lib/utils';
 
@@ -31,8 +33,11 @@ interface Props {
         description: string;
     };
     photos: StoredPhoto[];
+    /** The stored objects, or the old raster drawing as a single image object. */
+    markers: Marker[];
     categories: Choice[];
     paymentMethods: Choice[];
+    inks: string[];
 }
 
 interface StagedPhoto {
@@ -51,9 +56,18 @@ const photoTones: Record<PhotoLabel, string> = {
 
 const card = 'space-y-4 rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm';
 
-/** The Livewire `procedures.edit` page, without the face-marking pad (3.3). */
-export default function Edit({ patient, procedure, photos, categories, paymentMethods }: Props) {
+/** The Livewire `procedures.edit` page. */
+export default function Edit({
+    patient,
+    procedure,
+    photos,
+    markers: storedMarkers,
+    categories,
+    paymentMethods,
+    inks,
+}: Props) {
     const [staged, setStaged] = useState<StagedPhoto[]>([]);
+    const [markers, setMarkers] = useState<Marker[]>(storedMarkers);
     const [processing, setProcessing] = useState(false);
     const [viewing, setViewing] = useState<'gallery' | 'comparison' | null>(null);
     const previews = useRef<string[]>([]);
@@ -101,6 +115,8 @@ export default function Edit({ patient, procedure, photos, categories, paymentMe
         Object.entries(data).forEach(([field, value]) => {
             form.append(field, typeof value === 'boolean' ? (value ? '1' : '0') : value);
         });
+
+        form.append('markers', JSON.stringify(serializeForWire(markers)));
 
         staged.forEach((photo) => {
             form.append('photos[]', photo.file);
@@ -170,6 +186,18 @@ export default function Edit({ patient, procedure, photos, categories, paymentMe
                         </div>
                     </div>
                 )}
+
+                <div>
+                    <FaceMarkingPad
+                        markers={markers}
+                        onChange={setMarkers}
+                        defaultBackgroundUrl="/face-draw.webp"
+                        services={false}
+                        textColors={inks}
+                        inks={inks}
+                    />
+                    <FieldError>{(errors as Record<string, string>).markers}</FieldError>
+                </div>
 
                 {groups.length > 0 && (
                     <div className="space-y-3 rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm">
