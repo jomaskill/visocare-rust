@@ -214,6 +214,10 @@ pub fn routes(route: &mut Router) {
             treatment_plans::copies::store,
         );
         route.get("/treatment-plans/{treatment_plan}/edit", treatment_plans::edit);
+        route.post(
+            "/treatment-plans/{treatment_plan}/link",
+            crate::http::handlers::treatment_plans::links::store,
+        );
         route
             .put("/treatment-plans/{treatment_plan}", treatment_plans::update)
             .middleware(LimitUploads::megabytes(20))

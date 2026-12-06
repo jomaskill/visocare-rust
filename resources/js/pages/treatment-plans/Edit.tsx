@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { ArrowLeft, Check, ChevronDown, ChevronUp, Clipboard, Send } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ChevronUp, Clipboard, Link as LinkIcon, Send } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -30,12 +30,14 @@ type Errors = Partial<Record<'title' | 'background_photo' | 'markers', string>>;
 const floatingPanel =
     'absolute bottom-0 origin-bottom-right transform-gpu rounded-2xl border border-[#D5B9B2] bg-white/95 p-1.5 shadow-[0_18px_55px_rgba(76,45,45,0.24),0_5px_18px_rgba(193,128,128,0.18),inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur lg:rounded-3xl lg:p-2';
 
+const secondaryAction =
+    'flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#C18080] px-2.5 py-2 text-xs font-medium text-[#C18080] transition-all hover:bg-[#FAF5F5] active:scale-95 lg:min-h-12 lg:gap-2 lg:rounded-2xl lg:px-4 lg:py-3 lg:text-sm';
+
 const toggleButton =
     'flex min-h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-200 text-zinc-400 transition-colors hover:bg-zinc-50 hover:text-zinc-600 lg:min-h-12 lg:w-12 lg:rounded-2xl';
 
 /**
- * The Livewire `treatment-plans.edit` page. Generating the public link and
- * the PDF wait for the public view and PDF screens.
+ * The Livewire `treatment-plans.edit` page. The PDF waits for the PDF screen.
  */
 export default function Edit({ patient, plan, catalog, phaseColors, textColors, inks }: Props) {
     const [title, setTitle] = useState(plan.title);
@@ -78,6 +80,14 @@ export default function Edit({ patient, plan, catalog, phaseColors, textColors, 
             onFinish: () => setProcessing(false),
             onError: (failed) => setErrors(failed as Errors),
         });
+    }
+
+    function generateLink() {
+        if (!window.confirm('Gerar link público e marcar como enviado?')) {
+            return;
+        }
+
+        router.post(`/treatment-plans/${plan.id}/link`, {}, { preserveState: true, preserveScroll: true });
     }
 
     return (
@@ -155,9 +165,7 @@ export default function Edit({ patient, plan, catalog, phaseColors, textColors, 
                 >
                     {actionsOpen ? (
                         <div className={`${floatingPanel} inset-x-0`}>
-                            <div
-                                className={`grid gap-1.5 lg:flex lg:gap-2 ${plan.publicUrl ? 'grid-cols-[1fr_1fr_auto]' : 'grid-cols-[1fr_auto]'}`}
-                            >
+                            <div className="grid grid-cols-[1fr_1fr_auto] gap-1.5 lg:flex lg:gap-2">
                                 <button
                                     type="button"
                                     onClick={save}
@@ -168,14 +176,19 @@ export default function Edit({ patient, plan, catalog, phaseColors, textColors, 
                                     Salvar
                                 </button>
 
-                                {plan.publicUrl && (
+                                {plan.publicUrl ? (
                                     <button
                                         type="button"
                                         onClick={() => copyLink(plan.publicUrl!)}
-                                        className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#C18080] px-2.5 py-2 text-xs font-medium text-[#C18080] transition-all hover:bg-[#FAF5F5] active:scale-95 lg:min-h-12 lg:gap-2 lg:rounded-2xl lg:px-4 lg:py-3 lg:text-sm"
+                                        className={secondaryAction}
                                     >
                                         <Clipboard aria-hidden="true" className="size-3.5 lg:size-4" />
                                         Copiar link
+                                    </button>
+                                ) : (
+                                    <button type="button" onClick={generateLink} className={secondaryAction}>
+                                        <LinkIcon aria-hidden="true" className="size-3.5 lg:size-4" />
+                                        Gerar link
                                     </button>
                                 )}
 
