@@ -280,6 +280,10 @@ pub fn routes(route: &mut Router) {
                 "/leads/{lead}/invitation",
                 crate::http::handlers::admin::leads::invitation::store,
             );
+            route.get(
+                "/invitations/{invitation}/whatsapp",
+                crate::http::handlers::admin::invitations::whatsapp::show,
+            );
         });
 
     route.fallback(async || laravel::abort(404));

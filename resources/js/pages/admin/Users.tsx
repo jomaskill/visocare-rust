@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { Link2, LockKeyhole, LockKeyholeOpen, Sparkles } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { WhatsAppIcon } from '@/components/icons';
 import { Pagination, type PaginationLink } from '@/components/pagination';
 import AppLayout from '@/layouts/app';
 
@@ -44,12 +45,12 @@ const tones = {
     amber: 'bg-amber-400/25 text-amber-700',
 } as const;
 
-const invitationColumns = 'md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto]';
+const invitationColumns = 'md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto]';
 const mobileLabel = 'text-xs font-semibold tracking-wide text-zinc-400 uppercase md:hidden';
 
 /**
- * Generating, resending and editing invites, and sending them by WhatsApp,
- * wait for the lead invite pieces; "Gerar Convite" stays disabled until then.
+ * Generating, resending and editing invites wait for their own pieces;
+ * "Gerar Convite" stays disabled until then.
  */
 export default function Users({ users, invitations }: Props) {
     return (
@@ -100,6 +101,7 @@ export default function Users({ users, invitations }: Props) {
                                     <span>Enviado em</span>
                                     <span>Expira em</span>
                                     <span>Status</span>
+                                    <span>Ação</span>
                                 </div>
 
                                 <div className="divide-y divide-zinc-100">
@@ -202,6 +204,24 @@ function InvitationLine({ invitation }: { invitation: InvitationRow }) {
             <div className="flex items-center justify-between gap-3 md:justify-start">
                 <span className={mobileLabel}>Status</span>
                 <Tag tone={invitation.isExpired ? 'amber' : 'green'}>{invitation.statusLabel}</Tag>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 md:justify-end">
+                <span className={mobileLabel}>Ação</span>
+                <div className="flex items-center gap-1">
+                    {!invitation.isExpired && (
+                        <a
+                            href={`/admin/invitations/${invitation.id}/whatsapp`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Enviar convite pelo WhatsApp"
+                            aria-label="Enviar convite pelo WhatsApp"
+                            className="flex size-8 items-center justify-center rounded-lg text-emerald-600 transition-colors hover:bg-emerald-50 hover:text-emerald-700"
+                        >
+                            <WhatsAppIcon className="size-4" />
+                        </a>
+                    )}
+                </div>
             </div>
         </div>
     );
