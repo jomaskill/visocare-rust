@@ -120,6 +120,18 @@ pub fn routes(route: &mut Router) {
             .middleware(LimitUploads::megabytes(200))
             .middleware(Timeout::after(2.minutes()));
         route.get("/cep/{cep}", cep::show);
+        route.post(
+            "/patients/{patient}/signing-links",
+            crate::http::handlers::signing_links::store,
+        );
+        route.post(
+            "/signing-links/{signing_link}/refresh",
+            crate::http::handlers::signing_links::refresh::store,
+        );
+        route.post(
+            "/signing-links/{signing_link}/deliveries",
+            crate::http::handlers::signing_links::deliveries::store,
+        );
         route.get(
             "/scheduling/patients",
             crate::http::handlers::scheduling::patients::index,
