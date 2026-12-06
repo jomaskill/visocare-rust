@@ -156,6 +156,14 @@ pub fn routes(route: &mut Router) {
             "/patients/{patient}/procedures/{procedure}/returns/{procedure_return}",
             crate::http::handlers::procedure_returns::destroy,
         );
+        route.get(
+            "/patients/{patient}/agreements",
+            crate::http::handlers::patients::agreements::index,
+        );
+        route.delete(
+            "/patients/{patient}/agreements/{patient_agreement}",
+            crate::http::handlers::patients::agreements::destroy,
+        );
 
         route.get("/treatment-plans", treatment_plans::index);
         route.get("/gallery", crate::http::handlers::gallery::index);
