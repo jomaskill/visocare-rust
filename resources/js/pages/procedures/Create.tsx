@@ -16,6 +16,8 @@ interface Choice {
 interface Props {
     patient: { id: number; name: string };
     today: string;
+    /** The agenda visit the procedure is recorded for, from "Registrar procedimento". */
+    appointment: { id: number; procedure_date: string; category: string | null } | null;
     categories: Choice[];
     paymentMethods: Choice[];
     /** Only sent when the return step asks for it with a partial reload. */
@@ -45,16 +47,17 @@ function nextLabel(staged: StagedPhoto[]): PhotoLabel {
 }
 
 /** The Livewire `procedures.create` wizard. */
-export default function Create({ patient, today, categories, paymentMethods, expectedReturn }: Props) {
+export default function Create({ patient, today, appointment, categories, paymentMethods, expectedReturn }: Props) {
     const [step, setStep] = useState(1);
+    const [detailsPrefilled, setDetailsPrefilled] = useState(appointment?.category != null);
     const [photos, setPhotos] = useState<StagedPhoto[]>([]);
     const [processing, setProcessing] = useState(false);
     const [previewing, setPreviewing] = useState(false);
     const previews = useRef<string[]>([]);
     const { data, setData, errors, setError, clearErrors } = useForm({
         title: '',
-        category: 'toxina_botulinica',
-        procedure_date: today,
+        category: appointment?.category ?? 'toxina_botulinica',
+        procedure_date: appointment?.procedure_date ?? today,
         price: '',
         payment_method: '',
         paid: false,
@@ -113,13 +116,23 @@ export default function Create({ patient, today, categories, paymentMethods, exp
             form.append('labels[]', photo.label);
         });
 
+        if (appointment !== null) {
+            form.append('appointment_id', String(appointment.id));
+        }
+
         clearErrors();
         router.post(`/patients/${patient.id}/procedures`, form, {
             onStart: () => setProcessing(true),
             onFinish: () => setProcessing(false),
             onError: (failed) => {
                 setError(failed as Partial<Record<keyof typeof data, string>>);
-                setStep(Object.keys(failed).some((field) => detailFields.includes(field)) ? 1 : 2);
+                const details = Object.keys(failed).some((field) => detailFields.includes(field));
+
+                if (details) {
+                    setDetailsPrefilled(false);
+                }
+
+                setStep(details ? 1 : 2);
             },
         });
     }
@@ -188,7 +201,33 @@ export default function Create({ patient, today, categories, paymentMethods, exp
                         }}
                         className="space-y-5"
                     >
-                        <div className="space-y-4 rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm">
+                        {detailsPrefilled && (
+                            <div className="flex items-start justify-between gap-3 rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm">
+                                <div>
+                                    <p className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+                                        Detalhes do agendamento
+                                    </p>
+                                    <p className="mt-1 text-sm font-medium text-charcoal">
+                                        {shortDate(data.procedure_date)} · {categoryLabel}
+                                        {data.title !== '' && ` · ${data.title}`}
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setDetailsPrefilled(false)}
+                                    className="shrink-0 rounded-lg px-2.5 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-800"
+                                >
+                                    Editar detalhes
+                                </button>
+                            </div>
+                        )}
+
+                        <div
+                            className={cn(
+                                'space-y-4 rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm',
+                                detailsPrefilled && 'hidden',
+                            )}
+                        >
                             <h2 className="font-serif text-base font-semibold text-charcoal">
                                 Detalhes do Procedimento
                             </h2>
@@ -481,6 +520,13 @@ function SummaryRow({ term, children }: { term: string; children: ReactNode }) {
             <dd className="ml-4 truncate font-medium text-charcoal">{children}</dd>
         </div>
     );
+}
+
+/** `14/04/2026`, read from the date input's `2026-04-14`. */
+function shortDate(value: string) {
+    const [year, month, day] = value.split('-');
+
+    return year && month && day ? `${day}/${month}/${year}` : '—';
 }
 
 /** `14 de abril de 2026`, read from the date input's `2026-04-14`. */

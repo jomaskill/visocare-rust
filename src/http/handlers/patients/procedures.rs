@@ -10,10 +10,12 @@ use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::json;
 
+use crate::actions::scheduling;
 use crate::http::handlers::patients;
 use crate::http::handlers::patients::photos;
 use crate::models::{
-    Patient, PatientFollowUpStatus, PaymentMethod, PhotoLabel, Procedure, ProcedureCategory, ProcedurePhoto, User,
+    Appointment, Patient, PatientFollowUpStatus, PaymentMethod, PhotoLabel, Procedure, ProcedureCategory,
+    ProcedurePhoto, User,
 };
 use crate::support::returns::ReturnIntervals;
 use crate::support::{dates, legal_time, money, storage};
@@ -52,6 +54,8 @@ pub struct NewProcedure {
     )]
     pub photos: Option<Vec<UploadedFile>>,
     pub labels: Option<Vec<PhotoLabel>>,
+    /// The visit this procedure was performed at, when recorded from the agenda.
+    pub appointment_id: Option<i64>,
 }
 
 /// What the wizard's return step previews. The page asks for it with a
@@ -69,6 +73,17 @@ pub async fn create(
 ) -> laravel::Result<Page> {
     laravel::abort_unless(patient.is_active_for(&user), 404)?;
 
+    form(user, patient, preview, None)
+}
+
+/// The wizard, prefilled from the visit the procedure is recorded for when
+/// there is one.
+pub fn form(
+    user: User,
+    patient: Patient,
+    preview: ReturnPreview,
+    appointment: Option<&Appointment>,
+) -> laravel::Result<Page> {
     head::merge(Head::new().title("Novo Procedimento").hidden_from_robots());
 
     let today = laravel::now().in_tz(legal_time::TIMEZONE)?.date();
@@ -81,6 +96,11 @@ pub async fn create(
                 name => patient.name,
             },
             today => today.to_string(),
+            appointment => appointment.map(|appointment| json!({
+                "id": appointment.id,
+                "procedure_date": appointment.scheduled_on.to_string(),
+                "category": appointment.category,
+            })),
             categories => ProcedureCategory::ALL.map(|category| json!({ "value": category, "label": category.label() })),
             paymentMethods => PaymentMethod::ALL.map(|method| json!({ "value": method, "label": method.label() })),
             expectedReturn => inertia::optional(async move || expected_return(user.id, preview).await),
@@ -101,7 +121,8 @@ async fn expected_return(user_id: i64, preview: ReturnPreview) -> laravel::Resul
         .map(dates::spelled_out))
 }
 
-/// Recording a procedure starts the patient's follow-up cycle over. Photos
+/// Recording a procedure starts the patient's follow-up cycle over and puts
+/// it on the agenda, at the visit it came from or as a walk-in. Photos
 /// are stored after the procedure exists; one that fails is logged and
 /// skipped, as on the Livewire page.
 pub async fn store(
@@ -135,6 +156,8 @@ pub async fn store(
             follow_up_status: PatientFollowUpStatus::AContatar
         })
         .await?;
+
+        scheduling::link_procedure(&procedure, &patient, input.appointment_id, &user).await?;
 
         Ok(procedure)
     })
