@@ -9,6 +9,7 @@ use serde::Serialize;
 use crate::models::{Appointment, AppointmentOutcome, Patient, User};
 use crate::support::legal_time::TIMEZONE;
 use crate::support::scheduling::{self, MINUTES_PER_DAY, Placement, TimedItem, VISIBLE_MINUTES, WORKDAY_START_MINUTE};
+use crate::support::whatsapp;
 
 /// How far the day arrows may wander from today, about a century either way.
 const MAX_DAY_OFFSET: i32 = 36_500;
@@ -100,6 +101,8 @@ struct Card {
     is_cancelled: bool,
     needs_review: bool,
     time_changed_in_google: bool,
+    /// Opens a chat asking the patient to confirm; `None` without a usable phone.
+    whatsapp_url: Option<String>,
     whatsapp_opened_at: Option<String>,
     rescheduled_from: Option<String>,
     procedure_url: Option<String>,
@@ -296,9 +299,22 @@ fn card(appointment: Appointment, today: civil::Date) -> laravel::Result<Card> {
         _ => None,
     };
 
+    let time = appointment.local_time()?;
+    let whatsapp_url = appointment
+        .patient
+        .phone
+        .as_deref()
+        .and_then(whatsapp::usable_digits)
+        .map(|digits| {
+            whatsapp::url(
+                &digits,
+                &whatsapp::confirmation_text(appointment.scheduled_on, time.as_deref(), today),
+            )
+        });
+
     Ok(Card {
         id: appointment.id,
-        time: appointment.local_time()?,
+        time,
         duration_minutes: appointment.duration_minutes,
         title: appointment.planned_title(),
         state,
@@ -309,6 +325,7 @@ fn card(appointment: Appointment, today: civil::Date) -> laravel::Result<Card> {
         is_cancelled: appointment.is_cancelled(),
         needs_review: !is_muted && appointment.google_needs_review_at.is_some(),
         time_changed_in_google: !is_muted && appointment.google_time_changed_at.is_some(),
+        whatsapp_url,
         whatsapp_opened_at: appointment.whatsapp_opened_at.map(clock).transpose()?,
         rescheduled_from,
         procedure_url: appointment

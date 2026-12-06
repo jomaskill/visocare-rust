@@ -7,3 +7,4 @@ pub mod outcome;
 pub mod patients;
 
 pub mod moves;
+pub mod whatsapp_openings;
