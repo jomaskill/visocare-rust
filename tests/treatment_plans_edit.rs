@@ -280,3 +280,30 @@ async fn the_title_is_required_and_the_background_must_be_an_image(app: Applicat
 
     Ok(())
 }
+
+#[laravel::test]
+async fn the_list_offers_the_public_link_of_shared_plans_only(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let patient = create!(Patient::factory() { user: &user }).await?;
+    create!(TreatmentPlan::factory() { patient: &patient, user: &user, title: "A Compartilhado", public_token: "public-token-123" })
+        .await?;
+    create!(TreatmentPlan::factory() { patient: &patient, user: &user, title: "B Rascunho" }).await?;
+
+    app.get("/treatment-plans?busca=Compartilhado")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .has_count("plans.data", 1)
+        .satisfies("plans.data.0.publicUrl", |url: String| {
+            url.ends_with("/orcamento/public-token-123")
+        });
+
+    app.get("/treatment-plans?busca=Rascunho")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .has_count("plans.data", 1)
+        .equals("plans.data.0.publicUrl", Value::Null);
+
+    Ok(())
+}

@@ -4,6 +4,7 @@ import {
     CheckCircle,
     Copy,
     EllipsisVertical,
+    Link as LinkIcon,
     Filter,
     LayoutGrid,
     MessageSquareMore,
@@ -44,6 +45,7 @@ interface PlanRow {
     statusLabel: string;
     createdOn: string | null;
     whatsappMessage: string;
+    publicUrl: string | null;
 }
 
 interface Props {
@@ -70,7 +72,7 @@ const statusTones: Record<PlanStatus, string> = {
 
 const columnHeading = 'px-4 py-3 text-xs font-semibold tracking-wider text-zinc-500 uppercase';
 
-/** A plan's PDF and public link wait for the PDF and public view screens. */
+/** A plan's PDF waits for the PDF screen. */
 export default function Index({ plans, filters, statuses, hasPatients, patients }: Props) {
     const [search, setSearch] = useState(filters.search);
     const [status, setStatus] = useState(filters.status ?? '');
@@ -251,6 +253,10 @@ function PlanMenu({ plan }: { plan: PlanRow }) {
         }
     }
 
+    function copyLink(url: string) {
+        void navigator.clipboard?.writeText(url).then(() => toast.success('Link copiado!'));
+    }
+
     function copyWhatsApp() {
         void navigator.clipboard.writeText(plan.whatsappMessage).then(() => toast.success('Mensagem copiada!'));
     }
@@ -277,6 +283,12 @@ function PlanMenu({ plan }: { plan: PlanRow }) {
                     <Copy aria-hidden="true" />
                     Duplicar
                 </DropdownMenuItem>
+                {plan.publicUrl && (
+                    <DropdownMenuItem onSelect={() => copyLink(plan.publicUrl!)}>
+                        <LinkIcon aria-hidden="true" />
+                        Copiar link
+                    </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onSelect={copyWhatsApp}>
                     <MessageSquareMore aria-hidden="true" />
                     Mensagem WhatsApp

@@ -60,6 +60,7 @@ struct PlanRow {
     status_label: &'static str,
     created_on: Option<String>,
     whatsapp_message: String,
+    public_url: Option<String>,
 }
 
 /// Plans of archived patients stay out: the PHP list loads the patient
@@ -247,6 +248,7 @@ fn row(plan: TreatmentPlan) -> PlanRow {
             .created_at
             .and_then(|moment| moment.in_tz(legal_time::TIMEZONE).ok())
             .map(|local| local.strftime("%d/%m/%Y").to_string()),
+        public_url: plan.public_token.as_deref().map(public_url),
         id: plan.id,
         patient_name: plan.patient.name.clone(),
         title: plan.title,
