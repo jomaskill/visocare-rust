@@ -14,6 +14,7 @@ mod procedure_photo;
 mod procedure_return;
 mod service_catalog_item;
 mod signature_event;
+mod signing_link_issuance;
 mod treatment_plan;
 mod user;
 mod user_return_interval;
@@ -37,6 +38,7 @@ pub use signature_event::{
     IdentityChallengeOutcome, IdentityDocumentType, SignatureEvent, SignatureEventFactory,
     SignatureEvidenceIsImmutable, SignatureProvenance, SignerRole, SigningChannel,
 };
+pub use signing_link_issuance::{LinkDeliveryChannel, SigningLinkIssuance, SigningLinkIssuanceFactory};
 pub use treatment_plan::{TreatmentPlan, TreatmentPlanFactory, TreatmentPlanStatus};
 pub use user::AdminPolicy;
 pub use user::{ProfessionalCouncil, SubscriptionPlan, User, UserFactory};

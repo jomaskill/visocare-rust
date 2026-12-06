@@ -18,6 +18,7 @@ pub mod scheduling;
 pub mod session;
 pub mod settings;
 pub mod signature_verification;
+pub mod signing_links;
 pub mod sitemap;
 pub mod statistics;
 pub mod treatment_plans;
