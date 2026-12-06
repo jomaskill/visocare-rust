@@ -1,11 +1,13 @@
 import { Link } from '@inertiajs/react';
-import { Check, ChevronRight } from 'lucide-react';
+import { Check, ChevronRight, RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { CurrencyDollarIcon } from '@/components/icons';
+import { CurrencyDollarIcon, DocumentTextIcon } from '@/components/icons';
 import { cn } from '@/lib/utils';
 
 export interface PendingCounts {
+    overdueReturns: number;
+    unsignedDocuments: number;
     openBudgets: number;
 }
 
@@ -32,6 +34,26 @@ export function PendingPanel({ pending }: { pending: PendingCounts }) {
                 data-pending-grid
                 className="grid grid-cols-1 divide-y divide-zinc-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0"
             >
+                <PendingMetric
+                    href="/patients?filtro=overdue_return"
+                    metric="overdue-returns"
+                    count={pending.overdueReturns}
+                    countClassName="text-red-500"
+                    icon={<RefreshCw className="size-5" />}
+                    iconClassName="bg-red-50 text-red-500"
+                    title="Retornos em atraso"
+                    description="Pacientes fora da janela prevista"
+                />
+                <PendingMetric
+                    href="/documents"
+                    metric="unsigned-documents"
+                    count={pending.unsignedDocuments}
+                    countClassName="text-amber-500"
+                    icon={<DocumentTextIcon className="size-5" />}
+                    iconClassName="bg-amber-50 text-amber-500"
+                    title="Documentos não assinados"
+                    description="Anamneses e autorizações pendentes"
+                />
                 <PendingMetric
                     href="/treatment-plans"
                     metric="open-budgets"

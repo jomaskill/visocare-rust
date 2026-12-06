@@ -8,7 +8,10 @@ use serde::Serialize;
 
 use crate::models::{Appointment, AppointmentOutcome, Patient, TreatmentPlan, TreatmentPlanStatus, User};
 use crate::support::legal_time::TIMEZONE;
-use crate::support::scheduling::{self, MINUTES_PER_DAY, Placement, TimedItem, VISIBLE_MINUTES, WORKDAY_START_MINUTE};
+use crate::support::returns::{self, ReturnProjection};
+use crate::support::scheduling::{
+    self, CalendarPeriod, CalendarView, MINUTES_PER_DAY, Placement, TimedItem, VISIBLE_MINUTES, WORKDAY_START_MINUTE,
+};
 use crate::support::whatsapp;
 
 /// How far the day arrows may wander from today, about a century either way.
@@ -78,7 +81,34 @@ struct TimedEntry {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Pending {
+    overdue_returns: usize,
+    unsigned_documents: u64,
     open_budgets: u64,
+}
+
+/// How many opportunities the panel lists before pointing at the calendar.
+const OPPORTUNITIES_SHOWN: usize = 4;
+
+/// Returns expected over the next 30 days, the soonest few of them.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Opportunities {
+    count: usize,
+    items: Vec<Opportunity>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Opportunity {
+    patient_id: i64,
+    patient_name: String,
+    category: &'static str,
+    category_label: &'static str,
+    expected_return: civil::Date,
+    /// `set`.
+    month: String,
+    /// `20 de setembro`.
+    day_label: String,
 }
 
 #[derive(Serialize)]
@@ -162,14 +192,48 @@ pub async fn show(Authenticated(user): Authenticated<User>, Query(day): Query<Ag
         props! {
             agenda,
             nextDay => next_day(&user, today).await?,
-            pending => pending(&user).await?,
+            today,
+            pending => pending(&user, today).await?,
+            opportunities => opportunities(&user, today).await?,
         },
     ))
 }
 
-async fn pending(user: &User) -> laravel::Result<Pending> {
+async fn pending(user: &User, today: civil::Date) -> laravel::Result<Pending> {
     Ok(Pending {
+        overdue_returns: returns::overdue_patient_count(user, today).await?,
+        unsigned_documents: Patient::query()
+            .filter(Patient::for_user(user))
+            .filter(Patient::with_unsigned_documents())
+            .count()
+            .await?,
         open_budgets: open_budgets(user).await?,
+    })
+}
+
+async fn opportunities(user: &User, today: civil::Date) -> laravel::Result<Opportunities> {
+    let period = CalendarPeriod::resolve(CalendarView::NextThirtyDays, 0, today);
+    let projections = ReturnProjection::in_range(user, period.start, period.end).await?;
+
+    Ok(Opportunities {
+        count: projections.len(),
+        items: projections
+            .into_iter()
+            .take(OPPORTUNITIES_SHOWN)
+            .map(|projection| {
+                let month = MONTHS[month_index(projection.expected_return)];
+
+                Opportunity {
+                    patient_id: projection.patient_id,
+                    patient_name: projection.patient_name,
+                    category: projection.category.value(),
+                    category_label: projection.category.label(),
+                    expected_return: projection.expected_return,
+                    month: month.chars().take(3).collect(),
+                    day_label: format!("{} de {month}", projection.expected_return.day()),
+                }
+            })
+            .collect(),
     })
 }
 
