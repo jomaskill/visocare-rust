@@ -6,7 +6,6 @@ use laravel::mail;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
-use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 
 use crate::mail::InviteLink;
 use crate::models::{Invitation, Lead, LeadStatus, User};
@@ -176,7 +175,7 @@ pub fn whatsapp_link(
 
     Ok(match phone.and_then(whatsapp::usable_digits) {
         Some(digits) => whatsapp::url(&digits, &text),
-        None => format!("https://wa.me/?text={}", utf8_percent_encode(&text, NON_ALPHANUMERIC)),
+        None => whatsapp::text_url(&text),
     })
 }
 
@@ -261,7 +260,7 @@ mod tests {
         .unwrap();
 
         assert!(url.starts_with("https://wa.me/5531998765432?text="));
-        assert!(url.contains("https%3A%2F%2Fviso%2Etest%2Fconvite%3Fe%3D1%26s%3Dx"));
+        assert!(url.contains("https%3A%2F%2Fviso.test%2Fconvite%3Fe%3D1%26s%3Dx"));
     }
 
     #[test]
