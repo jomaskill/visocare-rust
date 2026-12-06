@@ -103,6 +103,9 @@ struct Card {
     whatsapp_opened_at: Option<String>,
     rescheduled_from: Option<String>,
     procedure_url: Option<String>,
+    /// Where "Registrar procedimento" leads: any visit not called off that
+    /// has no procedure yet.
+    register_procedure_url: Option<String>,
 }
 
 #[laravel::auth::page(home)]
@@ -314,6 +317,12 @@ fn card(appointment: Appointment, today: civil::Date) -> laravel::Result<Card> {
         procedure_url: appointment
             .procedure_id
             .map(|procedure| format!("/patients/{}/procedures/{procedure}/edit", appointment.patient_id)),
+        register_procedure_url: (appointment.procedure_id.is_none() && !appointment.is_cancelled()).then(|| {
+            format!(
+                "/patients/{}/appointments/{}/procedure",
+                appointment.patient_id, appointment.id
+            )
+        }),
         patient_name: appointment.patient.name.clone(),
     })
 }

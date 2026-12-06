@@ -5,5 +5,6 @@ pub mod confirmation;
 pub mod conflicts;
 pub mod outcome;
 pub mod patients;
+pub mod procedure_links;
 
 pub mod moves;
