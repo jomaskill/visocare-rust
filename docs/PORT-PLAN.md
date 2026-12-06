@@ -56,7 +56,7 @@ investigation before it can be estimated).
 | Procedures · edit | 3.5: `/patients/{patient}/procedures/{procedure}/edit` with the details, adding photos and removing a photo with its file |
 | F9 · Return projection | `user_return_intervals` and `UserReturnInterval`; `support::returns` projects each patient's next return per category from the newest procedure, with the professional's own intervals or the category defaults |
 | Settings · return intervals | 2.6: the intervals section of `/settings/catalog`, with the impact preview (patients already booked are left out) |
-| Patients · archive | 2.8 (archive only): "Arquivar" on the record page. Erasure (`PurgePatientRecords`, `patient_erasures`) is still to port, now that `patient_agreements` and `procedure_agreements` exist |
+| Patients · archive | 2.8 (archive only): "Arquivar" on the record page |
 | Procedures · return step | 3.4: the wizard previews the expected return date |
 | Procedures · returns list | 3.6: a "Retornos" panel on each procedure card to log, edit and remove follow-up returns |
 | 5.1 · Appointment models | `appointments` and `appointment_removals` with `Appointment` (outcomes, untimed visits, Google flags) and `Patient::without_upcoming_appointment` |
@@ -80,6 +80,17 @@ investigation before it can be estimated).
 | 7.5 · Create plan | `/treatment-plans/create` (and `?paciente=`) with the face marking pad from `support::face_markers`; the background photo goes to `r2` through `storage::upload_treatment_plan_background` |
 | 8.4 · Invite registration | `/convite` behind `ValidateSignature`, accepting links the PHP app signed; beta role, electronic terms, default catalogue and the invited lead linked. `Invitation::signed_url` mints links both apps accept. The Slack notice for new accounts is in #59; there is no `uncompromised()` password check |
 | 9.2 + 9.3 · Admin user and lead lists | `/admin/users` with suspension and beta-tester toggles (a suspended account can no longer log in) and `/admin/leads` with the status filter |
+| 2.8 + 10.2 · Erasure | `actions::erasure::purge` and `patients:purge-expired [--dry-run]` (run by hand, not scheduled): archived PDFs deleted, a `patient_erasures` tombstone, evidence and patient rows removed. Patients with Google Calendar events are refused until 5.10 can delete those events |
+| 4.2 · Agreements hub | `/patients/{patient}/agreements` ("Docs" on the record page): patient terms, one consent per procedure, clinic contracts with nested prepaid contracts, superseded versions; unsigned prepaid contracts can be deleted |
+| 4.9 · Signing links | `signing_link_issuances` and `SigningLinkIssuance`; links to `/assinar/{type}/{modelId}` signed as Laravel signs them, reused while alive, delivery channel kept; issue/refresh/delivery endpoints and the `<SigningLinkShare>` widget. The `signature_events.link_issuance_id` foreign key stays with production (it is an alter in PHP) |
+| 4.13 · Signed document download | `/assinar/documentos/{ulid}/baixar` (signed, 10 a minute) streams the archived PDF after checking its hash and size |
+| 5.5 · WhatsApp confirmation | Next-day cards open the wa.me confirmation message; `POST /appointments/{appointment}/whatsapp-opening` records the opening |
+| 5.8 · Procedure ↔ appointment | Recording a procedure links it to its visit (or creates an attended one, flagged for Google sync); "Registrar procedimento" on the agenda cards |
+| 7.6 · Edit plan | `/treatment-plans/{plan}/edit` with the marking pad, photo swap/removal and server-side repricing; "Editar" and "Copiar link" on the list. "Gerar link" (minting `public_token`) still to port |
+| 7.7 · Public plan view | `/orcamento/{token}`, no login: markings over a short-lived photo link, services by phase, the interest confirmation |
+| 9.4 · Invite a lead | "Gerar convite" / "Reenviar convite" on the lead list: stamps the lead, reuses the latest invitation, mails the signed link in one transaction |
+| 9.6 · Network diagnostics | `/admin/rede`: resolved IP against `CF-Connecting-IP` with the forwarded headers and a verdict. Its trusted-proxy line still shows the framework's old rule, not `TRUSTED_PROXIES` |
+| Trusted proxies | `TRUSTED_PROXIES` read as in PHP (`cloudflare` expands to its ranges, default `cloudflare`); set it on the Rust app's Cloud environment to the PHP value |
 
 ---
 
@@ -223,7 +234,7 @@ first.
 | F2 | Object storage (private R2/S3 disk, short-lived URLs) — `Services/StorageService` | photos, documents, archives | `done` — treatment-plan backgrounds, bug-report attachments and unsigned agreement PDFs get their upload function with their own pieces |
 | F3 | `Procedure`, `ProcedurePhoto`, `ProcedureReturn` models + tables | §3.3, gallery, dashboard | `done` |
 | F4 | HTML→PDF rendering (replaces dompdf) | prontuário, plan PDF, signed documents | `decided` — headless Chromium over CDP (`chromiumoxide`) via Laravel Cloud's Puppeteer add-on; build next. See [docs/spikes/F4-pdf-rendering.md](spikes/F4-pdf-rendering.md) |
-| F5 | Signature core: `signature_events`, `pending_signatures`, content hash, archiver, QR, append-only guards | §3.4, public signing, verification | `done` — `signature_events.link_issuance_id` gets its foreign key with 4.9 |
+| F5 | Signature core: `signature_events`, `pending_signatures`, content hash, archiver, QR, append-only guards | §3.4, public signing, verification | `done` |
 | F6 | Google OAuth + Calendar client | sign-in, settings integrations, agenda sync | `todo` |
 | F7 | TOTP two-factor + recovery codes | settings Segurança | `done` |
 | F8 | `ServiceCatalogItem` + default catalog seeding | procedure form, treatment plans | `done` — registration (8.4 and any sign-up path) must call `ServiceCatalogItem::seed_defaults_for` when it lands |
@@ -269,7 +280,7 @@ once their foundations land.
 - **2.5 Contacts panel** — a panel on the patient page, not its own screen · `Patients/Contacts` · depends: 2.3, 2.4 · `done`
 - **2.6 Return intervals** · `Actions/Patients/SaveReturnIntervals` · depends: F9 · `done`
 - **2.7 Prontuário PDF** · `Patients/Prontuario` · depends: 2.4, F4
-- **2.8 Archive + erasure** — archiving lives on the patient page (`Show::archivePatient`), not the list rows · `ArchivePatient`, `PurgePatientRecords`, `patient_erasures` · depends: 2.3, 2.4 · archive `done`, erasure `todo`
+- **2.8 Archive + erasure** — archiving lives on the patient page (`Show::archivePatient`), not the list rows · `ArchivePatient`, `PurgePatientRecords`, `patient_erasures` · depends: 2.3, 2.4 · `done`
 
 ### 3.3 Procedures
 
@@ -284,18 +295,18 @@ once their foundations land.
 ### 3.4 Agreements and signatures
 
 - **4.1 Signature core** · `Actions/Signatures/RecordSignatureEvent`, `Support/Signatures/*` · depends: F5 · `done`
-- **4.2 Agreements hub** · `Agreements/Hub` · depends: 4.1, 2.4
+- **4.2 Agreements hub** · `Agreements/Hub` · depends: 4.1, 2.4 · `done`
 - **4.3 Image authorization** · `Agreements/ImageAuthorization` · depends: 4.2 · *smallest agreement — port it first as the pattern*
 - **4.4 Anamnese** · `Agreements/Anamnese` · depends: 4.3
 - **4.5 Service contract** · `Agreements/ContratoServicos` · depends: 4.3
 - **4.6 Withdrawal / interruption** · `Agreements/DesistenciaInterrupcao` · depends: 4.3
 - **4.7 Prepaid contract** · `Agreements/ContratoPagamentoAntecipado` · depends: 4.3, F11 · **large**
 - **4.8 Procedure agreement** · `Procedures/Agreement` · depends: 4.3, 3.1
-- **4.9 Signing links** · `IssueSigningLink`, `signing-link-share.js` · depends: 4.1
+- **4.9 Signing links** · `IssueSigningLink`, `signing-link-share.js` · depends: 4.1 · `done`
 - **4.10 Public signing page** · `Livewire/PublicSign` · depends: 4.9 · **large, split by step**
 - **4.11 Identity challenge** · `ConfirmSignerIdentity`, `DeclarePatientIdentity` · depends: 4.10
 - **4.12 Public verification** · `Signatures/VerifyController` · depends: 4.1 · `done`
-- **4.13 Signed document download** · `DownloadSignedDocumentController` · depends: 4.1, F2
+- **4.13 Signed document download** · `DownloadSignedDocumentController` · depends: 4.1, F2 · `done`
 - **4.14 Archive integrity command** · `VerifySignatureArchives` · depends: 4.1 · `done`
 
 ### 3.5 Agenda
@@ -304,10 +315,10 @@ once their foundations land.
 - **5.2 Today / tomorrow lists** · `Scheduling/{TodayAgenda,TomorrowList}` · depends: 5.1 · `done`
 - **5.3 Appointment form** · `Scheduling/AppointmentForm` · depends: 5.1 · `done`
 - **5.4 Confirm, outcome, undo** · `Actions/Scheduling/{Confirm,RecordOutcome,Undo*}` · depends: 5.2 · `done`
-- **5.5 WhatsApp confirmation link** · `Support/Messaging/WhatsAppLink` · depends: 5.2
+- **5.5 WhatsApp confirmation link** · `Support/Messaging/WhatsAppLink` · depends: 5.2 · `done`
 - **5.6 Calendar grid** · `Livewire/Agenda`, `Support/Scheduling/WeekTimeGrid` · depends: 5.1 · `done`
 - **5.7 Drag to move** · `calendar-drag.js`, `MoveAppointment` · depends: 5.6 · `done`
-- **5.8 Link procedure to appointment** · `LinkProcedureToAppointment` · depends: 5.1, 3.1
+- **5.8 Link procedure to appointment** · `LinkProcedureToAppointment` · depends: 5.1, 3.1 · `done`
 - **5.9 Google Calendar connection** · `ConnectGoogleCalendar` · depends: F6, 1.4
 - **5.10 Export to Google** · `SyncAppointmentToGoogle`, `ExportAppointmentToGoogle` job · depends: 5.9
 - **5.11 Import from Google** · `ReconcileGoogleCalendarEvents`, `unlinked_google_slots` · depends: 5.9
@@ -327,8 +338,8 @@ once their foundations land.
 - **7.3 Printing** · `Documents/PrintController` · depends: 7.1, F4
 - **7.4 Treatment plan list** · `TreatmentPlans/Index` · depends: F1, F8 · `done`
 - **7.5 Create plan** · `TreatmentPlans/Create` · depends: 7.4, F11 · `done`
-- **7.6 Edit plan** · `TreatmentPlans/Edit` · depends: 7.5
-- **7.7 Public plan view** · `TreatmentPlans/PublicView` · depends: 7.5
+- **7.6 Edit plan** · `TreatmentPlans/Edit` · depends: 7.5 · `done`
+- **7.7 Public plan view** · `TreatmentPlans/PublicView` · depends: 7.5 · `done`
 - **7.8 Plan PDF** · `TreatmentPlans/PdfController` · depends: 7.5, F4
 - **7.9 Statistics** · `Statistics/Index` · depends: 3.1 · `done`
 
@@ -346,14 +357,14 @@ once their foundations land.
 - **9.1 Admin role + policy** · depends: F12 · `done`
 - **9.2 User list** · `Admin/UserList` · depends: 9.1 · `done`
 - **9.3 Lead list** · `Admin/LeadList` · depends: 9.1 · `done`
-- **9.4 Invite a lead** · `InviteLead`, `SendInviteLink` · depends: 9.3, F10
+- **9.4 Invite a lead** · `InviteLead`, `SendInviteLink` · depends: 9.3, F10 · `done`
 - **9.5 WhatsApp invite** · `InvitationWhatsAppController` · depends: 9.4
-- **9.6 Network diagnostics** · `Admin/NetworkDiagnosticsController` · depends: 9.1
+- **9.6 Network diagnostics** · `Admin/NetworkDiagnosticsController` · depends: 9.1 · `done`
 
 ### 3.10 Maintenance
 
 - **10.1 Purge stale leads** · `PurgeStaleLeads` · depends: none — leads are ported · `done`
-- **10.2 Purge expired patient records** · `PurgeExpiredPatientRecords` · depends: 2.8
+- **10.2 Purge expired patient records** · `PurgeExpiredPatientRecords` · depends: 2.8 · `done`
 - **10.3 SEO sitemap + robots** · `Seo/*` · depends: none · `done`
 - **10.4 Launch readiness check** · `CheckLaunchReadiness` · depends: most of the above
 
@@ -365,13 +376,10 @@ Anyone picking up work right now can take any of these without waiting:
 
 | Piece | Why it's free |
 | --- | --- |
-| 4.2 Agreements hub | 4.1 and 2.4 are done |
-| 4.9 Signing links | 4.1 is done |
-| 4.13 Signed document download | 4.1 and F2 are done |
-| 5.5 WhatsApp confirmation link | 5.2 is done |
-| 5.8 Link procedure to appointment | 5.1 and 3.1 are done |
-| 7.6 Edit plan, 7.7 Public plan view | 7.5 is done |
-| 9.4 Invite a lead | 9.3 and F10 are done |
-| 9.6 Network diagnostics | 9.1 is done |
-| 2.8 Erasure (`PurgePatientRecords`) | archive and the agreement tables are in |
+| 4.3 Image authorization | 4.2 is done; port it before 4.4–4.8, as their pattern |
+| 4.10 Public signing page | 4.9 is done; easier once 4.3 gives the agreement pattern |
+| 6.1 Today panel | 5.2 is done |
+| 7.1 Document centre | 4.2 is done |
+| 9.5 WhatsApp invite | 9.4 is done |
+| 3.3 Face marking | 3.2 is done; split it when started |
 | F4 PDF rendering | decided; confirm Chromium on the Cloud plan first |
