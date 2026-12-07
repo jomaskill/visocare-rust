@@ -1,0 +1,58 @@
+{% extends agreement_layout %}
+
+{% block doc_title %}
+    <h1>Termo de Consentimento <span style="color:#8B2020">Peeling Químico</span></h1>
+    <h2>Termo de Consentimento Livre e Esclarecido</h2>
+{% endblock %}
+
+{% block content %}
+
+    <div class="intro">
+        Eu, <strong>{{ patient.name }}</strong>{% if patient.cpf %}, portador(a) do CPF nº {{ patient.cpf }},{% else %},{% endif %}
+        concordo em receber o tratamento conhecido como peeling químico. O processo desse tratamento foi-me
+        explicado e tive a oportunidade de fazer perguntas. O procedimento causará o descamamento da minha face,
+        o que poderá ser desconfortável. A pele ficará vermelha, com bolhas e crostas, parecendo com uma
+        queimadura solar muito grave, antes de cicatrizar.
+    </div>
+
+    <div class="section">
+        A descamação dura em geral de uma a duas semanas, embora possa demorar mais em alguns casos. Entendo que
+        há um risco de desenvolver alterações pigmentares (cor) temporárias ou permanentes na pele. Há uma
+        incidência pequena de reativação da infecção herpética nos pacientes com história prévia desse problema.
+    </div>
+
+    <div class="section">
+        <span class="section-label">RISCOS E COMPLICAÇÕES:</span>
+        <div class="sub-item">• Durante ou após o peeling, podem surgir infecções bacterianas (impetigo) ou acne.</div>
+        <div class="sub-item">• Há incidência rara de alergia aos cremes usados após o peeling; a incidência de cicatrizes é rara.</div>
+        <div class="sub-item">• Concordo em que o grau efetivo de melhora não pode ser previsto ou garantido.</div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">CUIDADOS PÓS-PEELING (7 dias):</span>
+        <div class="sub-item">• Usar filtro ou bloqueador solar a cada 2 horas.</div>
+        <div class="sub-item">• Não frequentar academia durante os 7 dias após o peeling; evitar tomar banhos muito quentes (vapor).</div>
+        <div class="sub-item">• Não cozinhar (vapor); não abrir forno (vapor); não usar secador.</div>
+        <div class="sub-item">• Não se expor ao sol.</div>
+        <div class="sub-item">• Não usar produtos cosméticos que contenham ácidos e Vitamina C.</div>
+        <div class="sub-item">• Usar kit home care de peeling rose de mer ou pelo menos sabonete neutro pela manhã e à noite e
+        o protetor solar a cada 2 horas.</div>
+        <div class="sub-item">• Não pintar os cabelos.</div>
+        <div class="sub-item">• Não fazer nenhum tipo de depilação facial.</div>
+        <div class="sub-item">• Beber bastante água.</div>
+    </div>
+
+    <div class="section">
+        Todos os itens acima são importantes para um bom resultado do tratamento, evitando efeitos não esperados.
+        O não cumprimento do termo acima isenta a profissional de responsabilidade. Em caso de dúvidas, procure a
+        profissional.
+    </div>
+
+    <div class="footer-text">
+        Eu, <strong>{{ patient.name }}</strong>, li e concordo com os termos acima descritos e, não restando
+        dúvidas, autorizo a realização do procedimento de peeling químico.
+    </div>
+
+    {% include "agreements.procedure.face-marking" %}
+
+{% endblock %}

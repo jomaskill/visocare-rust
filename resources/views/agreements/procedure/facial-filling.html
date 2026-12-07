@@ -1,0 +1,98 @@
+{% extends agreement_layout %}
+
+{% block doc_title %}
+    <h1>Termo de Consentimento Livre e Esclarecido <span style="color:#8B2020">Ácido Hialurônico</span></h1>
+    <h2>Preenchimento Facial com Ácido Hialurônico</h2>
+{% endblock %}
+
+{% block content %}
+
+    <div class="intro">
+        Eu, <strong>{{ patient.name }}</strong>{% if patient.cpf %}, CPF: {{ patient.cpf }},{% else %},{% endif %}
+        portador(a) do Documento de Identidade RG nº
+        <span style="display:inline-block;min-width:80px;border-bottom:1px solid #aaa;">&nbsp;</span>,
+        declaro que fui suficientemente informado(a) e esclarecido(a) pelo(a) profissional responsável a respeito
+        do procedimento de preenchimento com Ácido Hialurônico.
+    </div>
+
+    <div class="section">
+        <span class="section-label">1. INFORMAÇÕES GERAIS DO PROCEDIMENTO:</span> A hialuronidase é uma enzima que
+        quebra as ligações químicas do ácido hialurônico, fazendo com que seja absorvido. A durabilidade média dos
+        biomateriais de preenchimento à base de ácido hialurônico apresenta durabilidade média de 6 meses a 1 ano,
+        dependendo das características do produto, o bem como de cada paciente. Os efeitos indesejáveis são raros
+        e temporários e dependem, dentre outros fatores, da musculatura da pessoa, da região aplicada, podendo
+        ocorrer: Equimoses ou hematomas (manchas no local da aplicação — transitório); sangramento e/ou dor
+        durante a injeção do material de preenchimento; inflamação, que vai diminuindo entre 48–72 horas, sendo
+        mínima a partir da primeira semana; reação alérgica na pele; hipersensibilidade; e a dor no local
+        aplicado por horas ou dias a depender da região aplicada. O importante do biomaterial preenchedor de Ácido
+        Hialurônico pode reabsorver de forma prematura. Formação de nódulo e/ou fibricomes na região de aplicação
+        — possível assimetria — em caso de alergia progressa não é indicado o procedimento de nova aplicação.
+    </div>
+
+    <div class="section">
+        <span class="section-label">2. DECLARAÇÕES DO PACIENTE:</span> DECLARO ter sido suficientemente
+        esclarecido(a) pelo profissional a respeito da modalidade de tratamento que será aplicada, de maneira que
+        livremente me submeto ao procedimento indicado. DECLARO ainda, livre de qualquer coação e
+        constrangimento ao procedimento e à minha autorização em questão, que sou conhecedor dos meus princípios,
+        indicações, riscos, complicações e resultados, bem como a profissional forneceu-me as informações
+        referentes a cada um desses itens.
+    </div>
+
+    <div class="section">
+        <span class="section-label">3. PRINCÍPIOS E INDICAÇÕES:</span> Estou ciente que os resultados esperados
+        apresentam uma resposta individual, portanto, poderão não se concretizar em razão da resposta biológica
+        do meu organismo, variação das minhas condições genéticas, minha anatomia facial e da própria limitação
+        da ciência. Sendo certo que a profissional se compromete a utilizar as técnicas e os materiais adequados
+        à execução do plano de tratamento proposto e aprovado.
+    </div>
+
+    <div class="section">
+        <span class="section-label">4. RISCOS E COMPLICAÇÕES:</span>
+        <div class="sub-item">— Vermelhidão, inchaço ou hematomas temporários na área tratada</div>
+        <div class="sub-item">— Reações alérgicas; infecção; nódulos ou irregularidades na pele</div>
+        <div class="sub-item">— Resultados insatisfatórios ou diferentes das expectativas iniciais</div>
+        <div class="sub-item">— Necessidade de retoque ou correção</div>
+        <div class="sub-item">— Casos raros de necrose (morte tecidual) devido à obstrução vascular</div>
+        <div class="sub-item">— Pacientes alérgicos, cardíacos, ou que façam uso de algum medicamento, devem informar ao
+        profissional sobre o uso de alguns tipos de medicamentos que podem interagir e comprometer os resultados
+        do tratamento</div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">5. CONTRAINDICAÇÕES:</span> Fui informado(a) sobre as contraindicações,
+        tais como alergia a algum dos componentes do produto, gravidez, doenças autoimunes, infecções na pele no
+        local da aplicação e outras condições que podem ser avaliadas pelo profissional responsável.
+        Pacientes que tomaram vacina antitetânica com menos de 10 meses não devem fazer o procedimento.
+        Pacientes alérgicos, cardíacos, ou que façam uso de algum medicamento, devem informar ao profissional.
+    </div>
+
+    <div class="section">
+        <span class="section-label">6. CUIDADOS PÓS-PROCEDIMENTO:</span>
+        <div class="sub-item">1. Não massagear os locais de aplicação nas primeiras 24h.</div>
+        <div class="sub-item">2. Não se deitar nas próximas 4 horas.</div>
+        <div class="sub-item">3. Após 24h do procedimento, utilizar protetor solar com cor para potencializar a proteção.</div>
+        <div class="sub-item">4. Evitar praias, piscinas, exposição solar direta no local por no mínimo 30 dias após a sessão.</div>
+        <div class="sub-item">5. Nunca utilizar cremes, pomadas, compressas de ervas, calmantes caseiros, nenhum produto que não
+        tenha sido exclusivamente indicado pelo médico responsável pelo procedimento.</div>
+        <div class="sub-item">6. Evitar atrito no local: esfoliar, raspar, roupas ásperas, produtos à base de álcool.</div>
+        <div class="sub-item">7. Evitar exercícios físicos nas primeiras 48h.</div>
+        <div class="sub-item">8. Ingerir 2L de água por dia.</div>
+        <div class="sub-item">9. Caso sentir dor no local da aplicação, tomar dipirona ou paracetamol.</div>
+        <div class="sub-item">10. Retornar ao consultório imediatamente caso as orientações acima tenham sido desrespeitadas.</div>
+    </div>
+
+    <div class="section">
+        Autorizo ainda o uso das minhas fotografias e/ou filmagens com finalidade didática, seja para profissionais
+        ou leigos, em curso, congressos, publicações em revistas científicas ou mesmo na internet em caráter
+        educacional. Por esta ser a expressão da minha vontade declaro que autorizo o uso acima descrito sem que
+        nada haja a ser reclamado a título de direitos conexos à minha imagem ou qualquer outro. Estou ciente de
+        tudo que está escrito acima e fui devidamente esclarecida(o).
+    </div>
+
+    <div class="footer-text">
+        <strong>RETORNO VÁLIDO SOMENTE POR 30 DIAS APÓS A APLICAÇÃO</strong>
+    </div>
+
+    {% include "agreements.procedure.face-marking" %}
+
+{% endblock %}

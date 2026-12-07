@@ -385,6 +385,14 @@ function TimelineEntry({
                                 Editar
                             </Link>
                         </DropdownMenuItem>
+                        {procedure.category !== 'other' && (
+                            <DropdownMenuItem asChild>
+                                <Link href={`/procedures/${procedure.id}/agreement`}>
+                                    <FileText aria-hidden="true" />
+                                    Termo de Consentimento
+                                </Link>
+                            </DropdownMenuItem>
+                        )}
                         <DropdownMenuSeparator />
                         <DropdownMenuItem variant="destructive" onSelect={onDelete}>
                             <Trash2 aria-hidden="true" />

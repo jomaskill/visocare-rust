@@ -14,6 +14,7 @@ pub mod password_reset;
 pub mod password_reset_link;
 pub mod patients;
 pub mod privacy;
+pub mod procedure_agreements;
 pub mod procedure_returns;
 pub mod robots;
 pub mod scheduling;

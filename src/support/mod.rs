@@ -10,6 +10,7 @@ pub mod money;
 pub mod patient_agreements;
 pub mod pdf;
 pub mod privacy;
+pub mod procedure_agreements;
 pub mod retention;
 pub mod returns;
 pub mod scheduling;

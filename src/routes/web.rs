@@ -87,6 +87,14 @@ pub fn routes(route: &mut Router) {
 
         route.get("/inicio", dashboard::show);
         route.get("/statistics", crate::http::handlers::statistics::index);
+        route.get(
+            "/procedures/{procedure}/agreement",
+            crate::http::handlers::procedure_agreements::show,
+        );
+        route.post(
+            "/procedures/{procedure}/agreement",
+            crate::http::handlers::procedure_agreements::store,
+        );
         route.get("/patients", patients::index);
         route.post("/patients", patients::store);
         route.get("/patients/{patient}", patients::show);

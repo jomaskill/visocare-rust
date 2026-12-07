@@ -1,0 +1,88 @@
+{% extends agreement_layout %}
+
+{% block doc_title %}
+    <h1>Termo de Consentimento <span style="color:#8B2020">Lipo Enzimática</span></h1>
+    <h2>Procedimento de Tratamento de Lipo Enzimática de Papada</h2>
+{% endblock %}
+
+{% block content %}
+
+    <div class="intro">
+        O presente Termo de Consentimento Esclarecido tem o objetivo de cumprir o dever ético de informar ao
+        paciente <strong>{{ patient.name }}</strong>{% if patient.cpf %}, CPF nº {{ patient.cpf }},{% else %},{% endif %}
+        quanto aos principais aspectos relacionados ao procedimento de aplicação de enzimas para a papada, ao(s)
+        qual(is) será submetido, complementando as informações prestadas pelo(a) profissional e sua equipe.
+    </div>
+
+    <div class="section">
+        <span class="section-label">1.</span> A proposta do tratamento a que serei submetida(o), seus benefícios,
+        riscos, complicações potenciais e alternativas me foram explicadas claramente pelo(a) profissional.
+    </div>
+
+    <div class="section">
+        <span class="section-label">2.</span> Estou ciente de que a equipe adota todos os procedimentos de
+        qualidade/segurança, conforme as normas legais para a realização do procedimento.
+    </div>
+
+    <div class="section">
+        <span class="section-label">3.</span> Declaro que estou em plenas condições de saúde, com o acompanhamento
+        médico periódico.
+    </div>
+
+    <div class="section">
+        <span class="section-label">4.</span> A aplicação é um procedimento pouco invasivo e normalmente para a
+        redução da gordura são necessárias algumas sessões de aplicação.
+    </div>
+
+    <div class="section">
+        <span class="section-label">5.</span> Trata-se de procedimento com objetivo de harmonização estético
+        funcional.
+    </div>
+
+    <div class="section">
+        <span class="section-label">6.</span> Após a aplicação poderá ficar dolorido e desconfortável pelo menos
+        10 dias a contar do procedimento realizado.
+    </div>
+
+    <div class="section">
+        <span class="section-label">7.</span> Poderá haver comprometimento estético no pós-operatório como
+        inchaço, hematomas, eventual infecção e alterações motoras temporárias e reversíveis, entre outros.
+    </div>
+
+    <div class="section">
+        <span class="section-label">8.</span> O paciente deverá seguir as recomendações medicamentosas e
+        pós-aplicações.
+    </div>
+
+    <div class="section">
+        <span class="section-label">9.</span> Os resultados esperados podem não ser alcançados devido às limitações
+        individuais de cada caso.
+    </div>
+
+    <div class="section">
+        <span class="section-label">10.</span> Confirmei que tive oportunidade de fazer perguntas e estas foram
+        respondidas de forma clara e objetiva. Li, compreendi e concordei com tudo que me foi esclarecido e que
+        me foi concedido a oportunidade de anular, questionar, alterar qualquer espaço, parágrafo ou palavras
+        com as quais não concordasse. Tive a oportunidade de fazer perguntas, que me foram respondidas
+        satisfatoriamente, assim, tendo conhecimento, autorizo a realização da aplicação.
+    </div>
+
+    <div class="section">
+        <span class="section-label">LGPD — DADOS PESSOAIS:</span> Autorizo a coleta e o tratamento de dados
+        pessoais em decorrência da prestação do serviço da saúde contratado, podendo o(a) profissional acessar,
+        utilizar, manter, processar e arquivar, físico, eletrônico e manualmente, as informações e os dados
+        pessoais prestados por mim a fim de cumprir suas obrigações, jamais para qualquer outro propósito,
+        nos moldes da Lei nº 13.709/2018, a Lei Geral de Proteção de Dados Pessoais (LGPD) e demais
+        ordenamentos jurídicos.
+    </div>
+
+    <div class="footer-text">
+        Autorizo ainda o uso das minhas fotografias e/ou filmagens com finalidade didática, seja para
+        profissionais ou leigos, em curso, congressos, publicações em revistas científicas ou mesmo na internet
+        em caráter educacional. Por esta ser a expressão da minha vontade declaro que autorizo o uso acima
+        descrito sem que nada haja a ser reclamado a título de direitos conexos à minha imagem ou qualquer outro.
+    </div>
+
+    {% include "agreements.procedure.face-marking" %}
+
+{% endblock %}
