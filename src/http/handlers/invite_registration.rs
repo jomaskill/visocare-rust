@@ -21,14 +21,14 @@ const BETA_ROLE: &str = "beta";
 #[laravel::input]
 #[validate(anyone)]
 pub struct RegisterInvited {
-    #[validate(required.message("Informe seu nome."), max_length(255))]
+    #[validate(required.message("Informe seu nome."), max_length(255).message("O campo nome não deve conter mais de :max caracteres."))]
     pub name: String,
-    #[validate(required.message("Informe seu título."), max_length(20))]
+    #[validate(required.message("Informe seu título."), max_length(20).message("O campo título não deve conter mais de :max caracteres."))]
     pub title: String,
     #[validate(
         required.message("Informe seu e-mail."),
         email.message("Informe um e-mail válido, no formato nome@exemplo.com."),
-        max_length(255),
+        max_length(255).message("O campo e-mail não deve conter mais de :max caracteres."),
         unique(User::email).message("Este e-mail já está cadastrado."),
     )]
     pub email: String,
@@ -39,11 +39,11 @@ pub struct RegisterInvited {
     pub council: Option<ProfessionalCouncil>,
     #[validate(
         required.message("Informe seu registro profissional."),
-        max_length(50),
+        max_length(50).message("O campo registro profissional não deve conter mais de :max caracteres."),
         ProfessionalRegistration,
     )]
     pub council_registration: String,
-    #[validate(required.message("Informe seu CPF."), max_length(14), Cpf)]
+    #[validate(required.message("Informe seu CPF."), max_length(14).message("O campo CPF não deve conter mais de :max caracteres."), Cpf)]
     pub cpf: String,
     #[validate(accepted.message("É necessário aceitar o termo de assinatura eletrônica."))]
     pub accepted_electronic_terms: bool,

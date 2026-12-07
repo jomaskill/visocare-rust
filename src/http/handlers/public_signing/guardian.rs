@@ -10,11 +10,11 @@ use crate::support::signing_page::{self, Challenge, ChallengeResult, Progress, S
 #[laravel::input]
 #[validate(anyone)]
 pub struct LegalGuardian {
-    #[validate(required.message("Informe o nome do responsável legal."), max_length(255))]
+    #[validate(required.message("Informe o nome do responsável legal."), max_length(255).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub guardian_name: String,
     #[validate(
         required.message("Informe o CPF do responsável legal."),
-        max_length(14),
+        max_length(14).message("O campo :attribute não deve conter mais de :max caracteres."),
         Cpf
     )]
     pub guardian_cpf: String,

@@ -12,7 +12,7 @@ use crate::support::storage;
 pub struct NewPhotos {
     #[validate(
         required.message("Escolha ao menos uma foto."),
-        max_items(20),
+        max_items(20).message("O campo :attribute não deve conter mais de :max elementos."),
         image.message("Envie apenas imagens (JPEG, PNG ou WebP)."),
         max_kilobytes(20480).message("Cada foto pode ter no máximo 20 MB."),
     )]

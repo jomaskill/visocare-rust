@@ -35,7 +35,7 @@ pub struct NewPlanFor {
 #[laravel::input]
 #[validate(authenticated)]
 pub struct NewPlan {
-    #[validate(required)]
+    #[validate(required.message("É obrigatória a indicação de um valor para o campo :attribute."))]
     pub patient_id: i64,
     #[validate(
         required.message("É obrigatória a indicação de um valor para o campo título."),
@@ -48,7 +48,7 @@ pub struct NewPlan {
     )]
     pub background_photo: Option<UploadedFile>,
     /// The pad's objects as JSON text, since the form also carries a file.
-    #[validate(json)]
+    #[validate(json.message("O campo :attribute deve conter um JSON válido."))]
     pub markers: Option<String>,
 }
 
@@ -277,7 +277,7 @@ pub struct PlanChanges {
     #[serde(default)]
     pub remove_background: bool,
     /// The pad's objects as JSON text, since the form also carries a file.
-    #[validate(json)]
+    #[validate(json.message("O campo :attribute deve conter um JSON válido."))]
     pub markers: Option<String>,
 }
 

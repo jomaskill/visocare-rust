@@ -29,33 +29,33 @@ pub mod prontuario;
 #[laravel::input(fills = Patient)]
 #[validate(authenticated)]
 pub struct PatientDetails {
-    #[validate(required.message("Informe o nome do paciente."), max_length(255))]
+    #[validate(required.message("Informe o nome do paciente."), max_length(255).message("O campo nome não deve conter mais de :max caracteres."))]
     pub name: String,
-    #[validate(max_length(50))]
+    #[validate(max_length(50).message("O campo telefone não deve conter mais de :max caracteres."))]
     pub phone: Option<String>,
-    #[validate(max_length(14), Cpf)]
+    #[validate(max_length(14).message("O campo :attribute não deve conter mais de :max caracteres."), Cpf)]
     pub cpf: Option<String>,
     #[validate(
         date.message("Informe uma data de nascimento válida."),
         before_today.message("A data de nascimento deve ser anterior a hoje."),
     )]
     pub birth_date: Option<civil::Date>,
-    #[validate(max_length(9))]
+    #[validate(max_length(9).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub cep: Option<String>,
-    #[validate(max_length(255))]
+    #[validate(max_length(255).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub logradouro: Option<String>,
-    #[validate(max_length(20))]
+    #[validate(max_length(20).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub numero: Option<String>,
-    #[validate(max_length(100))]
+    #[validate(max_length(100).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub complemento: Option<String>,
-    #[validate(max_length(100))]
+    #[validate(max_length(100).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub bairro: Option<String>,
-    #[validate(max_length(100))]
+    #[validate(max_length(100).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub cidade: Option<String>,
     #[fill(skip)]
     #[validate(invalid = "Selecione uma UF válida.")]
     pub uf: Option<Uf>,
-    #[validate(max_length(2000))]
+    #[validate(max_length(2000).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub notes: Option<String>,
 }
 

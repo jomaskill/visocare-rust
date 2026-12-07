@@ -29,9 +29,9 @@ pub struct InClinicSignature {
     pub identity_attested: bool,
     #[validate(invalid = "Escolha um documento da lista.")]
     pub identity_document_type: Option<IdentityDocumentType>,
-    #[validate(max_length(255))]
+    #[validate(max_length(255).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub guardian_name: Option<String>,
-    #[validate(max_length(14), Cpf)]
+    #[validate(max_length(14).message("O campo :attribute não deve conter mais de :max caracteres."), Cpf)]
     pub guardian_cpf: Option<String>,
     #[validate(invalid = "Escolha um vínculo da lista.")]
     pub guardian_relationship: Option<GuardianRelationship>,

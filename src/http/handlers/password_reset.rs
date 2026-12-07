@@ -11,7 +11,7 @@ use crate::models::User;
 #[laravel::input]
 #[validate(anyone)]
 pub struct ResetPassword {
-    #[validate(required)]
+    #[validate(required.message("É obrigatória a indicação de um valor para o campo :attribute."))]
     pub token: String,
     #[transform(lowercase)]
     #[validate(

@@ -15,9 +15,9 @@ pub mod refresh;
 #[laravel::input]
 #[validate(authenticated)]
 pub struct DocumentLink {
-    #[validate(required, max_length(64))]
+    #[validate(required.message("É obrigatória a indicação de um valor para o campo :attribute."), max_length(64).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub document_type: String,
-    #[validate(required)]
+    #[validate(required.message("É obrigatória a indicação de um valor para o campo :attribute."))]
     pub model_id: i64,
 }
 

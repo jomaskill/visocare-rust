@@ -13,9 +13,9 @@ use crate::support::signatures::professional_terms;
 #[laravel::input(fills = User)]
 #[validate(authenticated)]
 pub struct UpdateProfile {
-    #[validate(required.message("Informe seu nome."), max_length(255))]
+    #[validate(required.message("Informe seu nome."), max_length(255).message("O campo nome não deve conter mais de :max caracteres."))]
     pub name: String,
-    #[validate(max_length(20))]
+    #[validate(max_length(20).message("O campo título não deve conter mais de :max caracteres."))]
     pub title: Option<String>,
     #[validate(
         required.message("Selecione o conselho profissional."),
@@ -24,11 +24,11 @@ pub struct UpdateProfile {
     pub council: Option<ProfessionalCouncil>,
     #[validate(
         required.message("Informe seu registro profissional."),
-        max_length(50),
+        max_length(50).message("O campo :attribute não deve conter mais de :max caracteres."),
         ProfessionalRegistration,
     )]
     pub council_registration: Option<String>,
-    #[validate(max_length(14), Cpf)]
+    #[validate(max_length(14).message("O campo :attribute não deve conter mais de :max caracteres."), Cpf)]
     pub cpf: Option<String>,
 }
 
