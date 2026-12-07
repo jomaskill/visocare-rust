@@ -91,6 +91,12 @@ investigation before it can be estimated).
 | 9.4 · Invite a lead | "Gerar convite" / "Reenviar convite" on the lead list: stamps the lead, reuses the latest invitation, mails the signed link in one transaction |
 | 9.6 · Network diagnostics | `/admin/rede`: resolved IP against `CF-Connecting-IP` with the forwarded headers and a verdict. Its trusted-proxy line still shows the framework's old rule, not `TRUSTED_PROXIES` |
 | Trusted proxies | `TRUSTED_PROXIES` read as in PHP (`cloudflare` expands to its ranges, default `cloudflare`); set it on the Rust app's Cloud environment to the PHP value |
+| 4.3 · Image authorization | `/patients/{patient}/agreements/image-authorization`: the form, live preview and in-clinic signing (`support::patient_agreements::sign`: versioning, supersede chain, minors and guardians); shared agreement page components for 4.4–4.8. Signing needs F4: until the renderer is wired it refuses before writing anything |
+| 6.1 + 6.3 · Dashboard panels | Pendências (overdue returns, unsigned documents, open budgets) and Oportunidades (returns in the next 30 days, booked from the card) on `/inicio` |
+| 7.1 · Document centre | `/documents`: one card per active patient with terms, prepaid contracts and signable procedures, pending first, search and filter in the URL |
+| 9.5 · WhatsApp invite | `/admin/invitations/{invitation}/whatsapp` from the user list's sent invites |
+| 3.3 · Face marking (first slice) | The marking pad on the new-procedure wizard and the edit page, saved to `procedures.markers` as `SaveProcedureMarking` does; legacy rasters shown as an image layer |
+| WhatsApp links | `wa.me` text encoded as PHP's `rawurlencode` |
 
 ---
 
@@ -233,7 +239,7 @@ first.
 | F1 | `Patient` model + `patients`, `patient_contacts` tables, `for_user` scoping | all of §3.2 onward | `done` |
 | F2 | Object storage (private R2/S3 disk, short-lived URLs) — `Services/StorageService` | photos, documents, archives | `done` — treatment-plan backgrounds, bug-report attachments and unsigned agreement PDFs get their upload function with their own pieces |
 | F3 | `Procedure`, `ProcedurePhoto`, `ProcedureReturn` models + tables | §3.3, gallery, dashboard | `done` |
-| F4 | HTML→PDF rendering (replaces dompdf) | prontuário, plan PDF, signed documents | `decided` — headless Chromium over CDP (`chromiumoxide`) via Laravel Cloud's Puppeteer add-on; build next. See [docs/spikes/F4-pdf-rendering.md](spikes/F4-pdf-rendering.md) |
+| F4 | HTML→PDF rendering (replaces dompdf) | prontuário, plan PDF, signed documents | `decided` — headless Chromium over CDP (`chromiumoxide`) via Laravel Cloud's Puppeteer add-on; Chromium confirmed on the Cloud plan, renderer being built. See [docs/spikes/F4-pdf-rendering.md](spikes/F4-pdf-rendering.md) |
 | F5 | Signature core: `signature_events`, `pending_signatures`, content hash, archiver, QR, append-only guards | §3.4, public signing, verification | `done` |
 | F6 | Google OAuth + Calendar client | sign-in, settings integrations, agenda sync | `todo` |
 | F7 | TOTP two-factor + recovery codes | settings Segurança | `done` |
@@ -286,7 +292,7 @@ once their foundations land.
 
 - **3.1 New procedure — steps 1–2** (service, category, date, value) · `Procedures/Create` · depends: F3, F8 · `done`
 - **3.2 New procedure — photos step** · `Create::updatedNewPhotos` · depends: 3.1, F2 · `done`
-- **3.3 New procedure — face marking** · `SaveProcedureMarking`, `face-marking-engine.js` · depends: 3.2 · **large, split again when started**
+- **3.3 New procedure — face marking** · `SaveProcedureMarking`, `face-marking-engine.js` · depends: 3.2 · **large, split again when started** · first slice `done` (pad + save); left: rendering markings onto documents (needs F4), `MigrateFaceDrawingData`, read-only marking on the procedure agreement
 - **3.4 New procedure — return step** · `Create::expectedReturnDate` · depends: 3.1, F9 · `done`
 - **3.5 Edit procedure** · `Procedures/Edit` · depends: 3.1 · `done`
 - **3.6 Returns list** · `Procedures/Returns` · depends: F9 · `done`
@@ -296,7 +302,7 @@ once their foundations land.
 
 - **4.1 Signature core** · `Actions/Signatures/RecordSignatureEvent`, `Support/Signatures/*` · depends: F5 · `done`
 - **4.2 Agreements hub** · `Agreements/Hub` · depends: 4.1, 2.4 · `done`
-- **4.3 Image authorization** · `Agreements/ImageAuthorization` · depends: 4.2 · *smallest agreement — port it first as the pattern*
+- **4.3 Image authorization** · `Agreements/ImageAuthorization` · depends: 4.2 · *smallest agreement — port it first as the pattern* · `done`
 - **4.4 Anamnese** · `Agreements/Anamnese` · depends: 4.3
 - **4.5 Service contract** · `Agreements/ContratoServicos` · depends: 4.3
 - **4.6 Withdrawal / interruption** · `Agreements/DesistenciaInterrupcao` · depends: 4.3
@@ -326,14 +332,14 @@ once their foundations land.
 
 ### 3.6 Dashboard
 
-- **6.1 Today panel** · `Livewire/Dashboard` · depends: 5.2
+- **6.1 Today panel** · `Livewire/Dashboard` · depends: 5.2 · `done`
 - **6.2 Period navigation** · `Dashboard::show{Previous,Next,Current}Period` · depends: 6.1
-- **6.3 Opportunities** (overdue returns, pending docs) · depends: 6.1, F9, 4.2
+- **6.3 Opportunities** (overdue returns, pending docs) · depends: 6.1, F9, 4.2 · `done`
 - **6.4 Day detail** · `Dashboard::openDayDetail` · depends: 6.1
 
 ### 3.7 Documents and plans
 
-- **7.1 Document centre** · `Documents/Index`, `ListPatientDocuments` · depends: 4.2
+- **7.1 Document centre** · `Documents/Index`, `ListPatientDocuments` · depends: 4.2 · `done`
 - **7.2 Share links** · `AuthorizeShareLink` · depends: 7.1, 4.9
 - **7.3 Printing** · `Documents/PrintController` · depends: 7.1, F4
 - **7.4 Treatment plan list** · `TreatmentPlans/Index` · depends: F1, F8 · `done`
@@ -358,7 +364,7 @@ once their foundations land.
 - **9.2 User list** · `Admin/UserList` · depends: 9.1 · `done`
 - **9.3 Lead list** · `Admin/LeadList` · depends: 9.1 · `done`
 - **9.4 Invite a lead** · `InviteLead`, `SendInviteLink` · depends: 9.3, F10 · `done`
-- **9.5 WhatsApp invite** · `InvitationWhatsAppController` · depends: 9.4
+- **9.5 WhatsApp invite** · `InvitationWhatsAppController` · depends: 9.4 · `done`
 - **9.6 Network diagnostics** · `Admin/NetworkDiagnosticsController` · depends: 9.1 · `done`
 
 ### 3.10 Maintenance
@@ -376,10 +382,10 @@ Anyone picking up work right now can take any of these without waiting:
 
 | Piece | Why it's free |
 | --- | --- |
-| 4.3 Image authorization | 4.2 is done; port it before 4.4–4.8, as their pattern |
-| 4.10 Public signing page | 4.9 is done; easier once 4.3 gives the agreement pattern |
-| 6.1 Today panel | 5.2 is done |
-| 7.1 Document centre | 4.2 is done |
-| 9.5 WhatsApp invite | 9.4 is done |
-| 3.3 Face marking | 3.2 is done; split it when started |
-| F4 PDF rendering | decided; confirm Chromium on the Cloud plan first |
+| 4.4 Anamnese, 4.5 Service contract, 4.8 Procedure agreement | 4.3 set the pattern |
+| 4.6 Withdrawal, 4.7 Prepaid contract | after 4.5, which brings the clinic draft and the professional co-signature |
+| 4.10 Public signing page | 4.9 and 4.3 are done; 4.11 follows it |
+| 7.2 Share links | 7.1 and 4.9 are done |
+| 2.1.1 Patient list filters | the dashboard's overdue-return and unsigned-document scopes exist |
+| 6.2 Period navigation, 6.4 Day detail | 6.1 is done |
+| F4 PDF rendering, then 2.7, 7.3, 7.8 | Chromium confirmed on the Cloud plan |
