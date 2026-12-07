@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="supported-color-schemes" content="light">
+    <title>Novo lead na lista de espera da VisoCare</title>
+    <style>
+        @media only screen and (max-width:520px) {
+            .m-pad { padding-left:20px !important; padding-right:20px !important; }
+            .m-h1 { font-size:24px !important; line-height:30px !important; }
+        }
+    </style>
+</head>
+<body style="margin:0;padding:0;background-color:#ffffff;">
+    <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#ffffff;opacity:0;">
+        Uma nova pessoa entrou na lista de espera do beta.
+        &zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;
+    </div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#ffffff;font-family:Arial,Helvetica,sans-serif;">
+        <tr><td align="center" style="padding:0;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
+                <tr><td style="height:6px;background-color:#C18080;font-size:0;line-height:0;">&nbsp;</td></tr>
+                <tr><td class="m-pad" style="padding:36px 40px 0;">
+                    <img src="{{ url("/images/email/logo.png") }}" width="96" height="30" alt="VisoCare" style="display:block;border:0;outline:none;text-decoration:none;width:96px;height:auto;">
+                </td></tr>
+                <tr><td class="m-pad" style="padding:32px 40px 0;">
+                    <h1 class="m-h1" style="margin:0;font-size:34px;line-height:42px;color:#2C2C2C;font-weight:bold;letter-spacing:-.5px;">Novo lead na lista de espera</h1>
+                    <p style="margin:16px 0 0;font-size:16px;line-height:27px;color:#4A4A4A;">{{ lead_name }} ({{ profession_label }}) entrou na lista de espera em {{ signed_up_on }} às {{ signed_up_at }}.</p>
+                    <p style="margin:16px 0 0;font-size:16px;line-height:27px;color:#4A4A4A;">E-mail, WhatsApp e consentimento ficam no painel de leads, acessível só a administradores.</p>
+                    <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:22px;"><tr><td style="background-color:#2C2C2C;border-radius:10px;">
+                        <a href="{{ leads_url }}" style="display:inline-block;padding:14px 26px;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;">Abrir leads &rarr;</a>
+                    </td></tr></table>
+                </td></tr>
+
+                <tr><td class="m-pad" style="padding:40px 40px 36px;font-size:12px;line-height:19px;color:#9A8A8A;">
+                    <div style="height:1px;background-color:#EFE4E4;margin-bottom:20px;"></div>
+                    Você recebe este aviso porque é administrador da VisoCare.
+                </td></tr>
+            </table>
+        </td></tr>
+    </table>
+</body>
+</html>

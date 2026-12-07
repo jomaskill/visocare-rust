@@ -70,3 +70,16 @@ pub struct GoogleAccountConnected {
     pub connected_at: String,
     pub settings_url: String,
 }
+
+/// Tells an admin someone joined the waitlist. Only the name, profession and
+/// time travel by e-mail; contact details stay behind the admin leads page.
+/// Sent right away, as the PHP app does while no queue worker is confirmed.
+#[derive(Clone, Mailable)]
+#[mail(subject = "Novo lead na lista de espera da VisoCare", view = "mail.new-lead")]
+pub struct NewLeadJoinedWaitlist {
+    pub lead_name: String,
+    pub profession_label: String,
+    pub signed_up_on: String,
+    pub signed_up_at: String,
+    pub leads_url: String,
+}
