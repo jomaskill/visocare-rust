@@ -94,6 +94,14 @@ pub fn routes(route: &mut Router) {
         );
         route.put("/patients/{patient}/follow-up", patients::follow_up::update);
         route.post("/patients/{patient}/archive", patients::archive::store);
+        route.get(
+            "/patients/{patient}/agreements/image-authorization",
+            crate::http::handlers::patients::agreements::image_authorization::show,
+        );
+        route.post(
+            "/patients/{patient}/agreements/image-authorization",
+            crate::http::handlers::patients::agreements::image_authorization::store,
+        );
         route.get("/patients/{patient}/procedures/create", patients::procedures::create);
         route
             .post("/patients/{patient}/procedures", patients::procedures::store)

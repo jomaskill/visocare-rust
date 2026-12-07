@@ -1,0 +1,73 @@
+<div class="agreement-preview-scroll">
+    <article class="agreement-document-preview{% if contract_typography is defined and contract_typography %} contract{% endif %}"
+             aria-label="Prévia do documento completo">
+        <div class="agreement-preview-top-bar"></div>
+
+        <header class="agreement-preview-header">
+            <div>
+                <div class="agreement-preview-brand">VISO Care</div>
+                <div class="agreement-preview-tagline">Gestão de Procedimentos Estéticos</div>
+            </div>
+            <div class="agreement-preview-meta">
+                <div class="agreement-preview-meta-label">Data</div>
+                <div class="agreement-preview-blank-line"></div>
+            </div>
+        </header>
+
+        <div class="doc-title">
+            {% block doc_title %}{% endblock %}
+        </div>
+
+        <section class="patient-box" aria-label="Dados do documento">
+            <div>
+                <div class="patient-label">Paciente</div>
+                <div class="patient-name">{{ patient.name }}</div>
+            </div>
+
+            {% if procedure is defined %}
+                <div class="patient-box-right">
+                    <div class="patient-date-label">Procedimento</div>
+                    <div class="patient-date">{{ procedure.category_label }}</div>
+                </div>
+            {% endif %}
+        </section>
+
+        {% block content %}{% endblock %}
+
+        {% if not (renders_own_signatures is defined and renders_own_signatures) %}
+            <section class="signature-section" aria-label="Assinatura">
+                <div class="city-date">
+                    <span class="agreement-preview-short-line"></span> de
+                    <span class="agreement-preview-medium-line"></span> de
+                    <span class="agreement-preview-short-line"></span>,
+                </div>
+                <div class="signature-box">
+                    <div class="signature-placeholder"></div>
+                    <div class="signature-line"></div>
+                    <div class="signature-label">Assinatura do paciente ou responsável legal</div>
+                </div>
+            </section>
+        {% endif %}
+
+        <footer class="agreement-preview-footer">
+            <div>
+                <div class="agreement-preview-footer-platform">VISO Care</div>
+                {% if generated_by %}
+                    <div>Gerado por {% if generated_by.title %}{{ generated_by.title }} {% endif %}{{ generated_by.name }}</div>
+                    {% if generated_by.registration %}
+                        <div>{{ generated_by.registration }}</div>
+                    {% endif %}
+                {% else %}
+                    <div>Preenchido pelo paciente via link público</div>
+                {% endif %}
+            </div>
+            <div class="agreement-preview-footer-id">
+                {% if procedure is defined %}
+                    Procedimento #{{ procedure.id }}
+                {% else %}
+                    Prévia para assinatura
+                {% endif %}
+            </div>
+        </footer>
+    </article>
+</div>

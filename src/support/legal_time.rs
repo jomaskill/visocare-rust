@@ -16,3 +16,13 @@ pub fn legal(moment: Timestamp) -> laravel::Result<String> {
 
     Ok(format!("{} ({ZONE_LABEL})", local.format("%d/%m/%Y %H:%M:%S")))
 }
+
+/// `2026-09-07T22:30:15Z`, the form that cannot be misread.
+pub fn iso(moment: Timestamp) -> String {
+    moment.strftime("%Y-%m-%dT%H:%M:%SZ").to_string()
+}
+
+/// `07 de setembro de 2026`, the date line under a signature.
+pub fn date_line(moment: Timestamp) -> laravel::Result<String> {
+    Ok(crate::support::dates::long(moment.in_tz(TIMEZONE)?.date()))
+}

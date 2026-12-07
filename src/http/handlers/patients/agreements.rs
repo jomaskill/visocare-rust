@@ -13,6 +13,8 @@ use crate::models::{
 };
 use crate::support::{dates, legal_time, storage};
 
+pub mod image_authorization;
+
 /// The patient's documents: the terms they fill in themselves, one consent
 /// per procedure, the contracts the clinic prepares, and every version a
 /// later signature replaced.
@@ -156,21 +158,17 @@ fn document(
         .and_then(|agreement| agreement.signed_at)
         .map(written)
         .transpose()?;
-    let feminine = matches!(
-        kind,
-        PatientAgreementType::Anamnese | PatientAgreementType::ImageAuthorization
-    );
-    let signed_word = if feminine { "Assinada" } else { "Assinado" };
-    let href = form_path(patient, kind);
+    let signed_word = kind.signed_word();
+    let href = kind.form_path(patient.id);
 
-    let fill_href = match (signed_on.is_some(), requires_clinic_draft(kind)) {
+    let fill_href = match (signed_on.is_some(), kind.requires_clinic_draft()) {
         (false, true) if prepared_draft(agreements, kind).is_none() => Some(href.clone()),
         _ => None,
     };
 
     Ok(Document {
         kind,
-        title: label(kind),
+        title: kind.label(),
         href,
         signed: signed_on.is_some(),
         status: if signed_on.is_some() { signed_word } else { "Pendente" },
@@ -178,7 +176,7 @@ fn document(
             Some(day) => format!("{signed_word} em {day}"),
             None => "Toque para preencher".to_string(),
         },
-        print_url: format!("/print/{}/{}", print_type(kind), patient.id),
+        print_url: format!("/print/{}/{}", kind.print_type(), patient.id),
         fill_href,
     })
 }
@@ -275,7 +273,7 @@ fn prepaid_contracts(patient: &Patient, agreements: &[PatientAgreement]) -> lara
 
     Ok(PrepaidSection {
         summary,
-        new_href: form_path(patient, PatientAgreementType::ContratoPagamentoAntecipado),
+        new_href: PatientAgreementType::ContratoPagamentoAntecipado.form_path(patient.id),
         blank_print_url: format!("/print/contrato-pagamento-antecipado/{}?blank=1", patient.id),
         contracts: rows,
     })
@@ -340,7 +338,7 @@ fn superseded(patient: &Patient, agreements: &[PatientAgreement]) -> laravel::Re
 
             Ok(SupersededVersion {
                 id: agreement.id,
-                title: label(agreement.kind),
+                title: agreement.kind.label(),
                 note: format!(
                     "Via {} · assinada em {} · substituída em {}",
                     agreement.version,
@@ -349,52 +347,13 @@ fn superseded(patient: &Patient, agreements: &[PatientAgreement]) -> laravel::Re
                 ),
                 print_url: format!(
                     "/print/{}/{}?agreement={}",
-                    print_type(agreement.kind),
+                    agreement.kind.print_type(),
                     patient.id,
                     agreement.id
                 ),
             })
         })
         .collect()
-}
-
-fn label(kind: PatientAgreementType) -> &'static str {
-    match kind {
-        PatientAgreementType::ImageAuthorization => "Autorização de Uso de Imagem",
-        PatientAgreementType::Anamnese => "Anamnese",
-        PatientAgreementType::ContratoPrestacaoServicos => "Contrato de Prestação de Serviços",
-        PatientAgreementType::ContratoPagamentoAntecipado => "Contrato com Pagamento Antecipado",
-        PatientAgreementType::DesistenciaInterrupcao => "Desistência / Interrupção de Tratamento",
-    }
-}
-
-/// The `type` segment the document uses on the print route.
-fn print_type(kind: PatientAgreementType) -> &'static str {
-    match kind {
-        PatientAgreementType::ImageAuthorization => "image-authorization",
-        PatientAgreementType::Anamnese => "anamnese",
-        PatientAgreementType::ContratoPrestacaoServicos => "contrato-prestacao-servicos",
-        PatientAgreementType::ContratoPagamentoAntecipado => "contrato-pagamento-antecipado",
-        PatientAgreementType::DesistenciaInterrupcao => "desistencia-interrupcao",
-    }
-}
-
-fn form_path(patient: &Patient, kind: PatientAgreementType) -> String {
-    let form = match kind {
-        PatientAgreementType::ContratoPrestacaoServicos => "contrato-servicos",
-        other => print_type(other),
-    };
-
-    format!("/patients/{}/agreements/{form}", patient.id)
-}
-
-/// The contracts carry figures only the clinic can state, so the clinic fills
-/// them in before the patient signs; the questionnaires the patient fills in.
-fn requires_clinic_draft(kind: PatientAgreementType) -> bool {
-    !matches!(
-        kind,
-        PatientAgreementType::Anamnese | PatientAgreementType::ImageAuthorization
-    )
 }
 
 fn text(value: &Value) -> Option<String> {

@@ -1,0 +1,84 @@
+{% extends agreement_layout %}
+
+{% block doc_title %}
+    <h1>Termo de Autorização <span style="color:#8B2020">de Uso de Imagem</span></h1>
+{% endblock %}
+
+{% block content %}
+    {% set choices = form_data or {} %}
+    {% set purposes = choices.finalidades|default({}) or {} %}
+    {% set divulgacao = purposes.divulgacao|default(false) %}
+    {% set ensino = purposes.ensino|default(false) %}
+    {% set identificado = choices.identificacao|default('sem_identificacao') == 'com_identificacao' %}
+    {% set prazo = choices.prazo|default({}) or {} %}
+    {% set prazo_tipo = prazo.tipo|default('revogacao') %}
+    {% set prazo_anos = prazo.anos|default(none) %}
+    {% set name = signer_name if signer_name is defined else patient.name %}
+    {% set cpf = signer_cpf if signer_cpf is defined else patient.cpf %}
+    {% macro box(checked) %}{% if checked %}&#9746;{% else %}&#9744;{% endif %}{% endmacro %}
+
+    <div class="intro">
+        Eu, <strong>{{ name }}</strong>{% if cpf %}, portador(a) do CPF nº {{ cpf }},{% else %},{% endif %}
+        {% if represented_name is defined %}
+            na qualidade de {{ guardian_relationship_label if guardian_relationship_label is defined else 'responsável legal' }} de
+            <strong>{{ represented_name }}</strong>,
+        {% endif %}
+        manifesto minha vontade quanto ao uso das imagens obtidas durante o meu tratamento, nos termos abaixo.
+    </div>
+
+    <div class="section">
+        <span class="section-label">1. Registro no prontuário (não depende de autorização):</span>
+        As fotografias do antes e depois integram o meu prontuário clínico e são feitas para acompanhar a
+        evolução do tratamento e para a segurança do atendimento. Sua guarda é obrigação legal do(a)
+        profissional (Lei nº 13.787/2018) e se apoia no art. 7º, II, e no art. 11, II, "a", da Lei nº
+        13.709/2018 — não sendo, portanto, objeto de autorização nem de revogação.
+    </div>
+
+    <div class="section">
+        <span class="section-label">2. Usos que dependem da minha autorização:</span>
+        <div class="sub-item">
+            {{ box(divulgacao) }} <strong>Divulgação</strong> das minhas imagens em redes sociais, site e
+            materiais de comunicação do(a) profissional, sem qualquer finalidade que me exponha a
+            constrangimento.
+        </div>
+        <div class="sub-item">
+            {{ box(ensino) }} <strong>Ensino e fins científicos</strong>: apresentação em aulas, congressos
+            e publicações técnicas das áreas de saúde e estética.
+        </div>
+        <div class="sub-item">
+            {{ box(divulgacao or ensino) }} Nos usos acima, autorizo que as imagens sejam veiculadas
+            <strong>{{ 'com a minha identificação' if identificado else 'sem a minha identificação' }}</strong>.
+        </div>
+        <div class="sub-item">
+            Esta autorização é concedida a título gratuito e não implica qualquer remuneração, presente ou
+            futura, nos termos do art. 20 do Código Civil.
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">3. Prazo:</span>
+        {% if prazo_tipo == 'tratamento' %}
+            A autorização vale enquanto durar o meu tratamento.
+        {% elif prazo_tipo == 'anos' and prazo_anos %}
+            A autorização vale por {{ prazo_anos }} ano(s) contados da assinatura.
+        {% else %}
+            A autorização vale por prazo indeterminado, até que eu a revogue.
+        {% endif %}
+    </div>
+
+    <div class="section">
+        <span class="section-label">4. Revogação:</span>
+        Posso revogar esta autorização a qualquer tempo, sem justificativa e sem qualquer ônus, bastando
+        comunicar o(a) profissional por escrito, inclusive por mensagem ou e-mail (art. 8º, § 5º, da Lei nº
+        13.709/2018). A revogação vale a partir da comunicação e não atinge as publicações já realizadas
+        enquanto a autorização vigorava, que serão retiradas dos canais sob controle do(a) profissional.
+    </div>
+
+    <div class="section">
+        <span class="section-label">5. Liberdade de escolha:</span>
+        Estou ciente de que <strong>recusar ou revogar esta autorização não afeta, de nenhuma forma, o meu
+        atendimento, o meu tratamento ou os preços praticados</strong>, e de que as imagens são dados
+        pessoais sensíveis, protegidos pelo art. 11 da Lei nº 13.709/2018.
+    </div>
+
+{% endblock %}

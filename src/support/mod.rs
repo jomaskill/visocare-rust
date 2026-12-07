@@ -6,6 +6,8 @@ pub mod identity;
 pub mod invitations;
 pub mod legal_time;
 pub mod money;
+pub mod patient_agreements;
+pub mod pdf;
 pub mod privacy;
 pub mod retention;
 pub mod returns;
