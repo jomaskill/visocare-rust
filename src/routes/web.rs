@@ -95,6 +95,16 @@ pub fn routes(route: &mut Router) {
         .get("/auth/google/callback", crate::http::handlers::google_oauth::store)
         .middleware(Throttle::per_minute(10).bucket("google-oauth"));
 
+    // Google posts here with no CSRF token; the channel token in its headers
+    // is what authenticates the ping.
+    route
+        .post(
+            "/webhooks/google-calendar",
+            crate::http::handlers::google_calendar_webhook::store,
+        )
+        .without_middleware::<laravel::http::middleware::PreventRequestForgery>()
+        .middleware(Throttle::per_minute(120).bucket("google-calendar-webhook"));
+
     route
         .get("/convite", crate::http::handlers::invite_registration::create)
         .middleware(laravel::http::middleware::ValidateSignature)

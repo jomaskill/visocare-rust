@@ -1,7 +1,7 @@
 //! A professional's Google Calendar connection: the dedicated "VisoCare"
 //! calendar it syncs into, recreating that calendar, and disconnecting.
-//! Exporting appointments, importing Google's changes and push channels run
-//! on top of the connection these leave behind.
+//! Connecting and replacing the calendar queue the same sync jobs the PHP
+//! actions queue.
 
 use laravel::crypt;
 use laravel::db::{self, col};
@@ -9,6 +9,8 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::{Timestamp, civil};
 
+use crate::actions::google_calendar_push;
+use crate::jobs::google_calendar::{ExportPendingAppointmentsToGoogle, ReconcileGoogleCalendar, WatchGoogleCalendar};
 use crate::models::{Appointment, GoogleCalendarConnection, GoogleCalendarConnectionStatus, User};
 use crate::support::google::CalendarError;
 use crate::support::google::calendar;
@@ -50,6 +52,7 @@ pub async fn connect(user: &User, grant: &CalendarGrant) -> laravel::Result<Goog
     if let Some(calendar_id) = connection.google_calendar_id.clone() {
         if calendar::calendar_exists(&grant.access_token, &calendar_id).await? {
             store_grant(&mut connection, grant).await?;
+            queue_sync(&connection).await?;
 
             return Ok(connection);
         }
@@ -71,6 +74,7 @@ pub async fn connect(user: &User, grant: &CalendarGrant) -> laravel::Result<Goog
         google_calendar_id: Some(calendar_id),
     })
     .await?;
+    queue_sync(&connection).await?;
 
     Ok(connection)
 }
@@ -103,7 +107,28 @@ pub async fn replace_calendar(connection: &mut GoogleCalendarConnection, access_
 
         Ok(())
     })
-    .await
+    .await?;
+
+    ExportPendingAppointmentsToGoogle {
+        connection_id: connection.id,
+    }
+    .dispatch()
+    .await?;
+    ReconcileGoogleCalendar {
+        connection_id: connection.id,
+    }
+    .dispatch()
+    .await?;
+
+    if google_calendar_push::push_enabled() {
+        WatchGoogleCalendar {
+            connection_id: connection.id,
+        }
+        .dispatch()
+        .await?;
+    }
+
+    Ok(())
 }
 
 /// Recreates the VisoCare calendar the professional deleted at Google.
@@ -181,10 +206,39 @@ async fn connect_first(user: &User, grant: &CalendarGrant) -> laravel::Result<Go
     .await;
 
     match created {
-        Ok(connection) => Ok(connection),
+        Ok(connection) => {
+            queue_sync(&connection).await?;
+
+            Ok(connection)
+        }
         Err(error) if db::is_unique_violation(&error) => Err(CalendarError::RequestFailed("already_connected").into()),
         Err(error) => Err(error),
     }
+}
+
+/// Exports what the calendar is missing and, with push on, opens a channel
+/// and reads the calendar's current state.
+async fn queue_sync(connection: &GoogleCalendarConnection) -> laravel::Result<()> {
+    ExportPendingAppointmentsToGoogle {
+        connection_id: connection.id,
+    }
+    .dispatch()
+    .await?;
+
+    if google_calendar_push::push_enabled() {
+        WatchGoogleCalendar {
+            connection_id: connection.id,
+        }
+        .dispatch()
+        .await?;
+        ReconcileGoogleCalendar {
+            connection_id: connection.id,
+        }
+        .dispatch()
+        .await?;
+    }
+
+    Ok(())
 }
 
 /// The tokens are stored the way Laravel's `encrypted` cast writes them and

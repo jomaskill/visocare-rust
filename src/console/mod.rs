@@ -28,4 +28,17 @@ fn schedule(schedule: &mut Schedule) {
         .command("leads:purge-stale")
         .daily_at("04:10")
         .without_overlapping();
+
+    // Google Agenda changes reach VisoCare by push channel when one is open,
+    // and by this polling sweep otherwise (and as a net for lost pings).
+    schedule
+        .job(crate::jobs::google_calendar::ReconcileDueGoogleCalendars)
+        .every_minute()
+        .without_overlapping();
+
+    // Push channels last a week; renew them a day before they lapse.
+    schedule
+        .job(crate::jobs::google_calendar::RenewGoogleCalendarChannels)
+        .hourly()
+        .without_overlapping();
 }
