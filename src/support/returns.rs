@@ -296,20 +296,7 @@ impl ReturnIntervalImpact {
     pub async fn preview(user: &User, changes: &[ReturnIntervalSetting], today: civil::Date) -> laravel::Result<Self> {
         let saved = ReturnIntervals::for_user(user.id).await?;
         let draft = saved.with_settings(changes);
-
-        let patients: Vec<i64> = Patient::query()
-            .filter(Patient::for_user(user))
-            .filter(Patient::without_upcoming_appointment(user, today))
-            .get()
-            .await?
-            .into_iter()
-            .map(|patient| patient.id)
-            .collect();
-
-        let procedures = Procedure::query()
-            .filter(Procedure::patient_id.is_in(patients))
-            .get()
-            .await?;
+        let procedures = unbooked_procedures(user, today).await?;
 
         let before = overdue_patients(&procedures, &saved, today);
         let after = overdue_patients(&procedures, &draft, today);
@@ -323,6 +310,29 @@ impl ReturnIntervalImpact {
     pub fn moves_anyone(&self) -> bool {
         self.entering + self.leaving > 0
     }
+}
+
+/// How many of the professional's patients are past a return with nothing
+/// booked from `today` on: the dashboard's "Retornos em atraso".
+pub async fn overdue_patient_count(user: &User, today: civil::Date) -> laravel::Result<usize> {
+    let intervals = ReturnIntervals::for_user(user.id).await?;
+    let procedures = unbooked_procedures(user, today).await?;
+
+    Ok(overdue_patients(&procedures, &intervals, today).len())
+}
+
+/// The procedures of the professional's active patients that have nothing
+/// booked from `today` on.
+async fn unbooked_procedures(user: &User, today: civil::Date) -> laravel::Result<Vec<Procedure>> {
+    let patients = Patient::query()
+        .filter(Patient::for_user(user))
+        .filter(Patient::without_upcoming_appointment(user, today))
+        .select_column(Patient::id);
+
+    Procedure::query()
+        .filter(Procedure::patient_id.is_in(patients))
+        .get()
+        .await
 }
 
 fn overdue_patients(procedures: &[Procedure], intervals: &ReturnIntervals, today: civil::Date) -> HashSet<i64> {

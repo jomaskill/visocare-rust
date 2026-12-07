@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use laravel::time::{Timestamp, civil};
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Appointment, PatientContact, Procedure, User};
+use crate::models::{Appointment, PatientAgreement, PatientAgreementType, PatientContact, Procedure, User};
 
 #[model]
 pub struct Patient {
@@ -80,6 +80,22 @@ impl Patient {
     /// still needs a nudge to come back.
     pub fn without_upcoming_appointment(user: &User, today: civil::Date) -> Condition {
         !Patient::appointments.exists_where(Appointment::for_user(user) & Appointment::upcoming(today))
+    }
+
+    /// Missing a signed anamnese or a signed image authorization in its
+    /// current version.
+    pub fn with_unsigned_documents() -> Condition {
+        let signed = |kind: PatientAgreementType| {
+            Patient::id.is_in(
+                PatientAgreement::query()
+                    .filter(PatientAgreement::kind.eq(kind))
+                    .filter(PatientAgreement::superseded_at.is_null())
+                    .filter(PatientAgreement::signed_at.is_not_null())
+                    .select_column(PatientAgreement::patient_id),
+            )
+        };
+
+        !signed(PatientAgreementType::Anamnese) | !signed(PatientAgreementType::ImageAuthorization)
     }
 
     /// A slug unique among the professional's patients, archived ones
