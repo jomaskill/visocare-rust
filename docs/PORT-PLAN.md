@@ -106,6 +106,13 @@ investigation before it can be estimated).
 | 6.2 + 6.4 · Calendar period and day detail | On `/agenda` (where PHP renders them): period arrows tested, and the full day modal at `?detalhe=` with appointment cards and "Agendar retorno" |
 | 7.2 · Share links | Copy/WhatsApp link buttons on `/documents` and the patient's agreements page; `POST /documents/signing-links`. No revoke, as in PHP |
 | F6 + 8.3 · Google client and sign-in | `support::google` (OAuth with PKCE, token refresh, Calendar v3 calls), `oauth_identities` and `google_calendar_connections` with PHP-readable encrypted tokens; `/auth/google/*` sign-in with verified-e-mail linking and the 2FA challenge |
+| F4 wiring · PDFs | Signed documents, prontuário, document printing and the plan PDF render through Chromium; refusal tests pin `CHROMIUM_PATH` to a missing binary |
+| 4.6 + 4.7 · Withdrawal and prepaid contract | In-clinic pages and public signing by link; the prepaid contract needs the professional's signature first and records both signers |
+| 4.10 · Public signing (all types) | Anamnese, procedure, service contract, withdrawal and prepaid contract steps; drafts only issue a link when the patient can be challenged |
+| 1.3 + 1.4 + 5.9 · Google settings | Google account link/unlink on Segurança, calendar connection and choice on Integrações |
+| 5.10–5.12 · Google Calendar sync | Export after every change, import with sync tokens and unlinked slots, push channels with `/webhooks/google-calendar`, per-minute due sweep and hourly renewal. Only one app should run the sync against the shared database |
+| Agenda · booking shortcuts | Booking form from the agenda and patient rows |
+| 10.4 · Launch readiness | `landing:check-launch`: PHP's five checks plus Chromium, challenge data, minors mode, proxies and storage disks |
 
 ---
 
@@ -248,7 +255,7 @@ first.
 | F1 | `Patient` model + `patients`, `patient_contacts` tables, `for_user` scoping | all of §3.2 onward | `done` |
 | F2 | Object storage (private R2/S3 disk, short-lived URLs) — `Services/StorageService` | photos, documents, archives | `done` — treatment-plan backgrounds, bug-report attachments and unsigned agreement PDFs get their upload function with their own pieces |
 | F3 | `Procedure`, `ProcedurePhoto`, `ProcedureReturn` models + tables | §3.3, gallery, dashboard | `done` |
-| F4 | HTML→PDF rendering (replaces dompdf) | prontuário, plan PDF, signed documents | built: headless Chromium over the DevTools pipe (`support::chromium`; `chromiumoxide` can't parse replies under the framework's `arbitrary_precision`). Needs the Puppeteer add-on and `CHROMIUM_PATH` on Cloud. See [docs/spikes/F4-pdf-rendering.md](spikes/F4-pdf-rendering.md) |
+| F4 | HTML→PDF rendering (replaces dompdf) | prontuário, plan PDF, signed documents | built: headless Chromium over the DevTools pipe (`support::chromium`; `chromiumoxide` can't parse replies under the framework's `arbitrary_precision`). Wired to `PdfRenderer` for signed documents, prontuário, printing and plan PDFs; needs Chromium on the server (`CHROMIUM_PATH`). See [docs/spikes/F4-pdf-rendering.md](spikes/F4-pdf-rendering.md) |
 | F5 | Signature core: `signature_events`, `pending_signatures`, content hash, archiver, QR, append-only guards | §3.4, public signing, verification | `done` |
 | F6 | Google OAuth + Calendar client | sign-in, settings integrations, agenda sync | `done` |
 | F7 | TOTP two-factor + recovery codes | settings Segurança | `done` |
@@ -274,8 +281,8 @@ once their foundations land.
 
 - **1.1 Segurança — password change** · `pages/settings/⚡security` · depends: none · `done`
 - **1.2 Segurança — two-factor** · `⚡two-factor-setup-modal`, `two-factor/⚡recovery-codes` · depends: F7 · `done`
-- **1.3 Segurança — Google account** · `⚡google-connection` · depends: F6
-- **1.4 Integrações — Google Calendar** · `⚡google-calendar` · depends: F6
+- **1.3 Segurança — Google account** · `⚡google-connection` · depends: F6 · `done`
+- **1.4 Integrações — Google Calendar** · `⚡google-calendar` · depends: F6 · `done`
 - **1.5 Plano** · `⚡subscription` · depends: none · `done`
 - **1.6 Delete account** · `⚡delete-user-modal` · depends: F1 (cascades through patient data) · `done` (endpoint only)
 - **1.7 Service catalog** · `⚡service-catalog` · depends: F8 · `done` (the return intervals on that page are 2.6)
@@ -294,7 +301,7 @@ once their foundations land.
   - **2.4.5 Follow-up panel** · `Show::saveFollowUp` · depends: 2.4, F9 · `done`
 - **2.5 Contacts panel** — a panel on the patient page, not its own screen · `Patients/Contacts` · depends: 2.3, 2.4 · `done`
 - **2.6 Return intervals** · `Actions/Patients/SaveReturnIntervals` · depends: F9 · `done`
-- **2.7 Prontuário PDF** · `Patients/Prontuario` · depends: 2.4, F4
+- **2.7 Prontuário PDF** · `Patients/Prontuario` · depends: 2.4, F4 · `done`
 - **2.8 Archive + erasure** — archiving lives on the patient page (`Show::archivePatient`), not the list rows · `ArchivePatient`, `PurgePatientRecords`, `patient_erasures` · depends: 2.3, 2.4 · `done`
 
 ### 3.3 Procedures
@@ -314,11 +321,11 @@ once their foundations land.
 - **4.3 Image authorization** · `Agreements/ImageAuthorization` · depends: 4.2 · *smallest agreement — port it first as the pattern* · `done`
 - **4.4 Anamnese** · `Agreements/Anamnese` · depends: 4.3 · `done`
 - **4.5 Service contract** · `Agreements/ContratoServicos` · depends: 4.3 · `done`
-- **4.6 Withdrawal / interruption** · `Agreements/DesistenciaInterrupcao` · depends: 4.3
-- **4.7 Prepaid contract** · `Agreements/ContratoPagamentoAntecipado` · depends: 4.3, F11 · **large**
+- **4.6 Withdrawal / interruption** · `Agreements/DesistenciaInterrupcao` · depends: 4.3 · `done`
+- **4.7 Prepaid contract** · `Agreements/ContratoPagamentoAntecipado` · depends: 4.3, F11 · **large** · `done`
 - **4.8 Procedure agreement** · `Procedures/Agreement` · depends: 4.3, 3.1 · `done`
 - **4.9 Signing links** · `IssueSigningLink`, `signing-link-share.js` · depends: 4.1 · `done`
-- **4.10 Public signing page** · `Livewire/PublicSign` · depends: 4.9 · **large, split by step** · image authorization `done`; anamnese, procedure, service contract, withdrawal and prepaid contract form steps left
+- **4.10 Public signing page** · `Livewire/PublicSign` · depends: 4.9 · **large, split by step** · `done` (every document type)
 - **4.11 Identity challenge** · `ConfirmSignerIdentity`, `DeclarePatientIdentity` · depends: 4.10 · `done`
 - **4.12 Public verification** · `Signatures/VerifyController` · depends: 4.1 · `done`
 - **4.13 Signed document download** · `DownloadSignedDocumentController` · depends: 4.1, F2 · `done`
@@ -334,10 +341,11 @@ once their foundations land.
 - **5.6 Calendar grid** · `Livewire/Agenda`, `Support/Scheduling/WeekTimeGrid` · depends: 5.1 · `done`
 - **5.7 Drag to move** · `calendar-drag.js`, `MoveAppointment` · depends: 5.6 · `done`
 - **5.8 Link procedure to appointment** · `LinkProcedureToAppointment` · depends: 5.1, 3.1 · `done`
-- **5.9 Google Calendar connection** · `ConnectGoogleCalendar` · depends: F6, 1.4
-- **5.10 Export to Google** · `SyncAppointmentToGoogle`, `ExportAppointmentToGoogle` job · depends: 5.9
-- **5.11 Import from Google** · `ReconcileGoogleCalendarEvents`, `unlinked_google_slots` · depends: 5.9
-- **5.12 Webhook + channel renewal** · `GoogleCalendarWebhookController`, `RenewGoogleCalendarChannels` · depends: 5.11
+- **5.9 Google Calendar connection** · `ConnectGoogleCalendar` · depends: F6, 1.4 · `done`
+- **5.10 Export to Google** · `SyncAppointmentToGoogle`, `ExportAppointmentToGoogle` job · depends: 5.9 · `done`
+- **5.11 Import from Google** · `ReconcileGoogleCalendarEvents`, `unlinked_google_slots` · depends: 5.9 · `done` (slots are stored; showing and linking them is 5.13)
+- **5.12 Webhook + channel renewal** · `GoogleCalendarWebhookController`, `RenewGoogleCalendarChannels` · depends: 5.11 · `done`
+- **5.13 Unlinked Google slots on the agenda** · `unlinked-slot-card`, `LinkUnlinkedGoogleSlot`, `LinkGoogleSlotForm` · depends: 5.11
 
 ### 3.6 Dashboard
 
@@ -350,12 +358,12 @@ once their foundations land.
 
 - **7.1 Document centre** · `Documents/Index`, `ListPatientDocuments` · depends: 4.2 · `done`
 - **7.2 Share links** · `AuthorizeShareLink` · depends: 7.1, 4.9 · `done`
-- **7.3 Printing** · `Documents/PrintController` · depends: 7.1, F4
+- **7.3 Printing** · `Documents/PrintController` · depends: 7.1, F4 · `done`
 - **7.4 Treatment plan list** · `TreatmentPlans/Index` · depends: F1, F8 · `done`
 - **7.5 Create plan** · `TreatmentPlans/Create` · depends: 7.4, F11 · `done`
 - **7.6 Edit plan** · `TreatmentPlans/Edit` · depends: 7.5 · `done`
 - **7.7 Public plan view** · `TreatmentPlans/PublicView` · depends: 7.5 · `done`
-- **7.8 Plan PDF** · `TreatmentPlans/PdfController` · depends: 7.5, F4
+- **7.8 Plan PDF** · `TreatmentPlans/PdfController` · depends: 7.5, F4 · `done`
 - **7.9 Statistics** · `Statistics/Index` · depends: 3.1 · `done`
 
 ### 3.8 Account and onboarding
@@ -381,7 +389,7 @@ once their foundations land.
 - **10.1 Purge stale leads** · `PurgeStaleLeads` · depends: none — leads are ported · `done`
 - **10.2 Purge expired patient records** · `PurgeExpiredPatientRecords` · depends: 2.8 · `done`
 - **10.3 SEO sitemap + robots** · `Seo/*` · depends: none · `done`
-- **10.4 Launch readiness check** · `CheckLaunchReadiness` · depends: most of the above
+- **10.4 Launch readiness check** · `CheckLaunchReadiness` · depends: most of the above · `done`
 
 ---
 
@@ -391,8 +399,6 @@ Anyone picking up work right now can take any of these without waiting:
 
 | Piece | Why it's free |
 | --- | --- |
-| Wiring `PdfRenderer` to Chromium, 2.7 Prontuário PDF, 7.3 Printing, 7.8 Plan PDF | F4 is built |
-| 4.6 Withdrawal, 4.7 Prepaid contract | 4.5 brought the contract helpers |
-| 4.10 form steps for the other documents | the image-authorization flow set the pattern |
-| 1.3 Google account, 1.4 + 5.9 Google Calendar | F6 is done |
-| 5.10–5.12 Calendar export, import, webhook | after 5.9 |
+| 5.13 Unlinked Google slots on the agenda | 5.11 stores the slots; start after the agenda edit-on-click PR, which touches the same files |
+| 8.5 Guided tour | every screen it walks through is ported; do it after the agenda work above lands |
+| Mail over SMTP | the PHP app sends through `MAIL_HOST`; laravel-rust has no SMTP transport, so the app needs its own. Last piece before cutover |
