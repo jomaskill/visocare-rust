@@ -104,7 +104,9 @@ pub async fn store(
     progress.answers = Some(match link.document {
         Document::ImageAuthorization => image_authorization(&request.validate().await?),
         Document::Anamnese => anamnese(request.validate().await?),
-        Document::Procedure | Document::ServiceContract => return Err(laravel::abort(404)),
+        Document::Procedure | Document::ServiceContract | Document::WithdrawalTerm | Document::PrepaidContract => {
+            return Err(laravel::abort(404));
+        }
     });
     progress.save(&session, &link.fingerprint);
 

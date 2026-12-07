@@ -2,7 +2,9 @@ use laravel::prelude::*;
 use laravel::validation::{ValidRequest, invalid};
 
 use crate::http::handlers::signature_documents;
-use crate::support::patient_agreements::{self, AgreementSignature, DocumentAlreadySigned};
+use crate::support::patient_agreements::{
+    self, AgreementSignature, CoSigner, DocumentAlreadySigned, ProfessionalSignatureIsStale,
+};
 use crate::support::pdf::PdfRendererUnavailable;
 use crate::support::procedure_agreements;
 use crate::support::signatures::evidence::Signable;
@@ -31,6 +33,13 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     let mut link = super::resume(&document_type, &model_id, input.request()).await?;
     let progress = Progress::of(&session, &link.fingerprint);
+
+    // The professional's signature went away after the page was opened, so
+    // the page now says the contract is not ready, and nothing is signed.
+    if signing_page::step(&link, &progress)? == Step::ProfessionalSignatureMissing {
+        return Ok(Redirect::back());
+    }
+
     super::expect_step(&link, &progress, Step::Signature)?;
 
     let origin = Origin::of(input.request());
@@ -47,16 +56,22 @@ pub async fn store(
         (Subject::Procedure(procedure), _) => procedure_agreements::sign(procedure, request, false)
             .await
             .map(|agreement| Signable::from(&agreement)),
-        (subject, Some(kind)) => patient_agreements::sign(AgreementSignature {
-            kind,
-            request,
-            form_data: link.form_data(progress.answers.as_ref()),
-            replaces_existing: false,
-            target_agreement_id: match subject {
-                Subject::Draft(draft) => Some(draft.id),
-                _ => None,
+        // The professional signed when the contract was generated, from their
+        // own device and at their own moment: that evidence is read from the
+        // signature they applied, never reconstructed from this request.
+        (subject, Some(kind)) => patient_agreements::sign_with_co_signer(
+            AgreementSignature {
+                kind,
+                request,
+                form_data: link.form_data(progress.answers.as_ref()),
+                replaces_existing: false,
+                target_agreement_id: match subject {
+                    Subject::Draft(draft) => Some(draft.id),
+                    _ => None,
+                },
             },
-        })
+            link.professional_signature.as_ref().map(CoSigner::from_pending),
+        )
         .await
         .map(|agreement| Signable::from(&agreement)),
         (_, None) => return Err(laravel::abort(404)),
@@ -64,6 +79,9 @@ pub async fn store(
 
     let signed = match signed {
         Err(error) if error.is::<DocumentAlreadySigned>() => return Err(laravel::abort(403)),
+        Err(error) if error.is::<ProfessionalSignatureIsStale>() => {
+            invalid!(signature_data => "O contrato foi alterado depois que o profissional o assinou. Peça à clínica que gere o contrato novamente e envie um novo link.")
+        }
         Err(error) if error.is::<PdfRendererUnavailable>() => {
             invalid!(signature_data => "Não foi possível gerar o PDF do documento. A assinatura não foi registrada.")
         }

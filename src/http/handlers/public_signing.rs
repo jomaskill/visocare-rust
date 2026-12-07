@@ -53,7 +53,7 @@ pub async fn show(
 
     let subtitle = match &link.subject {
         Subject::Procedure(procedure) => Some(procedure.category.label()),
-        _ => None,
+        _ => link.document.hint(),
     };
 
     let completed_at = match completion {
@@ -108,7 +108,7 @@ pub async fn show(
 fn actions(link: &SigningLink, step: Step) -> laravel::Result<Value> {
     if matches!(
         step,
-        Step::Revoked | Step::AlreadySigned | Step::BlockedMinor | Step::Complete
+        Step::Revoked | Step::AlreadySigned | Step::ProfessionalSignatureMissing | Step::BlockedMinor | Step::Complete
     ) {
         return Ok(Value::Null);
     }
@@ -167,7 +167,15 @@ async fn resume(document_type: &str, model_id: &str, request: &Request) -> larav
 
     let link = signing_page::open(document_type, model_id, fingerprint, expires).await?;
 
-    laravel::abort_unless(link.status == signing_page::LinkStatus::Open, 403)?;
+    // A contract still missing the professional's signature resolves, so the
+    // signature step can send the signer back to the page that says so.
+    laravel::abort_unless(
+        matches!(
+            link.status,
+            signing_page::LinkStatus::Open | signing_page::LinkStatus::ProfessionalSignatureMissing
+        ),
+        403,
+    )?;
 
     Ok(link)
 }

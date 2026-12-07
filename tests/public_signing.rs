@@ -691,7 +691,7 @@ async fn a_link_signed_with_another_key_or_altered_is_refused(app: Application) 
 }
 
 #[laravel::test]
-async fn types_not_ported_yet_are_not_found(app: Application) -> laravel::Result<()> {
+async fn a_link_to_a_missing_document_is_not_found(app: Application) -> laravel::Result<()> {
     let patient = challengeable().await?;
 
     app.get(link_to("contrato-pagamento-antecipado", patient.id)?)
