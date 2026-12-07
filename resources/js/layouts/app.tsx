@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { ComponentType, ReactNode, SVGProps } from 'react';
 import { toast } from 'sonner';
 
+import { AppTour, startGlobalTour } from '@/components/app-tour';
 import { BugReportDialog } from '@/components/bug-report-dialog';
 import {
     DropdownMenu,
@@ -61,6 +62,16 @@ const items: NavItem[] = [
     { key: 'relatorios', label: 'Relatórios', icon: ChartBarIcon, onMobileBar: false, href: '/statistics' },
 ];
 
+/// The menu links the guided tour points at and walks through.
+const tourAnchors: Partial<Record<NavKey, string>> = {
+    painel: 'nav-dashboard',
+    agenda: 'nav-agenda',
+    pacientes: 'nav-patients',
+    documentos: 'nav-documents',
+    fotos: 'nav-gallery',
+    orcamentos: 'nav-budgets',
+};
+
 /// Admins run the back office and get none of the professional's screens.
 const adminItems: NavItem[] = [
     { key: 'usuarios', label: 'Usuários', icon: UsersIcon, onMobileBar: false, href: '/admin/users' },
@@ -104,7 +115,12 @@ export default function AppLayout({ current, children }: { current: NavKey; chil
                 <div className="border-t border-zinc-100 p-4">
                     {!isAdmin && (
                         <>
-                            <button type="button" className={actionClasses}>
+                            <button
+                                type="button"
+                                data-app-tour-start
+                                onClick={startGlobalTour}
+                                className={actionClasses}
+                            >
                                 <BookOpenTextIcon className="size-4" />
                                 <span>Tour guiado</span>
                             </button>
@@ -119,6 +135,7 @@ export default function AppLayout({ current, children }: { current: NavKey; chil
                     <UserMenu align="start" isAdmin={isAdmin} onReportBug={() => setReporting(true)}>
                         <button
                             type="button"
+                            data-tour="profile-settings"
                             className="flex w-full items-center gap-3 rounded-xl p-2 transition-colors hover:bg-zinc-50"
                         >
                             <Avatar initials={auth?.initials ?? ''} />
@@ -150,9 +167,16 @@ export default function AppLayout({ current, children }: { current: NavKey; chil
                         </button>
                     )}
 
-                    <UserMenu align="end" isAdmin={isAdmin} withAdminLinks onReportBug={() => setReporting(true)}>
+                    <UserMenu
+                        align="end"
+                        isAdmin={isAdmin}
+                        withAdminLinks
+                        withTour
+                        onReportBug={() => setReporting(true)}
+                    >
                         <button
                             type="button"
+                            data-tour="profile-settings"
                             className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-zinc-50"
                         >
                             <Avatar initials={auth?.initials ?? ''} />
@@ -174,6 +198,7 @@ export default function AppLayout({ current, children }: { current: NavKey; chil
                                 <NavLink
                                     key={item.key}
                                     href={item.href}
+                                    data-tour={tourAnchors[item.key]}
                                     aria-current={item.key === current ? 'page' : undefined}
                                     className={`flex min-w-[3.5rem] flex-col items-center gap-0.5 rounded-xl px-3 py-1 transition-colors ${
                                         item.key === current ? 'text-deep-rose' : 'text-zinc-400'
@@ -187,6 +212,8 @@ export default function AppLayout({ current, children }: { current: NavKey; chil
                 </nav>
             )}
 
+            {!isAdmin && <AppTour />}
+
             {!isAdmin && <BugReportDialog open={reporting} onClose={() => setReporting(false)} />}
 
             <Toaster position="top-center" />
@@ -198,12 +225,14 @@ function UserMenu({
     align,
     isAdmin,
     withAdminLinks = false,
+    withTour = false,
     onReportBug,
     children,
 }: {
     align: 'start' | 'end';
     isAdmin: boolean;
     withAdminLinks?: boolean;
+    withTour?: boolean;
     onReportBug: () => void;
     children: ReactNode;
 }) {
@@ -213,8 +242,15 @@ function UserMenu({
             <DropdownMenuContent align={align} side="top" className="w-56">
                 {!isAdmin && (
                     <>
+                        {withTour && (
+                            <DropdownMenuItem data-app-tour-start onSelect={startGlobalTour}>
+                                Tour guiado
+                            </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem asChild>
-                            <Link href="/settings">Configurações</Link>
+                            <Link href="/settings" data-tour="nav-settings">
+                                Configurações
+                            </Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem asChild>
                             <Link href="/settings/catalog">Catálogo de Serviços</Link>
@@ -245,6 +281,7 @@ function SidebarItem({ item, current }: { item: NavItem; current: NavKey }) {
     return (
         <NavLink
             href={item.href}
+            data-tour={tourAnchors[item.key]}
             aria-current={active ? 'page' : undefined}
             className={`relative my-px flex h-8 w-full items-center gap-3 rounded-lg border px-3 py-0 text-start ${
                 active
@@ -268,6 +305,7 @@ function NavLink({
     children: ReactNode;
     className?: string;
     'aria-current'?: 'page';
+    'data-tour'?: string;
 }) {
     if (!href) {
         return <span {...props}>{children}</span>;

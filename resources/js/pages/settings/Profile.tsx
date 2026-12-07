@@ -104,7 +104,7 @@ export default function Profile({
 
     return (
         <AppLayout current="painel">
-            <div className="mx-auto max-w-4xl space-y-6 pb-10">
+            <div className="mx-auto max-w-4xl space-y-6 pb-10" data-tour-page="settings">
                 <div>
                     <h1 className="font-serif text-2xl font-semibold text-charcoal">Configurações</h1>
                     <p className="mt-0.5 text-sm text-zinc-400">
@@ -116,6 +116,7 @@ export default function Profile({
                     <div
                         role="tablist"
                         aria-label="Seções das configurações"
+                        data-tour="settings-tabs"
                         className="inline-flex min-w-max gap-1 rounded-2xl border border-muted-beige bg-white p-1 shadow-sm"
                     >
                         {tabs.map((item) => (
@@ -124,6 +125,7 @@ export default function Profile({
                                 type="button"
                                 role="tab"
                                 id={`settings-tab-${item.key}`}
+                                data-settings-tab={item.key}
                                 aria-controls={`settings-panel-${item.key}`}
                                 aria-selected={tab === item.key}
                                 tabIndex={tab === item.key ? 0 : -1}
@@ -140,64 +142,64 @@ export default function Profile({
                     </div>
                 </div>
 
-                {tab === 'profile' && (
-                    <section
-                        id="settings-panel-profile"
-                        role="tabpanel"
-                        aria-labelledby="settings-tab-profile"
-                        className="space-y-6"
-                    >
-                        <ProfessionalData councils={councils} profile={profile} />
-                        <ElectronicTerms terms={electronicTerms} />
-                        <ProfessionalSignature signatureData={profile.signatureData} />
-                    </section>
-                )}
+                <section
+                    id="settings-panel-profile"
+                    data-tour="settings-panel-profile"
+                    hidden={tab !== 'profile'}
+                    role="tabpanel"
+                    aria-labelledby="settings-tab-profile"
+                    className="space-y-6"
+                >
+                    <ProfessionalData councils={councils} profile={profile} />
+                    <ElectronicTerms terms={electronicTerms} />
+                    <ProfessionalSignature signatureData={profile.signatureData} />
+                </section>
 
-                {tab === 'security' && (
-                    <section
-                        id="settings-panel-security"
-                        role="tabpanel"
-                        aria-labelledby="settings-tab-security"
-                        className="space-y-6"
-                    >
-                        <PasswordForm />
-                        <TwoFactorSettings state={twoFactor} />
-                    </section>
-                )}
+                <section
+                    id="settings-panel-security"
+                    data-tour="settings-panel-security"
+                    hidden={tab !== 'security'}
+                    role="tabpanel"
+                    aria-labelledby="settings-tab-security"
+                    className="space-y-6"
+                >
+                    <PasswordForm />
+                    <TwoFactorSettings state={twoFactor} />
+                </section>
 
-                {tab === 'integrations' && (
-                    <section
-                        id="settings-panel-integrations"
-                        role="tabpanel"
-                        aria-labelledby="settings-tab-integrations"
-                        className="space-y-6"
-                    >
-                        <GoogleAccountSection state={googleAccount} />
-                        <GoogleCalendarSection state={googleCalendar} />
-                    </section>
-                )}
+                <section
+                    id="settings-panel-integrations"
+                    data-tour="settings-panel-integrations"
+                    hidden={tab !== 'integrations'}
+                    role="tabpanel"
+                    aria-labelledby="settings-tab-integrations"
+                    className="space-y-6"
+                >
+                    <GoogleAccountSection state={googleAccount} />
+                    <GoogleCalendarSection state={googleCalendar} />
+                </section>
 
-                {tab === 'subscription' && (
-                    <section
-                        id="settings-panel-subscription"
-                        role="tabpanel"
-                        aria-labelledby="settings-tab-subscription"
-                        className="space-y-6"
-                    >
-                        <Card>
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <CardTitle>Seu plano</CardTitle>
-                                    <p className="mt-0.5 text-xs text-zinc-400">O plano associado à sua conta</p>
-                                </div>
-                                <Badge color="rose">{plan}</Badge>
+                <section
+                    id="settings-panel-subscription"
+                    data-tour="settings-panel-subscription"
+                    hidden={tab !== 'subscription'}
+                    role="tabpanel"
+                    aria-labelledby="settings-tab-subscription"
+                    className="space-y-6"
+                >
+                    <Card>
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <CardTitle>Seu plano</CardTitle>
+                                <p className="mt-0.5 text-xs text-zinc-400">O plano associado à sua conta</p>
                             </div>
-                            <p className="text-sm text-zinc-500">
-                                A gestão e a cobrança da assinatura estarão disponíveis em breve.
-                            </p>
-                        </Card>
-                    </section>
-                )}
+                            <Badge color="rose">{plan}</Badge>
+                        </div>
+                        <p className="text-sm text-zinc-500">
+                            A gestão e a cobrança da assinatura estarão disponíveis em breve.
+                        </p>
+                    </Card>
+                </section>
             </div>
         </AppLayout>
     );

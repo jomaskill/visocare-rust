@@ -68,6 +68,7 @@ export function TodayAgenda({
     return (
         <section
             data-agenda-panel
+            data-tour="dashboard-today-agenda"
             className="w-full overflow-hidden rounded-2xl border border-zinc-100 bg-white shadow-sm sm:max-w-3xl"
         >
             <div className="space-y-3 border-b border-zinc-100 px-4 py-3 sm:px-5">
