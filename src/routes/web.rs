@@ -328,6 +328,7 @@ pub fn routes(route: &mut Router) {
         route.get("/treatment-plans", treatment_plans::index);
         route.get("/gallery", crate::http::handlers::gallery::index);
         route.get("/documents", crate::http::handlers::documents::index);
+        route.get("/print/{type}/{model_id}", crate::http::handlers::print::show);
         route.get("/agenda", crate::http::handlers::agenda::index);
         route.post(
             "/appointments/{appointment}/moves",

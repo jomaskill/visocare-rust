@@ -1,0 +1,33 @@
+{#-
+    The wording used before September 2026, kept only so that documents signed
+    under it reprint as they were signed. Do not use for new signatures: it
+    bundles clinical record-keeping with commercial publication in a single
+    take-it-or-leave-it paragraph, which LGPD art. 8º, § 4º does not allow.
+-#}
+{% extends agreement_layout %}
+
+{% block doc_title %}
+    <h1>Termo de Autorização <span style="color:#8B2020">de Uso de Imagem</span></h1>
+{% endblock %}
+
+{% block content %}
+    <div class="intro">
+        Eu, <strong>{{ patient.name }}</strong>{% if patient.cpf %}, portador(a) do CPF nº {{ patient.cpf }},{% else %},{% endif %}
+        autorizo o uso da minha imagem (ou do menor sob minha responsabilidade), para acompanhar: Antes e Depois do
+        Tratamento a Ser Realizado.
+    </div>
+
+    <div class="section">
+        Autorizo Somente Para que seja usada a minha imagem para acompanhamento de Tratamento sem que seja Exposto(a)
+        em qualquer Rede, ou Mídias Social.
+    </div>
+
+    <div class="footer-text">
+        <span class="section-label">* Autorizo Também</span> o Uso em Fotos ou Filme, Independentemente da Finalidade
+        Comercial; a presente autorização é concedida a Título gratuito, abrangendo o uso de imagem acima mencionada
+        em todo território Nacional e no Exterior, em todas as suas modalidades e, em destaque, das seguintes formas:
+        1 Home Page; 2 Instagram; 3 divulgação em geral: Facebook e outras mídias. Por esta sei a expressão da minha
+        vontade declaro que autorizo o uso acima descrito sem que nada haja a ser reclamado a título de direitos
+        conexos à minha imagem ou qualquer outro.
+    </div>
+{% endblock %}
