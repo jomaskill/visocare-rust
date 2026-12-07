@@ -31,6 +31,42 @@ pub fn routes(route: &mut Router) {
         crate::http::handlers::treatment_plans::public_view::show,
     );
 
+    route
+        .get(
+            "/assinar/{document_type}/{model_id}",
+            crate::http::handlers::public_signing::show,
+        )
+        .middleware(laravel::http::middleware::ValidateSignature)
+        .middleware(Throttle::per_minute(30).bucket("public-sign"));
+    route
+        .post(
+            "/assinar/{document_type}/{model_id}/identidade",
+            crate::http::handlers::public_signing::identity::store,
+        )
+        .middleware(laravel::http::middleware::ValidateSignature)
+        .middleware(Throttle::per_minute(30).bucket("public-sign"));
+    route
+        .post(
+            "/assinar/{document_type}/{model_id}/responsavel",
+            crate::http::handlers::public_signing::guardian::store,
+        )
+        .middleware(laravel::http::middleware::ValidateSignature)
+        .middleware(Throttle::per_minute(30).bucket("public-sign"));
+    route
+        .post(
+            "/assinar/{document_type}/{model_id}/respostas",
+            crate::http::handlers::public_signing::answers::store,
+        )
+        .middleware(laravel::http::middleware::ValidateSignature)
+        .middleware(Throttle::per_minute(30).bucket("public-sign"));
+    route
+        .post(
+            "/assinar/{document_type}/{model_id}/assinatura",
+            crate::http::handlers::public_signing::signature::store,
+        )
+        .middleware(laravel::http::middleware::ValidateSignature)
+        .middleware(Throttle::per_minute(30).bucket("public-sign"));
+
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", session::create);
         route.post("/login", session::store);
