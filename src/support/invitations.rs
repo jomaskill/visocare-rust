@@ -13,13 +13,15 @@ use crate::support::legal_time::TIMEZONE;
 use crate::support::whatsapp;
 
 /// Who an invite goes to, the PHP `InviteDispatch`. With a lead, the lead is
-/// stamped as invited alongside.
+/// stamped as invited alongside. With an invitation, that row is the one
+/// refreshed, as a resend does; otherwise the recipient's latest is.
 pub struct Dispatch<'a> {
     pub admin: &'a User,
     pub recipient_name: String,
     pub recipient_email: String,
     pub expiry_hours: i64,
     pub lead: Option<&'a mut Lead>,
+    pub invitation: Option<Invitation>,
     pub phone: Option<String>,
 }
 
@@ -34,6 +36,7 @@ pub async fn send(dispatch: Dispatch<'_>) -> laravel::Result<String> {
         recipient_email,
         expiry_hours,
         mut lead,
+        invitation,
         phone,
     } = dispatch;
 
@@ -66,6 +69,7 @@ pub async fn send(dispatch: Dispatch<'_>) -> laravel::Result<String> {
         }
 
         let invitation = record(
+            invitation,
             admin,
             &recipient_name,
             &recipient_email,
@@ -87,6 +91,7 @@ pub async fn send(dispatch: Dispatch<'_>) -> laravel::Result<String> {
 }
 
 async fn record(
+    target: Option<Invitation>,
     admin: &User,
     recipient_name: &str,
     recipient_email: &str,
@@ -94,16 +99,12 @@ async fn record(
     phone: Option<&str>,
     expires_at: Timestamp,
 ) -> laravel::Result<Invitation> {
-    let email = recipient_email.to_lowercase();
+    let target = match target {
+        Some(invitation) => Some(invitation),
+        None => latest_for(recipient_email).await?,
+    };
 
-    let latest = Invitation::query()
-        .filter(db::raw!("lower(recipient_email) = {email}"))
-        .order_by(Invitation::sent_at.desc())
-        .order_by(Invitation::id.desc())
-        .first()
-        .await?;
-
-    let Some(mut invitation) = latest else {
+    let Some(mut invitation) = target else {
         return create!(Invitation {
             invited_by_user_id: admin.id,
             lead_id: lead_id,
@@ -127,6 +128,26 @@ async fn record(
     .await?;
 
     Ok(invitation)
+}
+
+async fn latest_for(recipient_email: &str) -> laravel::Result<Option<Invitation>> {
+    let email = recipient_email.to_lowercase();
+
+    Invitation::query()
+        .filter(db::raw!("lower(recipient_email) = {email}"))
+        .order_by(Invitation::sent_at.desc())
+        .order_by(Invitation::id.desc())
+        .first()
+        .await
+}
+
+/// The validity an admin picked, in hours. Anything outside the allow-list
+/// falls back to 72 hours, as the Livewire modals do.
+pub fn expiry_hours(selected: Option<&str>) -> i64 {
+    selected
+        .and_then(|hours| hours.parse().ok())
+        .filter(|hours| Lead::INVITE_EXPIRY_HOURS.contains(hours))
+        .unwrap_or(Lead::DEFAULT_INVITE_EXPIRY_HOURS)
 }
 
 /// `26/09/2026 às 22:30`, the moment an invite closes, in Brasília time.

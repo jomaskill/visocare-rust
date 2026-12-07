@@ -5,7 +5,7 @@ use laravel::inertia::{self, Page, props};
 use serde::Serialize;
 
 use crate::http::handlers::admin::short;
-use crate::models::{Invitation, User};
+use crate::models::{Invitation, LeadStatus, User};
 use crate::support::invitations;
 
 pub mod beta_tester;
@@ -36,11 +36,11 @@ struct InvitationRow {
     expires_at: Option<String>,
     is_expired: bool,
     status_label: &'static str,
+    can_resend: bool,
 }
 
 /// Every account, unpaginated as in the PHP screen, plus the history of
-/// invites the admins have sent. Sending, resending and editing invites wait
-/// for the lead invite piece.
+/// invites the admins have sent.
 pub async fn index(Authenticated(admin): Authenticated<User>) -> laravel::Result<Page> {
     head::merge(Head::new().title("Usuários").hidden_from_robots());
 
@@ -70,6 +70,7 @@ pub async fn index(Authenticated(admin): Authenticated<User>) -> laravel::Result
         .collect();
 
     let invitations = Invitation::query()
+        .with(Invitation::lead)
         .order_by(Invitation::sent_at.desc())
         .order_by(Invitation::id.desc())
         .paginate(25)
@@ -91,7 +92,13 @@ async fn admin_ids() -> laravel::Result<Vec<i64>> {
 }
 
 fn invitation_row(invitation: Invitation) -> InvitationRow {
+    let registered = invitation
+        .lead
+        .as_ref()
+        .is_some_and(|lead| lead.status == LeadStatus::Registered);
+
     InvitationRow {
+        can_resend: !registered,
         id: invitation.id,
         is_expired: invitation.is_expired(),
         status_label: invitation.status_label(),
