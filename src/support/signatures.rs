@@ -16,7 +16,10 @@ use sha2::{Digest, Sha256};
 
 /// Stamped onto every signature event. Bump it whenever the legal text of any
 /// agreement PDF changes, so an old event still says which wording it signed.
-pub const TEMPLATE_VERSION: &str = "2026.09.20";
+/// It also tells the PHP app's dompdf prints (`2026.09.20`) from the ones
+/// Chromium prints here; both are verified against their archived bytes,
+/// never against a reprint.
+pub const TEMPLATE_VERSION: &str = "2026.12.07";
 
 /// The professional's standing acceptance, held once on their account rather
 /// than ticked per document.
