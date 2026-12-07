@@ -86,7 +86,7 @@ struct TimedEntry {
 #[derive(Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 enum TimelineItem {
-    Appointment { appointment: Card },
+    Appointment { appointment: Box<Card> },
     Slot { slot: SlotCard },
 }
 
@@ -411,7 +411,7 @@ fn timeline(
             duration_minutes: i32::from(appointment.duration_minutes),
         });
         blocks.push(TimelineItem::Appointment {
-            appointment: card(appointment, today)?,
+            appointment: Box::new(card(appointment, today)?),
         });
     }
 
