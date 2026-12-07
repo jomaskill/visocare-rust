@@ -4,9 +4,13 @@ import { Fragment, useCallback, useState } from 'react';
 import { toast } from 'sonner';
 
 import { DayDetail, type DayDetailData } from '@/components/dashboard/day-detail';
-import { AppointmentForm, type AppointmentFormTarget } from '@/components/scheduling/appointment-form';
+import {
+    AppointmentForm,
+    type AppointmentFormTarget,
+    loadEditableAppointment,
+} from '@/components/scheduling/appointment-form';
 import { CalendarBlock, EntryBlock, draggableAttributes, entryKey } from '@/components/scheduling/calendar-block';
-import type { CalendarDay } from '@/components/scheduling/calendar-block';
+import type { AppointmentEntry, CalendarDay } from '@/components/scheduling/calendar-block';
 import { DragGhost, draggableClasses, dropActiveClasses, useCalendarDrag } from '@/components/scheduling/calendar-drag';
 import type { MoveAppointment } from '@/components/scheduling/calendar-drag';
 import { DayHeader, PIXELS_PER_MINUTE, WeekTimeGrid } from '@/components/scheduling/week-time-grid';
@@ -110,6 +114,26 @@ export default function Index({
         setBooking(target);
     };
 
+    const editAppointment = async (appointmentId: number) => {
+        const appointment = await loadEditableAppointment(appointmentId).catch(() => undefined);
+
+        if (appointment === undefined) {
+            toast.error('Não foi possível abrir este agendamento.');
+        } else if (appointment === null) {
+            toast.warning('Este agendamento não existe mais.');
+            router.reload();
+        } else {
+            setBooking({ appointment });
+        }
+    };
+
+    const openAppointment = (entry: AppointmentEntry) => editAppointment(entry.id);
+
+    const editFromDay = (appointmentId: number) => {
+        closeDay();
+        void editAppointment(appointmentId);
+    };
+
     return (
         <AppLayout current="agenda">
             <div className="mx-auto max-w-4xl space-y-5 pb-6" data-tour-page="agenda">
@@ -210,13 +234,19 @@ export default function Index({
                                 nowMinute={nowMinute}
                                 initialScrollMinute={initialScrollMinute}
                                 onShowDay={showDay}
+                                onOpenAppointment={openAppointment}
                                 onPickSlot={(scheduledOn, startsAt) => setBooking({ scheduledOn, startsAt })}
                                 onMove={move}
                             />
                         </div>
                     ) : (
                         <div data-tour="agenda-grid">
-                            <MonthGrid weeks={weeks} onShowDay={showDay} onMove={move} />
+                            <MonthGrid
+                                weeks={weeks}
+                                onShowDay={showDay}
+                                onOpenAppointment={openAppointment}
+                                onMove={move}
+                            />
 
                             {isEmpty && (
                                 <div className="flex flex-col items-center gap-2 border-t border-zinc-100 py-10">
@@ -234,6 +264,7 @@ export default function Index({
                 open={dayDetail !== null && dayDetail !== dismissed}
                 onClose={closeDay}
                 onBook={bookReturn}
+                onEdit={editFromDay}
             />
 
             <AppointmentForm target={booking} today={today} onClose={() => setBooking(null)} />
@@ -244,10 +275,12 @@ export default function Index({
 function MonthGrid({
     weeks,
     onShowDay,
+    onOpenAppointment,
     onMove,
 }: {
     weeks: CalendarDay[][];
     onShowDay: (day: CalendarDay) => void;
+    onOpenAppointment: (appointment: AppointmentEntry) => void;
     onMove: MoveAppointment;
 }) {
     const drag = useCalendarDrag<HTMLDivElement>(PIXELS_PER_MINUTE, onMove);
@@ -295,10 +328,14 @@ function MonthGrid({
                                                     className={draggableClasses}
                                                     {...draggableAttributes(entry, day.date)}
                                                 >
-                                                    <CalendarBlock appointment={entry} />
+                                                    <CalendarBlock appointment={entry} onOpen={onOpenAppointment} />
                                                 </div>
                                             ) : (
-                                                <EntryBlock key={entryKey(entry)} entry={entry} />
+                                                <EntryBlock
+                                                    key={entryKey(entry)}
+                                                    entry={entry}
+                                                    onOpenAppointment={onOpenAppointment}
+                                                />
                                             ),
                                         )}
                                         {overflow > 0 && (

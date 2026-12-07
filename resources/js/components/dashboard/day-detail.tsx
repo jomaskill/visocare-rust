@@ -25,11 +25,13 @@ export function DayDetail({
     open,
     onClose,
     onBook,
+    onEdit,
 }: {
     detail: DayDetailData | null;
     open: boolean;
     onClose: () => void;
     onBook: (target: AppointmentFormTarget) => void;
+    onEdit?: (appointmentId: number) => void;
 }) {
     return (
         <Dialog open={open && detail !== null} onOpenChange={(next) => !next && onClose()}>
@@ -40,7 +42,12 @@ export function DayDetail({
 
                 <div className="space-y-2">
                     {detail?.appointments.map((appointment) => (
-                        <AppointmentCard key={appointment.id} appointment={appointment} context="calendar" />
+                        <AppointmentCard
+                            key={appointment.id}
+                            appointment={appointment}
+                            context="calendar"
+                            onEdit={onEdit}
+                        />
                     ))}
 
                     {detail?.returns.map((item) => (

@@ -34,6 +34,24 @@ export interface AppointmentFormTarget {
     appointment?: EditableAppointment;
 }
 
+/**
+ * The visit as saved now, for the dialog to edit, or `null` once it is gone
+ * or belongs to another professional.
+ */
+export async function loadEditableAppointment(appointmentId: number): Promise<EditableAppointment | null> {
+    const response = await fetch(`/appointments/${appointmentId}/edit`, { headers: { Accept: 'application/json' } });
+
+    if (response.status === 404) {
+        return null;
+    }
+
+    if (!response.ok) {
+        throw new Error(`Could not load appointment ${appointmentId}`);
+    }
+
+    return (await response.json()) as EditableAppointment;
+}
+
 interface PatientChoice {
     id: number;
     name: string;

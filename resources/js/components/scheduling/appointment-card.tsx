@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { CircleCheck, CircleX, RefreshCw, TriangleAlert } from 'lucide-react';
+import { CircleCheck, CircleX, RefreshCw, SquarePen, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -73,15 +73,17 @@ const statusTones: Partial<Record<AppointmentState, string>> = {
 };
 
 /**
- * The `x-scheduling.appointment-card` Blade component. The edit button
- * belongs to the piece that ports the appointment modal.
+ * The `x-scheduling.appointment-card` Blade component. The edit button shows
+ * where the page hosts the appointment dialog and passes `onEdit`.
  */
 export function AppointmentCard({
     appointment,
     context,
+    onEdit,
 }: {
     appointment: AppointmentCardData;
     context: AppointmentCardContext;
+    onEdit?: (appointmentId: number) => void;
 }) {
     const missed = appointment.state === 'faltou' || appointment.state === 'cancelado';
     const [pending, setPending] = useState<AppointmentPill | AppointmentUndo | null>(null);
@@ -119,6 +121,7 @@ export function AppointmentCard({
     }
 
     const whatsappUrl = context === 'tomorrow' ? appointment.whatsappUrl : null;
+    const editable = onEdit !== undefined && !appointment.isMuted;
 
     function recordWhatsAppOpened() {
         router.post(`${url}/whatsapp-opening`, {}, { preserveScroll: true });
@@ -159,7 +162,7 @@ export function AppointmentCard({
                         <p className="text-sm font-medium whitespace-normal text-charcoal">{appointment.title}</p>
                     </div>
 
-                    {(appointment.needsReview || whatsappUrl !== null) && (
+                    {(appointment.needsReview || whatsappUrl !== null || editable) && (
                         <div className="flex shrink-0 items-center gap-3">
                             {appointment.needsReview && (
                                 <TooltipProvider>
@@ -187,6 +190,17 @@ export function AppointmentCard({
                                 >
                                     <WhatsAppIcon className="size-4.5" />
                                 </a>
+                            )}
+
+                            {editable && (
+                                <button
+                                    type="button"
+                                    onClick={() => onEdit(appointment.id)}
+                                    aria-label="Editar agendamento"
+                                    className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-full text-zinc-400 transition-colors before:absolute before:-inset-1.5 hover:bg-zinc-50 active:scale-95"
+                                >
+                                    <SquarePen className="size-4.5" />
+                                </button>
                             )}
                         </div>
                     )}
