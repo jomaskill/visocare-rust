@@ -11,8 +11,6 @@ use laravel::schedule::{self, Schedule, TaskResult};
 
 #[schedule::tasks]
 fn schedule(schedule: &mut Schedule) {
-    schedule.command("inspire").hourly();
-
     // A signature nobody ever checks is a promise nobody ever tested, so the
     // archived bytes are re-hashed nightly and a mismatch is shouted about.
     schedule

@@ -466,6 +466,10 @@ pub fn routes(route: &mut Router) {
                 crate::http::handlers::admin::users::suspension::destroy,
             );
             route.get("/rede", crate::http::handlers::admin::network::index);
+            route.get(
+                "/reports/{bug_report}/attachment",
+                crate::http::handlers::admin::reports::attachment::show,
+            );
             route.post(
                 "/users/{user}/beta-tester",
                 crate::http::handlers::admin::users::beta_tester::store,

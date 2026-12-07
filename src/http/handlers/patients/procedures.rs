@@ -18,7 +18,7 @@ use crate::models::{
     ProcedurePhoto, User,
 };
 use crate::support::returns::ReturnIntervals;
-use crate::support::{dates, face_markers, legal_time, money, storage};
+use crate::support::{dates, face_markers, legal_time, money, procedure_agreements, storage};
 
 /// The new-procedure form: its details step and the photos step.
 #[laravel::input]
@@ -105,6 +105,10 @@ pub fn form(
                 "category": appointment.category,
             })),
             categories => ProcedureCategory::ALL.map(|category| json!({ "value": category, "label": category.label() })),
+            agreementCategories => ProcedureCategory::ALL
+                .into_iter()
+                .filter(|category| procedure_agreements::document_view(*category).is_some())
+                .collect::<Vec<_>>(),
             paymentMethods => PaymentMethod::ALL.map(|method| json!({ "value": method, "label": method.label() })),
             inks => face_markers::INK_COLORS,
             expectedReturn => inertia::optional(async move || expected_return(user.id, preview).await),

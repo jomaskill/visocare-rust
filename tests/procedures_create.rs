@@ -44,6 +44,24 @@ async fn the_form_opens_with_the_choices(app: Application) -> laravel::Result<()
 }
 
 #[laravel::test]
+async fn the_consent_step_knows_which_categories_have_a_term(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let patient = create!(Patient::factory() { user: &user }).await?;
+
+    app.get(format!("/patients/{}/procedures/create", patient.id))
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("procedures/Create")
+        .has_count("agreementCategories", 12)
+        .equals("agreementCategories.0", "toxina_botulinica")
+        .equals("agreementCategories.11", "lipo_enzimatica");
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_professional_records_a_procedure(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let patient = create!(Patient::factory() {
