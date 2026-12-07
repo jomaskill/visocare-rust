@@ -1,4 +1,4 @@
-import { BadgeCheck, CircleCheck, Download, Info, Link2Off } from 'lucide-react';
+import { BadgeCheck, CircleCheck, Download, Info, Link2Off, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 
 import type { AnamneseAnswers } from '@/components/agreements/anamnese-questionnaire';
@@ -19,6 +19,7 @@ import PublicPageLayout from '../../layouts/public-page';
 type Step =
     | 'revoked'
     | 'already_signed'
+    | 'professional_signature_missing'
     | 'identity'
     | 'blocked_minor'
     | 'guardian'
@@ -62,9 +63,13 @@ interface Props {
  * the clinic sent, proving who they are first.
  */
 export default function Sign(props: Props) {
+    // The contract is a full A4 document, so it gets the room to render at its
+    // own size instead of being squeezed into a phone column.
+    const wide = props.document.type === 'contrato-pagamento-antecipado';
+
     return (
-        <PublicPageLayout>
-            <div className="mx-auto max-w-lg space-y-5">
+        <PublicPageLayout wide={wide}>
+            <div className={wide ? 'space-y-5' : 'mx-auto max-w-lg space-y-5'}>
                 <Current {...props} />
             </div>
         </PublicPageLayout>
@@ -103,6 +108,16 @@ function Current({
                 </StatusCard>
             );
 
+        case 'professional_signature_missing':
+            return (
+                <StatusCard icon={TriangleAlert} tone="amber" title="Este contrato ainda não está pronto">
+                    <p className="text-sm leading-relaxed text-zinc-500">
+                        A assinatura do profissional não consta neste contrato, e um contrato tem que ser assinado pelas
+                        duas partes. Peça à clínica que gere o contrato novamente e envie um novo link.
+                    </p>
+                </StatusCard>
+            );
+
         case 'revoked':
             return (
                 <StatusCard icon={Link2Off} tone="zinc" title="Este link foi cancelado">
@@ -124,7 +139,11 @@ function Current({
 
         case 'complete':
             return (
-                <StatusCard icon={CircleCheck} tone="green" title="Termo assinado!">
+                <StatusCard
+                    icon={CircleCheck}
+                    tone="green"
+                    title={document.type === 'contrato-pagamento-antecipado' ? 'Contrato assinado!' : 'Termo assinado!'}
+                >
                     <p className="text-sm leading-relaxed text-zinc-500">
                         Obrigado. Suas informações foram registradas com segurança.
                     </p>
