@@ -1,0 +1,123 @@
+{% extends agreement_layout %}
+
+{% block doc_title %}
+    <h1>Termo de Consentimento Informado <span style="color:#8B2020">Bioestimulador</span></h1>
+    <h2>Hidroxiapatita de Cálcio · Ácido Poli-L-Láctico · Policaprolactona (Ellansé)</h2>
+{% endblock %}
+
+{% block content %}
+
+    <div class="intro">
+        O presente Termo de Consentimento Informado e Esclarecido, sob a supervisão do(a) profissional
+        infra-assinado(a), tem o objetivo de cumprir o dever ético e legal de informar ao paciente
+        <strong>{{ patient.name }}</strong>{% if patient.cpf %}, CPF nº {{ patient.cpf }},{% else %},{% endif %}
+        quanto aos principais aspectos relacionados ao procedimento de Bioestimulador descrito acima.
+    </div>
+
+    <div class="section">
+        <span class="section-label">1. INFORMAÇÕES GERAIS DO PROCEDIMENTO:</span>
+        <div class="sub-item">
+            <strong>Hidroxiapatita de Cálcio (CaHA)</strong> — conhecida no Brasil pelos nomes comerciais
+            Radiesse® ou Rennova® Diamond Lido, aprovada pela ANVISA. É um bioestimulador de colágeno injetável
+            sintético que atua na região local, sendo um gel carreador que começa a se dissipar de forma gradual
+            cerca de 2 a 3 meses após a aplicação, deixando apenas as microesferas que estimulam a formação do
+            novo colágeno. É um material reabsorvível, sendo absorvido completamente pelo organismo até 18 meses
+            após a aplicação.
+        </div>
+        <div class="sub-item" style="margin-top:8px;">
+            <strong>Ácido Poli-L-Láctico (PLLA)</strong> — bioestimulador composto por um polímero de Ácido
+            Poli-L-Láctico (PLLA) BIOCOMPATÍVEL e BIODEGRADÁVEL. É um dos tratamentos mais eficientes do mercado
+            para quem está procurando rejuvenescer a pele ou até mesmo melhorar a flacidez da região de face e
+            pescoço. A aplicação apresenta durabilidade média de 08 a 12 meses, podendo variar de acordo com o
+            movimento dinâmico da área injetada e metabolismo do paciente. São necessárias no mínimo três sessões,
+            com o intervalo de 30 dias entre elas, podendo variar de acordo com avaliação do profissional.
+        </div>
+        <div class="sub-item" style="margin-top:8px;">
+            <strong>Policaprolactona / Ellansé</strong> — produto utilizado para harmonizar o volume facial, ou
+            preencher sulcos, resultantes de fermentação biológica, altamente purificado e hipoalergênico. O produto
+            contendo preenjá próprio para uso, sendo aplicado diretamente no local desejado após assepsia.
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">2. DECLARAÇÕES DO PACIENTE:</span> DECLARO ter sido suficientemente
+        esclarecido(a) pelo profissional a respeito da modalidade de tratamento que será aplicada, de maneira
+        que livremente me submeto ao procedimento indicado. DECLARO ainda, livre de qualquer coação e
+        constrangimento ao procedimento e à minha autorização em questão, que sou conhecedor dos meus
+        princípios, indicações, riscos, complicações e resultados, bem como a profissional forneceu-me as
+        informações referentes a cada um desses itens.
+    </div>
+
+    <div class="section">
+        <span class="section-label">3. PRINCÍPIOS E INDICAÇÕES:</span> Estou ciente que os resultados
+        esperados apresentam uma resposta individual, portanto, poderão não se concretizar em razão da resposta
+        biológica do meu organismo, variação das minhas condições genéticas, minha anatomia facial e de cada
+        área de pele, existindo a possibilidade de ser necessária uma complementação da técnica e/ou do produto.
+    </div>
+
+    <div class="section">
+        <span class="section-label">4. RISCOS E COMPLICAÇÕES:</span> Declaro estar plenamente ciente de que o
+        procedimento a ser realizado, como qualquer procedimento minimamente invasivo, traz a possibilidade de
+        ocorrência de riscos e complicações:
+        <div class="sub-item"><strong>Gerais:</strong> 1. Hematomas; 2. Edema; 3. Eritema; 4. Dor; 5. Vermelhidão;
+        6. Inchaços; 7. Sensibilidade; 8. Disfunção binocular</div>
+        <div class="sub-item"><strong>Específicos:</strong> 1. Nódulos; 2. Reação Alérgica; 3. Complicações
+        Oculares; 4. Necrose; 5. Assimetria; 6. Granulomas; 7. Sangramento; 8. Infecção; 9. Embolia pulmonar</div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">5. CONTRAINDICAÇÕES:</span> Estou devidamente esclarecido(a) das seguintes
+        contraindicações do procedimento: presença de inflamação ou infecção aguda e/ou crônica na área a ser
+        tratada; pacientes com hipersensibilidade a qualquer dos componentes da fórmula; pacientes com distúrbios
+        da pele que causam diminuição da cicatrização ou formação de cicatrizes hipertróficas; pacientes em vias
+        vasogênicas; uso do ácido acetilsalicílico ou outros medicamentos que possam inibir o processo de
+        cicatrização; em mulheres grávidas ou em fase de amamentação e pessoas com alergia conhecida a
+        Hidroxiapatita de Cálcio; em portadores de doenças autoimunes como doenças reumáticas ativas tipo lupus
+        eritematoso sistêmico e cutâneo.
+    </div>
+
+    <div class="section">
+        <span class="section-label">6. CUIDADOS PRÉ E PÓS-PROCEDIMENTAIS:</span>
+        <strong>PRÉ-PROCEDIMENTO:</strong> Quando possível e a critério do médico, suspender anticoagulantes e
+        anti-inflamatórios não hormonais de sete a dez dias antes do procedimento para evitar aumento de
+        sangramento. Remover toda a maquiagem e outros contaminantes potenciais presentes na pele devem ser
+        removidos. Evitar bebida alcoólica 2 (dois) dias antes.
+        <br>
+        <strong>PÓS-PROCEDIMENTO:</strong>
+        <div class="sub-item">a. Evitar temperaturas como banhos escaldantes, saunas e sol ou temperaturas muito baixas.</div>
+        <div class="sub-item">b. Massagear a área da aplicação, 5 vezes ao dia, por 5 minutos, durante 5 dias após o
+        procedimento, para otimizar os resultados finais e evitar aparecimento de nódulos.</div>
+        <div class="sub-item">c. Recomenda-se a utilização de filtro solar com FPS de, no mínimo, 30; caso necessite se
+        expor ao sol, é recomendado evitar exposição solar 24 horas após as aplicações.</div>
+        <div class="sub-item">d. Evitar exercícios de alto impacto como aeróbicos intensos nas primeiras 24 horas.</div>
+        <div class="sub-item">e. Não usar maquiagens por 5 dias (apenas o protetor solar).</div>
+        <div class="sub-item">f. Fumantes: o cigarro diminui a durabilidade do produto.</div>
+        <div class="sub-item">g. Ingerir 2L de água por dia.</div>
+        <div class="sub-item">h. Caso sentir dor no local da aplicação, tomar dipirona ou paracetamol.</div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">7. INTERCORRÊNCIAS COVID-19:</span> Fui esclarecido pela profissional
+        especialista que alguns estudos científicos recentes demonstraram que pacientes que foram infectados pelo
+        novo COVID-19 podem apresentar sequelas em um órgão extremamente importante do corpo humano, o endotélio,
+        uma das sequelas possíveis é a sequela lesional por todas as paredes do endotélio, acometendo os vasos
+        periféricos gerando o aumento na atividade de células residentes da pele/derme, podendo causar edemas
+        exacerbados. Pacientes que tomaram vacina antitetânica com menos de 10 meses não devem fazer o
+        procedimento de Toxina Botulínica.
+    </div>
+
+    <div class="footer-text">
+        <span class="section-label">8. DÚVIDAS E ESCLARECIMENTOS:</span> Por fim, declaro a minha plena
+        satisfação quanto ao atendimento às minhas dúvidas e questões, o que me foi feito em linguagem clara,
+        acessível e precisa pelo profissional, que foi dada a opção de desistir a qualquer momento antes do
+        procedimento, e que todos os espaços em branco foram preenchidos antes da minha assinatura.
+        <br><br>
+        <span class="section-label">9. CONCLUSÃO:</span> Portanto, aceito e autorizo a execução do procedimento,
+        comprometendo-me a seguir rigorosamente as orientações do(a) profissional, comunicando imediatamente
+        qualquer alteração em decorrência dos procedimentos realizados e comparecer pontualmente às consultas
+        marcadas.
+    </div>
+
+    {% include "agreements.procedure.face-marking" %}
+
+{% endblock %}

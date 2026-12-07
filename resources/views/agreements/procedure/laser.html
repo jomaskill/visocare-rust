@@ -1,0 +1,75 @@
+{% extends agreement_layout %}
+
+{% block doc_title %}
+    <h1>Termo de Consentimento <span style="color:#8B2020">Laser / Energia</span></h1>
+    <h2>Jato de Plasma · Ultrassom HIFU · Laser</h2>
+{% endblock %}
+
+{% block content %}
+
+    <div class="intro">
+        Eu, <strong>{{ patient.name }}</strong>{% if patient.cpf %}, portador(a) do CPF nº {{ patient.cpf }},{% else %},{% endif %}
+        declaro que fui devidamente informado(a) e esclarecido(a) sobre o procedimento de tratamento com
+        dispositivos de energia (Jato de Plasma, Ultrassom Micro e Macrofocado / HIFU, e/ou Laser), suas
+        indicações, contraindicações, efeitos esperados e possíveis riscos.
+    </div>
+
+    <div class="section">
+        <span class="section-label">O QUE É JATO DE PLASMA?</span> O Plasma é o quarto estado da matéria na qual
+        os elétrons são separados dos átomos formando um gás ionizado. O plasma gerado pela corrente elétrica é
+        capaz de induzir a alteração da posição dos íons (Sódio - Na+, potássio - K+) presentes ao longo da
+        membrana celular, fazendo com que atravessem-na. A voltagem elétrica da membrana aumenta e a membrana é
+        tensionada. O resultado dessa ação estimula a produção de colágeno, fibras elásticas, melhora a pele
+        danificada pelo sol, nivela a superfície da pele.
+    </div>
+
+    <div class="section">
+        <span class="section-label">ULTRASSOM MICRO E MACROFOCADO (HIFU):</span> O tratamento com o Sistema
+        Ultraformer garante resultados após algumas sessões, e não se pode dizer que o seu efeito seja definitivo,
+        uma vez que a cada dia, ocorre envelhecimento da pele de forma natural. O resultado pode ser notado por
+        muitos meses, isso se dá pelo uso contínuo dos cosméticos prescritos pelo profissional.
+    </div>
+
+    <div class="section">
+        <span class="section-label">CONTRA-INDICAÇÕES:</span> Fica proibido a realização do tratamento para
+        aqueles pacientes que tenham ferimentos, implantes metálicos, alergias, urticárias, herpes zoster (ativa
+        ou não ativa) ou qualquer anomalia dérmica no local. Marca-passo, também é uma contra-indicação para o
+        tratamento. Fica de inteira responsabilidade para aqueles pacientes que por qualquer motivo venham a omitir
+        quaisquer informações solicitadas pelo profissional, com risco de ocorrência de sequelas.
+    </div>
+
+    <div class="section">
+        <span class="section-label">CUIDADOS ANTES, DURANTE E APÓS O TRATAMENTO:</span>
+        <div class="sub-item">• O paciente deve preparar a pele de 10 a 20 dias antes do início do tratamento pois este
+        preparo é de extrema importância para evitar complicações e ajuda também na cicatrização local.</div>
+        <div class="sub-item">• A exposição solar que for feita, duas semanas antes e durante as sessões, evitar quaisquer
+        produtos, cosméticos ou medicamentos sem autorização prévia do profissional.</div>
+        <div class="sub-item">• Lavar o local com água quente e a utilização de esponjas, buchas e esfoliantes, também fica
+        proibido.</div>
+        <div class="sub-item">• A exposição solar só será permitida, 30 dias após o término do tratamento e o paciente tem
+        que estar ciente que é obrigatório o uso do filtro solar para sempre, pois a exposição ao sol sem filtro solar,
+        acarreta o aparecimento de manchas e estimula o envelhecimento acelerado da pele.</div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">POSSÍVEIS COMPLICAÇÕES/RISCOS:</span> Podem ocorrer hiperpigmentação e
+        hipopigmentação (manchas escuras e claras), dor, vermelhidão, inchaço e formação de pequenas feridas na
+        pele como se fosse uma queimadura local. Não pode retirar as casquinhas que se formaram.
+        <div class="sub-item">— <strong>Crescimento paradoxal de pelos:</strong> O crescimento paradoxal é uma complicação
+        possível, o crescimento repentino dos pelos (crescimento repentino dos pelos) é uma complicação que pode
+        ocorrer e o paciente tem que estar ciente que é obrigatório o uso do filtro solar para sempre.</div>
+    </div>
+
+    <div class="footer-text">
+        Eu, <strong>{{ patient.name }}</strong>, inscrito(a) no RG nº
+        <span style="display:inline-block;min-width:80px;border-bottom:1px solid #aaa;">&nbsp;</span>
+        e no CPF nº <span style="display:inline-block;min-width:80px;border-bottom:1px solid #aaa;">&nbsp;</span>,
+        autorizo o(a) profissional esteta Dr.(a).
+        <span style="display:inline-block;min-width:120px;border-bottom:1px solid #aaa;">&nbsp;</span>
+        inscrito(a) no nº <span style="display:inline-block;min-width:60px;border-bottom:1px solid #aaa;">&nbsp;</span>
+        a realizar o procedimento supramencionado.
+    </div>
+
+    {% include "agreements.procedure.face-marking" %}
+
+{% endblock %}

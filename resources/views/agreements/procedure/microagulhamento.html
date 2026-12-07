@@ -1,0 +1,73 @@
+{% extends agreement_layout %}
+
+{% block doc_title %}
+    <h1>Termo de Consentimento <span style="color:#8B2020">Microagulhamento</span></h1>
+    <h2>Terapia de Indução do Colágeno</h2>
+{% endblock %}
+
+{% block content %}
+
+    <div class="intro">
+        Eu, <strong>{{ patient.name }}</strong>{% if patient.cpf %}, portador(a) do CPF nº {{ patient.cpf }},{% else %},{% endif %}
+        estarei me submetendo ao tratamento de terapia de indução do colágeno ou microagulhamento por livre e
+        espontânea vontade.
+    </div>
+
+    <div class="section">
+        Estou ciente de que a técnica consiste na aplicação de um roller estéril de uso único, composto por agulhas,
+        da marca <span style="display:inline-block;min-width:120px;border-bottom:1px solid #aaa;">&nbsp;</span>,
+        registrado na Anvisa com o número
+        <span style="display:inline-block;min-width:100px;border-bottom:1px solid #aaa;">&nbsp;</span>
+        e comprimento de agulha de
+        <span style="display:inline-block;min-width:40px;border-bottom:1px solid #aaa;">&nbsp;</span> mm.
+        O equipamento em mim utilizado possui número de lote
+        <span style="display:inline-block;min-width:80px;border-bottom:1px solid #aaa;">&nbsp;</span>
+        e data de validade <span style="display:inline-block;min-width:80px;border-bottom:1px solid #aaa;">&nbsp;</span>.
+    </div>
+
+    <div class="section">
+        Estou ciente de que este equipamento provoca microlesões na superfície da pele e como consequência, o
+        processo de reparação libera fatores de crescimento e demais células que estimularão a produção de colágeno
+        que será depositado sob a superfície da pele. O processo de reparo pode se estender por um dia a dezesseis
+        semanas após o tratamento dependendo do roller utilizado. Entendo que podem ser necessárias algumas sessões
+        para alcançar o resultado desejado.
+    </div>
+
+    <div class="section">
+        O procedimento e as possíveis complicações foram explicados para mim e tive a oportunidade de fazer
+        perguntas e tê-las respondidas de maneira clara e objetiva. Fui informado de que o procedimento é uma
+        melhoria na aparência e não a perfeição. É possível que algumas imperfeições possam persistir, e que o
+        resultado pode não corresponder às minhas expectativas ou metas.
+    </div>
+
+    <div class="section">
+        Compreendo perfeitamente que a prática da estética não é uma ciência exata e que qualquer profissional
+        respeitável não pode garantir resultados. E reconheço que não foi dada escrita ou verbalmente nenhuma
+        garantia em relação ao resultado do procedimento. Eu também entendo as limitações deste procedimento.
+        Entendo as possíveis complicações da terapia de indução de colágeno/microagulhamento e que as mesmas
+        dependendo do tamanho da agulha utilizada no procedimento.
+    </div>
+
+    <div class="section">
+        <span class="section-label">CUIDADOS PÓS-PROCEDIMENTO:</span>
+        <div class="sub-item">• Evitar o sol, calor intenso na região onde foi realizado o procedimento.</div>
+        <div class="sub-item">• Após 24h do procedimento, utilizar protetor solar com cor para potencializar a proteção.</div>
+        <div class="sub-item">• Evitar praias, piscinas, exposição solar direta no local por no mínimo 30 dias após a sessão.</div>
+        <div class="sub-item">• Nunca utilizar cremes, pomadas, compressas de ervas, calmantes caseiros, nenhum produto que não
+        tenha sido exclusivamente indicado pelo médico responsável pelo procedimento.</div>
+        <div class="sub-item">• Evitar atrito no local como: esfoliar, raspar, roupas ásperas, produtos à base de álcool.</div>
+        <div class="sub-item">• Evitar exercícios físicos nas primeiras 48h.</div>
+        <div class="sub-item">• Evitar contato animal 48h.</div>
+    </div>
+
+    <div class="footer-text">
+        <strong>* Pacientes alérgicos, cardíacos, ou que façam uso de algum medicamento, devem informar ao
+        profissional sobre o uso de alguns tipos de medicamentos que podem interagir e comprometer o tratamento.</strong>
+        <br>
+        <strong>* PACIENTES DIABÉTICOS NÃO PODEM EFETUAR ESSE TRATAMENTO.</strong>
+        Estou ciente de tudo que está escrito acima e fui devidamente esclarecida(o).
+    </div>
+
+    {% include "agreements.procedure.face-marking" %}
+
+{% endblock %}

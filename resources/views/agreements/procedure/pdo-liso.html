@@ -1,0 +1,95 @@
+{% extends agreement_layout %}
+
+{% block doc_title %}
+    <h1>Termo de Consentimento <span style="color:#8B2020">Fio de PDO Liso</span></h1>
+    <h2>Fios de Estímulo ao Colágeno — PDO Liso</h2>
+{% endblock %}
+
+{% block content %}
+
+    <div class="intro">
+        Por meio deste documento, eu <strong>{{ patient.name }}</strong>{% if patient.cpf %}, CPF nº {{ patient.cpf }},{% else %},{% endif %}
+        por este Termo de Consentimento Livre e Esclarecido, autorizo o(a) Dr.(a).
+        <span style="display:inline-block;min-width:140px;border-bottom:1px solid #aaa;">&nbsp;</span>
+        a proceder em mim o uso de fios de estímulo ao Colágeno:
+        Tipo: <span style="display:inline-block;min-width:80px;border-bottom:1px solid #aaa;">&nbsp;</span> &nbsp;
+        Quantidade: <span style="display:inline-block;min-width:60px;border-bottom:1px solid #aaa;">&nbsp;</span>
+    </div>
+
+    <div class="section">
+        <span class="section-label">1. INFORMAÇÕES GERAIS:</span> O uso dos fios de estímulo ao colágeno é
+        indicado para terapias de estímulo ao colágeno e ainda reestruturação facial. Sendo um material biocompatível,
+        podem facilitar a elevação dos tecidos.
+    </div>
+
+    <div class="section">
+        <span class="section-label">2. INDICAÇÕES:</span> Na Odontologia é usada com finalidade terapêutica e/ou
+        estético-funcional, exemplo: reestruturando a face e favorecendo uma harmonia do sorriso.
+    </div>
+
+    <div class="section">
+        <span class="section-label">3. MODO DE AÇÃO:</span> Favorece uma readequação dos tecidos faciais, através
+        do estímulo ao fibroblasto e produção de colágeno.
+    </div>
+
+    <div class="section">
+        <span class="section-label">4. MODO DE APLICAÇÃO:</span> Por via injetável, utilizando-se uma agulha/cânula
+        que é introduzida diretamente no plano tecidual a ser tratado. Pode ser necessária anestesia local, e o
+        resultado final será observado normalmente após 03 meses da aplicação.
+    </div>
+
+    <div class="section">
+        <span class="section-label">5. RESULTADOS:</span> Em geral, os resultados são muito bons. Porém, este
+        resultado depende da resposta orgânica de cada paciente, existindo a possibilidade de ser necessária uma
+        complementação da técnica. Nestas, o paciente que deseja complementar o procedimento deverá fazer novo
+        pagamento.
+    </div>
+
+    <div class="section">
+        <span class="section-label">6. EFEITOS COLATERAIS:</span> Os efeitos indesejáveis são raros e temporários
+        e dependem, dentre outras fatores, das características de cada paciente e da região aplicada, podendo
+        ocasionar: Hipersensibilidade; Pequenas feridas; infecção; Equimoses; hematomas ("manchamento" no local da
+        aplicação — transitório 05 a 20 dias em média); Reação alérgica na pele; Hipersensibilidade; e dor no
+        local aplicado por horas ou dias a depender da região aplicada. O implante de biomaterial reabsorvível
+        pode reabsorver de forma prematura. Os fios podem ficar aparentes por um tempo aproximado de 04 meses.
+        Formação de nódulos e/ou fibricomes na região de aplicação. Alterações de sensibilidade e motricidade
+        transitórias, podendo ocasionar pequenos "cheques". Possível assimetria. Reativação do vírus da Herpes.
+        Foi também claramente informado(a) a respeito das seguintes contraindicações.
+    </div>
+
+    <div class="section">
+        <span class="section-label">7. OUTROS EFEITOS POSSÍVEIS:</span> Conforme mencionado, cada paciente
+        apresenta uma resposta diferente, portanto, mesmo sendo raras, há algumas possibilidades de ocorrência de
+        determinados resultados. Todavia, cabe ao profissional resolver, inclusive as reações alérgicas, por uma
+        questão de ética. O paciente deverá comparecer imediatamente ao consultório de 30 a 45 dias após a aplicação
+        para realizar a reavaliação do procedimento.
+    </div>
+
+    <div class="section">
+        <span class="section-label">8. CONDUTA OBRIGATÓRIA:</span> Fica o paciente advertido que após o
+        procedimento com fios de estímulo ao colágeno, deverá repousar por no mínimo 96 horas e não manipular a
+        região tratada.
+    </div>
+
+    <div class="section">
+        <span class="section-label">9. DURAÇÃO DO EFEITO:</span> Por se tratar de um produto biocompatível e
+        indefinitivo, este tratamento perde seu efeito dependendo da resposta individual do paciente. Caso seja
+        necessário nova colocação, o paciente fica ciente que deverá arcar com os custos deste novo procedimento.
+        O retorno deve ser observado de 2 a 3 meses após a realização do procedimento.
+    </div>
+
+    <div class="footer-text">
+        <strong>10. PLANO DE TRATAMENTO:</span></strong> Após análise do diagnóstico inicial em que me foi relatado
+        as informações obtidas do paciente, em comum acordo foi decidido que o tratamento consiste em colocação de
+        fios de PDO. Os resultados dependem de 90 dias após a colocação do fio. O paciente deverá comparecer
+        imediatamente na data marcada. O não fazendo assumindo o risco de possíveis resultados insatisfatórios.
+        <br><br>
+        Declaro que não omiti em relação à minha saúde o que esta declaração passa a fazer parte da minha ficha
+        clínica, ficando o profissional responsável autorizado a utilizá-la em minha ficha clínica em qualquer momento,
+        no amparo e no consultório, inclusive a solicitá-la em qualquer via de exame, tratamento e mesmo por
+        ventura existentes nos dados da profissional da área da saúde.
+    </div>
+
+    {% include "agreements.procedure.face-marking" %}
+
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends agreement_layout %}
+
+{% block doc_title %}
+    <h1>Termo de Consentimento <span style="color:#8B2020">Preenchimento Labial</span></h1>
+    <h2>Termo de Consentimento Livre e Esclarecido</h2>
+    <h3>(Preenchimento com Ácido Hialurônico Labial)</h3>
+{% endblock %}
+
+{% block content %}
+
+    <div class="intro">
+        Eu, <strong>{{ patient.name }}</strong>{% if patient.cpf %}, portador(a) do CPF nº {{ patient.cpf }},{% else %},{% endif %}
+        declaro que fui devidamente informado(a) e esclarecido(a) sobre o procedimento de preenchimento labial
+        com ácido hialurônico, suas indicações, benefícios, riscos e cuidados pós-procedimento.
+    </div>
+
+    <div class="section">
+        <span class="section-label">DESCRIÇÃO E INDICAÇÕES DO PROCEDIMENTO:</span> O preenchimento labial é uma
+        técnica que detém comprovação científica, realizada exclusivamente por profissionais habilitados, e consiste
+        na aplicação intradérmica de substância de material compatível no tecido subcutâneo. É indicado para remodelar
+        formas e contornos dos lábios, oferecer volume para regiões alteradas com o processo de envelhecimento ou
+        preencher sulcos e rugas estáticas, além de estimular a produção de colágeno. Os resultados são vistos no
+        dia da aplicação. A duração total dos efeitos do preenchimento labial é em média de 9 a 18 meses.
+    </div>
+
+    <div class="section">
+        <span class="section-label">CONTRA-INDICAÇÕES, REAÇÕES ADVERSAS E PRECAUÇÕES:</span> O procedimento é
+        invasivo e como tal tem indicações e contraindicações verificadas pelo profissional. Declaro não ter omitido
+        nenhuma informação sobre meu estado de saúde. Não estou grávida ou amamentando. O tratamento é passível de
+        reações adversas como dor no local de aplicação, hematoma, inchaço, vermelhidão ou edema. Após a aplicação
+        ou enquanto houver hematomas, a exposição da região ao sol poderá manchar a pele — é necessário aplicar
+        filtro solar FPS 30 a cada 3 horas. Caso esteja em tratamento com drogas como cimetidina ou betabloqueadores,
+        as inflamações nos locais de aplicação não devem ser submetidas a aplicação de preenchimento.
+    </div>
+
+    <div class="section">
+        <span class="section-label">CUIDADOS PÓS APLICAÇÃO:</span> Recomenda-se ao paciente não massagear a região
+        tratada logo após a aplicação. Pode-se notar o aparecimento de um pequeno halo de vermelhidão ou inchaço ao
+        redor dos pontos de aplicação logo após a realização do procedimento. Ao persistirem os sintomas, o médico
+        deverá ser consultado.
+    </div>
+
+    <div class="section">
+        <span class="section-label">PLANO DE TRATAMENTO PROPOSTO E RESPONSABILIDADES:</span> A elaboração do plano
+        de tratamento depende de e varia com os objetivos e características individuais de cada paciente. Os
+        resultados variam de paciente para paciente e não podem ser dadas promessas de resultados, principalmente
+        porque eles dependerão também do paciente.
+        <div class="sub-item">• Objetivo do tratamento: <span style="display:inline-block;min-width:160px;border-bottom:1px solid #aaa;">&nbsp;</span></div>
+        <div class="sub-item">• Descrição do plano: <span style="display:inline-block;min-width:180px;border-bottom:1px solid #aaa;">&nbsp;</span></div>
+        <div class="sub-item">• Tempo estimado: <span style="display:inline-block;min-width:120px;border-bottom:1px solid #aaa;">&nbsp;</span></div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">REGISTROS, USO DE IMAGENS E CONSENTIMENTO GERAL:</span> Autorizo o registro
+        das minhas fotos de antes e depois dos procedimentos, pois compreendo que isso representa uma fonte de
+        esclarecimento dos resultados alcançados, tanto para o profissional quanto para mim. As fotos poderão ser
+        enviadas ao cliente via e-mail ao término do tratamento, ficando também arquivadas em seu prontuário.
+        De forma a preservar minha identidade, autorizo expor meus resultados de forma pontual e profissional.
+    </div>
+
+    <div class="footer-text">
+        Eu, <strong>{{ patient.name }}</strong>, compreendi e consinto as informações contidas neste documento
+        antes de sua assinatura. Assim, eu autorizo a realização dos procedimentos propostos neste termo. Não
+        restando dúvidas, assino voluntariamente e por decisão conjunta minha e de minha profissional em estética.
+    </div>
+
+    {% include "agreements.procedure.face-marking" %}
+
+{% endblock %}
