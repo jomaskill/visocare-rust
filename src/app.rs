@@ -36,6 +36,9 @@ pub fn configure() -> ApplicationBuilder {
 
             head.errors(Head::new().robots([Robots::NoIndex, Robots::Follow]));
         })
+        .with_errors(|errors, _| {
+            errors.respond(crate::http::handlers::waitlist::expired_form);
+        })
         .with_routing(|routing, _| {
             routing
                 .web(routes::web::routes)

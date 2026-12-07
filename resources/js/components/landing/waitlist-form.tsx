@@ -32,7 +32,8 @@ function formatWhatsapp(value: string): string {
 }
 
 export default function WaitlistForm({ professions, formToken }: { professions: Profession[]; formToken: string }) {
-    const { waitlistJoined } = usePage().flash;
+    const { flash, props } = usePage();
+    const { waitlistJoined } = flash;
     const { data, setData, post, processing, errors } = useForm({
         name: '',
         whatsapp: '',
@@ -78,7 +79,13 @@ export default function WaitlistForm({ professions, formToken }: { professions: 
                 className="mt-6 space-y-4"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    post('/lista-de-espera');
+                    post('/lista-de-espera', {
+                        onError: (failed) => {
+                            if (failed.waitlist) {
+                                setData((current) => ({ ...current, consent: false, interested_in_nudges: false }));
+                            }
+                        },
+                    });
                 }}
             >
                 <div className="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
@@ -93,6 +100,12 @@ export default function WaitlistForm({ professions, formToken }: { professions: 
                         tabIndex={-1}
                     />
                 </div>
+
+                {props.errors.waitlist && (
+                    <p role="alert" className="rounded-lg border border-rose-soft bg-white px-3 py-2 text-sm text-ink">
+                        {props.errors.waitlist}
+                    </p>
+                )}
 
                 <div>
                     <label htmlFor="name" className="block text-sm font-medium text-ink">

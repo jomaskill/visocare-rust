@@ -166,3 +166,28 @@ async fn an_address_already_on_the_list_is_never_stored_twice(app: Application) 
 
     Ok(())
 }
+
+#[laravel::test]
+async fn an_expired_waitlist_form_goes_back_to_the_form_with_a_notice(app: Application) {
+    app.post("/lista-de-espera")
+        .header("sec-fetch-site", "cross-site")
+        .form([("name", "Ana Costa"), ("email", "ana@exemplo.com.br"), ("consent", "1")])
+        .await
+        .assert_status(303)
+        .assert_redirect_to("/#lista-de-espera")
+        .assert_invalid_messages(&[(
+            "waitlist",
+            "A página ficou aberta por muito tempo. Confira os dados e envie de novo.",
+        )]);
+
+    app.assert_database_empty("leads").await;
+}
+
+#[laravel::test]
+async fn other_routes_keep_the_page_expired_error(app: Application) {
+    app.post("/login")
+        .header("sec-fetch-site", "cross-site")
+        .form([("email", "ana@exemplo.com.br"), ("password", "secret")])
+        .await
+        .assert_status(419);
+}

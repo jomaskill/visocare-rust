@@ -132,6 +132,7 @@ pub fn routes(route: &mut Router) {
             .middleware(Throttle::per_minute(6).bucket("verification-resend"));
 
         route.get("/inicio", dashboard::show);
+        route.permanent_redirect("/dashboard", "/inicio");
         route.get("/statistics", crate::http::handlers::statistics::index);
         route.get(
             "/procedures/{procedure}/agreement",
@@ -393,6 +394,8 @@ pub fn routes(route: &mut Router) {
             .middleware(Timeout::after(2.minutes()));
 
         route.get("/settings", settings::profile::show);
+        route.get("/settings/profile", async || Redirect::to("/settings"));
+        route.redirect("/settings/security", "/settings#seguranca");
         route.patch("/settings/profile", settings::profile::update);
         route.put("/settings/signature", settings::signature::store);
         route.delete("/settings/signature", settings::signature::destroy);
