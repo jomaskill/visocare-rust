@@ -1,4 +1,5 @@
 mod inspire;
+mod migrate_face_drawing_data;
 mod purge_expired_patient_records;
 mod purge_stale_leads;
 mod seed_default_catalogs;
