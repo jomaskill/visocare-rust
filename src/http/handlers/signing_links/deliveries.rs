@@ -8,7 +8,7 @@ use crate::support::signing_links;
 #[laravel::input]
 #[validate(authenticated)]
 pub struct Delivery {
-    #[validate(required, max_length(32))]
+    #[validate(required.message("É obrigatória a indicação de um valor para o campo :attribute."), max_length(32).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub channel: String,
 }
 

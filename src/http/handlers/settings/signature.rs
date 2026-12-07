@@ -10,7 +10,7 @@ use crate::models::User;
 pub struct StoreSignature {
     #[validate(
         required.message("Desenhe sua assinatura antes de salvar."),
-        starts_with("data:image/"),
+        starts_with("data:image/").message("O campo :attribute deve começar com um dos seguintes valores: :values."),
     )]
     pub signature_data: String,
 }

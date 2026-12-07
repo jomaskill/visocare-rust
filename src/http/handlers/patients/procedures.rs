@@ -48,14 +48,14 @@ pub struct NewProcedure {
     #[validate(max_length(5000).message("A descrição deve ter no máximo 5000 caracteres."))]
     pub description: Option<String>,
     #[validate(
-        max_items(20),
+        max_items(20).message("O campo :attribute não deve conter mais de :max elementos."),
         image.message("Envie apenas imagens (JPEG, PNG ou WebP)."),
         max_kilobytes(20480).message("Cada foto pode ter no máximo 20 MB."),
     )]
     pub photos: Option<Vec<UploadedFile>>,
     pub labels: Option<Vec<PhotoLabel>>,
     /// The marking pad's objects as JSON text, since the form also carries files.
-    #[validate(json)]
+    #[validate(json.message("O campo :attribute deve conter um JSON válido."))]
     pub markers: Option<String>,
     /// The visit this procedure was performed at, when recorded from the agenda.
     pub appointment_id: Option<i64>,
@@ -210,14 +210,14 @@ pub struct ProcedureChanges {
     #[validate(max_length(5000).message("A descrição deve ter no máximo 5000 caracteres."))]
     pub description: Option<String>,
     #[validate(
-        max_items(20),
+        max_items(20).message("O campo :attribute não deve conter mais de :max elementos."),
         image.message("Envie apenas imagens (JPEG, PNG ou WebP)."),
         max_kilobytes(20480).message("Cada foto pode ter no máximo 20 MB."),
     )]
     pub photos: Option<Vec<UploadedFile>>,
     pub labels: Option<Vec<PhotoLabel>>,
     /// The marking pad's objects as JSON text, since the form also carries files.
-    #[validate(json)]
+    #[validate(json.message("O campo :attribute deve conter um JSON válido."))]
     pub markers: Option<String>,
 }
 

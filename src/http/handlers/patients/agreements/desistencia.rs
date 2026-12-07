@@ -49,16 +49,16 @@ pub struct Term {
         invalid = "Escolha o tipo de documento."
     )]
     pub tipo: Tipo,
-    #[validate(required.message("Informe o tratamento."), max_length(500))]
+    #[validate(required.message("Informe o tratamento."), max_length(500).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub tratamento: String,
     #[validate(
         required_if(tipo, "desistencia").message("Informe o valor a devolver."),
-        max_length(100)
+        max_length(100).message("O campo :attribute não deve conter mais de :max caracteres.")
     )]
     pub valor_devolucao: Option<String>,
     #[validate(
         required_if(tipo, "desistencia").message("Informe a via de devolução."),
-        max_length(200)
+        max_length(200).message("O campo :attribute não deve conter mais de :max caracteres.")
     )]
     pub via_devolucao: Option<String>,
 }
@@ -82,16 +82,16 @@ pub struct SignedTerm {
         invalid = "Escolha o tipo de documento."
     )]
     pub tipo: Tipo,
-    #[validate(required.message("Informe o tratamento."), max_length(500))]
+    #[validate(required.message("Informe o tratamento."), max_length(500).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub tratamento: String,
     #[validate(
         required_if(tipo, "desistencia").message("Informe o valor a devolver."),
-        max_length(100)
+        max_length(100).message("O campo :attribute não deve conter mais de :max caracteres.")
     )]
     pub valor_devolucao: Option<String>,
     #[validate(
         required_if(tipo, "desistencia").message("Informe a via de devolução."),
-        max_length(200)
+        max_length(200).message("O campo :attribute não deve conter mais de :max caracteres.")
     )]
     pub via_devolucao: Option<String>,
     #[validate(
@@ -105,9 +105,9 @@ pub struct SignedTerm {
     pub identity_attested: bool,
     #[validate(invalid = "Escolha um documento da lista.")]
     pub identity_document_type: Option<IdentityDocumentType>,
-    #[validate(max_length(255))]
+    #[validate(max_length(255).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub guardian_name: Option<String>,
-    #[validate(max_length(14), Cpf)]
+    #[validate(max_length(14).message("O campo :attribute não deve conter mais de :max caracteres."), Cpf)]
     pub guardian_cpf: Option<String>,
     #[validate(invalid = "Escolha um vínculo da lista.")]
     pub guardian_relationship: Option<GuardianRelationship>,

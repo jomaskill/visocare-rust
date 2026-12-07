@@ -167,24 +167,24 @@ pub async fn remember_guardian(patient: &mut Patient, guardian: &Guardian) -> la
 #[laravel::input]
 #[validate(authenticated)]
 pub struct ContractIdentity {
-    #[validate(required.message("Informe o CPF do paciente."), max_length(14), Cpf)]
+    #[validate(required.message("Informe o CPF do paciente."), max_length(14).message("O campo :attribute não deve conter mais de :max caracteres."), Cpf)]
     pub cpf: String,
     #[validate(
         date.message("Informe uma data de nascimento válida."),
         before_today.message("A data de nascimento deve ser anterior a hoje."),
     )]
     pub birth_date: Option<civil::Date>,
-    #[validate(required.message("Informe o CEP."), max_length(9))]
+    #[validate(required.message("Informe o CEP."), max_length(9).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub cep: String,
-    #[validate(required.message("Informe o logradouro."), max_length(255))]
+    #[validate(required.message("Informe o logradouro."), max_length(255).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub logradouro: String,
-    #[validate(required.message("Informe o número."), max_length(20))]
+    #[validate(required.message("Informe o número."), max_length(20).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub numero: String,
-    #[validate(max_length(100))]
+    #[validate(max_length(100).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub complemento: Option<String>,
-    #[validate(required.message("Informe o bairro."), max_length(100))]
+    #[validate(required.message("Informe o bairro."), max_length(100).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub bairro: String,
-    #[validate(required.message("Informe a cidade."), max_length(100))]
+    #[validate(required.message("Informe a cidade."), max_length(100).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub cidade: String,
     #[validate(required.message("Informe a UF."), invalid = "Selecione uma UF válida.")]
     pub uf: Uf,

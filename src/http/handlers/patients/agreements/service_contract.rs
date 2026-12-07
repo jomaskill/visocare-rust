@@ -34,13 +34,13 @@ pub struct Figures {
 #[laravel::input]
 #[validate(authenticated)]
 pub struct ContractFigures {
-    #[validate(required.message("Informe os procedimentos contratados."), max_length(500))]
+    #[validate(required.message("Informe os procedimentos contratados."), max_length(500).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub procedimentos: String,
-    #[validate(required.message("Informe o número de sessões."), max_length(50))]
+    #[validate(required.message("Informe o número de sessões."), max_length(50).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub num_sessoes: String,
-    #[validate(required.message("Informe o valor total."), max_length(100))]
+    #[validate(required.message("Informe o valor total."), max_length(100).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub valor_total: String,
-    #[validate(required.message("Informe a forma de pagamento."), max_length(200))]
+    #[validate(required.message("Informe a forma de pagamento."), max_length(200).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub forma_pagamento: String,
 }
 
@@ -58,13 +58,13 @@ impl ContractFigures {
 /// The contract signed at the clinic: its figures and the signature.
 #[laravel::input]
 pub struct SignedContract {
-    #[validate(required.message("Informe os procedimentos contratados."), max_length(500))]
+    #[validate(required.message("Informe os procedimentos contratados."), max_length(500).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub procedimentos: String,
-    #[validate(required.message("Informe o número de sessões."), max_length(50))]
+    #[validate(required.message("Informe o número de sessões."), max_length(50).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub num_sessoes: String,
-    #[validate(required.message("Informe o valor total."), max_length(100))]
+    #[validate(required.message("Informe o valor total."), max_length(100).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub valor_total: String,
-    #[validate(required.message("Informe a forma de pagamento."), max_length(200))]
+    #[validate(required.message("Informe a forma de pagamento."), max_length(200).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub forma_pagamento: String,
     #[validate(
         required.message("Assine no campo acima para continuar."),
@@ -77,9 +77,9 @@ pub struct SignedContract {
     pub identity_attested: bool,
     #[validate(invalid = "Escolha um documento da lista.")]
     pub identity_document_type: Option<IdentityDocumentType>,
-    #[validate(max_length(255))]
+    #[validate(max_length(255).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub guardian_name: Option<String>,
-    #[validate(max_length(14), Cpf)]
+    #[validate(max_length(14).message("O campo :attribute não deve conter mais de :max caracteres."), Cpf)]
     pub guardian_cpf: Option<String>,
     #[validate(invalid = "Escolha um vínculo da lista.")]
     pub guardian_relationship: Option<GuardianRelationship>,

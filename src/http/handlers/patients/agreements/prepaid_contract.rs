@@ -22,15 +22,15 @@ const KIND: PatientAgreementType = PatientAgreementType::ContratoPagamentoAnteci
 #[laravel::input]
 #[validate(authenticated)]
 pub struct ContractTerms {
-    #[validate(required.message("Informe o procedimento contratado."), max_length(500))]
+    #[validate(required.message("Informe o procedimento contratado."), max_length(500).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub procedimento: String,
-    #[validate(max_length(200))]
+    #[validate(max_length(200).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub areas: Option<String>,
-    #[validate(required.message("Informe o número de sessões."), max_length(50))]
+    #[validate(required.message("Informe o número de sessões."), max_length(50).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub num_sessoes: String,
-    #[validate(max_length(200))]
+    #[validate(max_length(200).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub insumo: Option<String>,
-    #[validate(required.message("Informe o valor total."), max_length(100))]
+    #[validate(required.message("Informe o valor total."), max_length(100).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub valor_total: String,
     #[validate(
         required.message("Informe ao menos uma parcela."),
@@ -38,9 +38,9 @@ pub struct ContractTerms {
         max_items(36).message("O cronograma aceita até 36 parcelas.")
     )]
     pub parcelas: Vec<Instalment>,
-    #[validate(required.message("Informe o prazo para execução."), max_length(10))]
+    #[validate(required.message("Informe o prazo para execução."), max_length(10).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub prazo_execucao: String,
-    #[validate(max_length(100))]
+    #[validate(max_length(100).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub valor_sessao_avulsa: Option<String>,
 }
 
@@ -53,7 +53,7 @@ pub struct Instalment {
         date.message("Informe uma data válida.")
     )]
     pub vencimento: String,
-    #[validate(required.message("Informe o valor."), max_length(100))]
+    #[validate(required.message("Informe o valor."), max_length(100).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub valor: String,
 }
 

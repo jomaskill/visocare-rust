@@ -14,30 +14,30 @@ const MISMATCH: &str = "Os dados informados não conferem com o cadastro.";
 #[laravel::input]
 #[validate(anyone)]
 pub struct SignerIdentity {
-    #[validate(max_length(14), Cpf)]
+    #[validate(max_length(14).message("O campo :attribute não deve conter mais de :max caracteres."), Cpf)]
     pub challenge_cpf: Option<String>,
     #[validate(date.message("Informe uma data de nascimento válida."))]
     pub challenge_birth_date: Option<civil::Date>,
-    #[validate(max_length(14), Cpf)]
+    #[validate(max_length(14).message("O campo :attribute não deve conter mais de :max caracteres."), Cpf)]
     pub patient_cpf: Option<String>,
     #[validate(
         date.message("Informe uma data de nascimento válida."),
         before_today.message("A data de nascimento deve ser anterior a hoje."),
     )]
     pub patient_birth_date: Option<civil::Date>,
-    #[validate(max_length(9))]
+    #[validate(max_length(9).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub cep: Option<String>,
-    #[validate(max_length(255))]
+    #[validate(max_length(255).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub logradouro: Option<String>,
-    #[validate(max_length(20))]
+    #[validate(max_length(20).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub numero: Option<String>,
-    #[validate(max_length(100))]
+    #[validate(max_length(100).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub complemento: Option<String>,
-    #[validate(max_length(100))]
+    #[validate(max_length(100).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub bairro: Option<String>,
-    #[validate(max_length(100))]
+    #[validate(max_length(100).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub cidade: Option<String>,
-    #[validate(min_length(2), max_length(2))]
+    #[validate(min_length(2).message("O campo :attribute deve conter 2 caracteres."), max_length(2).message("O campo :attribute deve conter 2 caracteres."))]
     pub uf: Option<String>,
 }
 

@@ -15,11 +15,11 @@ use super::return_intervals;
 #[laravel::input]
 #[validate(authenticated)]
 pub struct ServiceDetails {
-    #[validate(required.message("Informe o nome do serviço."), max_length(255))]
+    #[validate(required.message("Informe o nome do serviço."), max_length(255).message("O campo nome não deve conter mais de :max caracteres."))]
     pub name: String,
-    #[validate(required.message("Informe a unidade."), max_length(50))]
+    #[validate(required.message("Informe a unidade."), max_length(50).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub unit: String,
-    #[validate(required.message("Informe o preço padrão."), max_length(20))]
+    #[validate(required.message("Informe o preço padrão."), max_length(20).message("O campo preço não deve conter mais de :max caracteres."))]
     pub price: String,
 }
 

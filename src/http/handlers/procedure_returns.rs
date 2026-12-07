@@ -18,7 +18,7 @@ pub struct ReturnVisit {
         invalid = "Informe uma data válida.",
     )]
     pub return_date: civil::Date,
-    #[validate(max_length(1000))]
+    #[validate(max_length(1000).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub notes: Option<String>,
 }
 

@@ -9,7 +9,7 @@ use crate::models::{Patient, PatientContact, User};
 #[laravel::input]
 #[validate(authenticated)]
 pub struct ContactEntry {
-    #[validate(required.message("Conte o que aconteceu no contato."), max_length(2000))]
+    #[validate(required.message("Conte o que aconteceu no contato."), max_length(2000).message("O campo conteúdo não deve conter mais de :max caracteres."))]
     pub body: String,
 }
 

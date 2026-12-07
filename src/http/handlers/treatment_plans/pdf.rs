@@ -18,7 +18,7 @@ mod visual;
 #[validate(authenticated)]
 pub struct DraftPlan {
     /// The pad's objects as JSON text, as the save form sends them.
-    #[validate(json)]
+    #[validate(json.message("O campo :attribute deve conter um JSON válido."))]
     pub markers: Option<String>,
 }
 
