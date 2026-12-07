@@ -705,6 +705,7 @@ async fn a_deleted_calendar_can_be_recreated(app: Application) -> laravel::Resul
             "calendar/v3/calendars",
             json!({ "id": "recreated@group.calendar.google.com" }),
         )
+        .with("calendar/v3/calendars/*/events*", json!({ "items": [] }))
         .prevent_stray_requests();
 
     app.post("/settings/google-calendar/recreation")

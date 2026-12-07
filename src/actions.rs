@@ -2,5 +2,8 @@ pub mod erasure;
 pub mod face_drawing_migration;
 pub mod google_accounts;
 pub mod google_calendar;
+pub mod google_calendar_export;
+pub mod google_calendar_import;
+pub mod google_calendar_push;
 pub mod patients;
 pub mod scheduling;

@@ -1,6 +1,7 @@
 use laravel::db;
 use laravel::model::{create, update};
 
+use crate::jobs::google_calendar::ExportAppointmentToGoogle;
 use crate::models::{
     Appointment, AppointmentOrigin, AppointmentOutcome, AppointmentVisitType, Patient, Procedure, User,
 };
@@ -88,6 +89,11 @@ async fn link_walk_in(procedure: &Procedure, actor: &User) -> laravel::Result<Ap
             .first()
             .await?
             .ok_or(error),
+        Ok(walk_in) => {
+            ExportAppointmentToGoogle::dispatch_for(&walk_in).await?;
+
+            Ok(walk_in)
+        }
         created => created,
     }
 }

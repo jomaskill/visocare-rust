@@ -44,6 +44,7 @@ pub async fn store(
         google_sync_pending_at: sync_pending_at,
     })
     .await?;
+    export_if(cancelled, &appointment).await?;
 
     Ok(Redirect::back())
 }
@@ -60,7 +61,8 @@ pub async fn destroy(
         invalid!(appointment => "Este atendimento tem um procedimento registrado e não pode ser desfeito.");
     }
 
-    let sync_pending_at = flag_for_sync(&appointment, appointment.is_cancelled());
+    let was_cancelled = appointment.is_cancelled();
+    let sync_pending_at = flag_for_sync(&appointment, was_cancelled);
 
     update!(appointment {
         outcome: None::<AppointmentOutcome>,
@@ -68,6 +70,7 @@ pub async fn destroy(
         google_sync_pending_at: sync_pending_at,
     })
     .await?;
+    export_if(was_cancelled, &appointment).await?;
 
     Ok(Redirect::back())
 }
@@ -78,4 +81,13 @@ fn flag_for_sync(appointment: &Appointment, changes_google: bool) -> Option<Time
     } else {
         appointment.google_sync_pending_at
     }
+}
+
+/// Only a cancellation, or undoing one, changes the visit's Google event.
+async fn export_if(changes_google: bool, appointment: &Appointment) -> laravel::Result<()> {
+    if changes_google {
+        crate::jobs::google_calendar::ExportAppointmentToGoogle::dispatch_for(appointment).await?;
+    }
+
+    Ok(())
 }

@@ -66,6 +66,16 @@ impl GoogleCalendarConnection {
         crypt::decrypt_string(&self.refresh_token)
     }
 
+    /// Like the tokens, the sync token and channel token are stored the way
+    /// Laravel's `encrypted` cast writes them.
+    pub fn decrypted_sync_token(&self) -> laravel::Result<Option<String>> {
+        self.sync_token.as_deref().map(crypt::decrypt_string).transpose()
+    }
+
+    pub fn decrypted_channel_token(&self) -> laravel::Result<Option<String>> {
+        self.channel_token.as_deref().map(crypt::decrypt_string).transpose()
+    }
+
     pub fn scopes(&self) -> Vec<String> {
         serde_json::from_str(&self.granted_scopes).unwrap_or_default()
     }
