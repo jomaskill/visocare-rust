@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { ArrowLeft, Check, ChevronDown, ChevronUp, Clipboard, Send } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ChevronUp, Clipboard, Download, Send } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -34,8 +34,8 @@ const toggleButton =
     'flex min-h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-200 text-zinc-400 transition-colors hover:bg-zinc-50 hover:text-zinc-600 lg:min-h-12 lg:w-12 lg:rounded-2xl';
 
 /**
- * The Livewire `treatment-plans.edit` page. Generating the public link and
- * the PDF wait for the public view and PDF screens.
+ * The Livewire `treatment-plans.edit` page. Generating the public link waits
+ * for the public view screen.
  */
 export default function Edit({ patient, plan, catalog, phaseColors, textColors, inks }: Props) {
     const [title, setTitle] = useState(plan.title);
@@ -45,6 +45,7 @@ export default function Edit({ patient, plan, catalog, phaseColors, textColors, 
     const [markers, setMarkers] = useState<Marker[]>(plan.markers);
     const [errors, setErrors] = useState<Errors>({});
     const [processing, setProcessing] = useState(false);
+    const [downloading, setDownloading] = useState(false);
     const [actionsOpen, setActionsOpen] = useState(true);
 
     useEffect(() => () => void (photoUrl && URL.revokeObjectURL(photoUrl)), [photoUrl]);
@@ -78,6 +79,18 @@ export default function Edit({ patient, plan, catalog, phaseColors, textColors, 
             onFinish: () => setProcessing(false),
             onError: (failed) => setErrors(failed as Errors),
         });
+    }
+
+    async function downloadPdf() {
+        setDownloading(true);
+
+        try {
+            await downloadDraftPdf(plan.id, markers);
+        } catch {
+            toast.error('Não foi possível gerar o PDF.');
+        } finally {
+            setDownloading(false);
+        }
     }
 
     return (
@@ -156,7 +169,7 @@ export default function Edit({ patient, plan, catalog, phaseColors, textColors, 
                     {actionsOpen ? (
                         <div className={`${floatingPanel} inset-x-0`}>
                             <div
-                                className={`grid gap-1.5 lg:flex lg:gap-2 ${plan.publicUrl ? 'grid-cols-[1fr_1fr_auto]' : 'grid-cols-[1fr_auto]'}`}
+                                className={`grid gap-1.5 lg:flex lg:gap-2 ${plan.publicUrl ? 'grid-cols-[1fr_1fr_1fr_auto]' : 'grid-cols-[1fr_1fr_auto]'}`}
                             >
                                 <button
                                     type="button"
@@ -166,6 +179,16 @@ export default function Edit({ patient, plan, catalog, phaseColors, textColors, 
                                 >
                                     <Check aria-hidden="true" className="size-3.5 lg:size-4" />
                                     Salvar
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={downloadPdf}
+                                    disabled={downloading}
+                                    className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-zinc-200 px-2.5 py-2 text-xs font-medium text-zinc-600 transition-all hover:bg-zinc-50 active:scale-95 disabled:opacity-60 lg:min-h-12 lg:gap-2 lg:rounded-2xl lg:px-4 lg:py-3 lg:text-sm"
+                                >
+                                    <Download aria-hidden="true" className="size-3.5 lg:size-4" />
+                                    PDF
                                 </button>
 
                                 {plan.publicUrl && (
@@ -207,6 +230,33 @@ export default function Edit({ patient, plan, catalog, phaseColors, textColors, 
             </div>
         </AppLayout>
     );
+}
+
+/** Prints the markers on the pad, saved or not, as `Edit::downloadPdf` does. */
+async function downloadDraftPdf(planId: number, markers: Marker[]) {
+    const xsrf = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/)?.[1];
+    const response = await fetch(`/treatment-plans/${planId}/pdf`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+            Accept: 'application/pdf',
+            ...(xsrf ? { 'X-XSRF-TOKEN': decodeURIComponent(xsrf) } : {}),
+        },
+        body: new URLSearchParams({ markers: JSON.stringify(markers) }),
+    });
+
+    if (!response.ok || !response.headers.get('content-type')?.includes('application/pdf')) {
+        throw new Error(`The PDF failed with ${response.status}.`);
+    }
+
+    const name = /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '')?.[1] ?? 'orcamento.pdf';
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = name;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function copyLink(url: string) {

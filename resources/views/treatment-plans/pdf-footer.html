@@ -1,0 +1,64 @@
+{#-
+    The footer bar `treatment-plans/pdf.blade.php` fixed at the foot of every
+    page, as a Chromium footer template rendered with the document's data.
+-#}
+<style>
+    .footer-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        font-family: 'DejaVu Sans', Arial, sans-serif;
+    }
+
+    .footer-inner {
+        background: #FAF5F5;
+        border-top: 1px solid #E8DEDE;
+        padding: 7px 44px;
+        display: table;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .footer-left {
+        display: table-cell;
+        vertical-align: middle;
+    }
+
+    .footer-right {
+        display: table-cell;
+        vertical-align: middle;
+        text-align: right;
+    }
+
+    .footer-platform {
+        font-size: 7.5px;
+        font-weight: 700;
+        color: #C18080;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+    }
+
+    .footer-user {
+        font-size: 7px;
+        color: #aaa;
+        margin-top: 1px;
+    }
+
+    .footer-doc-id {
+        font-size: 7px;
+        color: #bbb;
+    }
+</style>
+<div class="footer-bar">
+<div class="footer-inner">
+    <div class="footer-left">
+        <div class="footer-platform">VISO Care</div>
+        <div class="footer-user">Gerado por {{ professional.name }}</div>
+        {% if professional.registration %}<div class="footer-user">{{ professional.registration }}</div>{% endif %}
+    </div>
+    <div class="footer-right">
+        <div class="footer-doc-id">Orçamento #{{ display_id }} &nbsp;·&nbsp; {{ generated_at }}</div>
+    </div>
+</div>
+</div>

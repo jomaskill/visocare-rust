@@ -3,6 +3,7 @@ import {
     Archive,
     CheckCircle,
     Copy,
+    Download,
     EllipsisVertical,
     Link as LinkIcon,
     Filter,
@@ -72,7 +73,6 @@ const statusTones: Record<PlanStatus, string> = {
 
 const columnHeading = 'px-4 py-3 text-xs font-semibold tracking-wider text-zinc-500 uppercase';
 
-/** A plan's PDF waits for the PDF screen. */
 export default function Index({ plans, filters, statuses, hasPatients, patients }: Props) {
     const [search, setSearch] = useState(filters.search);
     const [status, setStatus] = useState(filters.status ?? '');
@@ -233,6 +233,15 @@ function PlanTableRow({ plan }: { plan: PlanRow }) {
                 onKeyDown={(event) => event.stopPropagation()}
             >
                 <div className="flex items-center justify-end gap-1">
+                    <a
+                        href={`/treatment-plans/${plan.id}/pdf`}
+                        target="_blank"
+                        rel="noopener"
+                        aria-label={`Baixar PDF do orçamento ${plan.title}`}
+                        className="flex size-8 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-[#FAF5F5] hover:text-[#C18080]"
+                    >
+                        <Download aria-hidden="true" className="size-4" />
+                    </a>
                     <PlanMenu plan={plan} />
                 </div>
             </td>
@@ -278,6 +287,12 @@ function PlanMenu({ plan }: { plan: PlanRow }) {
                         <Pencil aria-hidden="true" />
                         Editar
                     </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                    <a href={`/treatment-plans/${plan.id}/pdf`} target="_blank" rel="noopener">
+                        <Download aria-hidden="true" />
+                        PDF
+                    </a>
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => router.post(`/treatment-plans/${plan.id}/copies`, {}, options)}>
                     <Copy aria-hidden="true" />
