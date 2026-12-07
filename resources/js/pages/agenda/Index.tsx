@@ -7,7 +7,7 @@ import { DayDetail, type DayDetailData } from '@/components/dashboard/day-detail
 import {
     AppointmentForm,
     type AppointmentFormTarget,
-    loadEditableAppointment,
+    openAppointmentForEditing,
 } from '@/components/scheduling/appointment-form';
 import { CalendarBlock, EntryBlock, draggableAttributes, entryKey } from '@/components/scheduling/calendar-block';
 import type { AppointmentEntry, CalendarDay } from '@/components/scheduling/calendar-block';
@@ -114,18 +114,7 @@ export default function Index({
         setBooking(target);
     };
 
-    const editAppointment = async (appointmentId: number) => {
-        const appointment = await loadEditableAppointment(appointmentId).catch(() => undefined);
-
-        if (appointment === undefined) {
-            toast.error('Não foi possível abrir este agendamento.');
-        } else if (appointment === null) {
-            toast.warning('Este agendamento não existe mais.');
-            router.reload();
-        } else {
-            setBooking({ appointment });
-        }
-    };
+    const editAppointment = (appointmentId: number) => openAppointmentForEditing(appointmentId, setBooking);
 
     const openAppointment = (entry: AppointmentEntry) => editAppointment(entry.id);
 

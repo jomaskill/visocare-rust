@@ -35,7 +35,7 @@ const dayUrl = (offset: number) => (offset === 0 ? '/inicio' : `/inicio?dia=${of
 const at = (minutes: number) => `calc(var(--minute-px) * ${minutes})`;
 
 /** The Livewire `scheduling.today-agenda` panel at the top of the dashboard. */
-export function TodayAgenda({ agenda }: { agenda: AgendaDay }) {
+export function TodayAgenda({ agenda, onEdit }: { agenda: AgendaDay; onEdit?: (appointmentId: number) => void }) {
     const [openId, setOpenId] = useState<number | null>(null);
     // The dialog follows the reloaded agenda, so a card action shows its new state in place.
     const open =
@@ -216,7 +216,19 @@ export function TodayAgenda({ agenda }: { agenda: AgendaDay }) {
             <Dialog open={open !== null} onOpenChange={(isOpen) => !isOpen && setOpenId(null)}>
                 <DialogContent className="w-full gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-xl">
                     <DialogTitle className="sr-only">{open?.patientName}</DialogTitle>
-                    {open && <AppointmentCard appointment={open} context="today-modal" />}
+                    {open && (
+                        <AppointmentCard
+                            appointment={open}
+                            context="today-modal"
+                            onEdit={
+                                onEdit &&
+                                ((appointmentId) => {
+                                    setOpenId(null);
+                                    onEdit(appointmentId);
+                                })
+                            }
+                        />
+                    )}
                 </DialogContent>
             </Dialog>
         </section>

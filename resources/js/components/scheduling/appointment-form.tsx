@@ -1,6 +1,7 @@
-import { useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import { TriangleAlert } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
+import { toast } from 'sonner';
 
 import { Field, FieldError, Input, Label, Select } from '@/components/form';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -50,6 +51,23 @@ export async function loadEditableAppointment(appointmentId: number): Promise<Ed
     }
 
     return (await response.json()) as EditableAppointment;
+}
+
+/**
+ * The Livewire `edit-appointment` listener: opens the dialog on the visit as
+ * saved now, or says it is gone and refreshes the page.
+ */
+export async function openAppointmentForEditing(appointmentId: number, open: (target: AppointmentFormTarget) => void) {
+    const appointment = await loadEditableAppointment(appointmentId).catch(() => undefined);
+
+    if (appointment === undefined) {
+        toast.error('Não foi possível abrir este agendamento.');
+    } else if (appointment === null) {
+        toast.warning('Este agendamento não existe mais.');
+        router.reload();
+    } else {
+        open({ appointment });
+    }
 }
 
 interface PatientChoice {
