@@ -1,13 +1,20 @@
+use laravel::db::{self, col};
 use laravel::model::create;
 use laravel::prelude::*;
+use laravel::rate_limit::{self, Limit};
 use laravel::validation::{Field, RuleError, ValidRequest, ValidationRule};
-use laravel::{crypt, db};
+use laravel::{crypt, mail};
 
-use crate::models::{Lead, LeadProfession};
-use crate::support::privacy;
+use crate::mail::NewLeadJoinedWaitlist;
+use crate::models::{Lead, LeadProfession, User};
+use crate::support::{legal_time, privacy};
 
 /// How long a submission must have been on screen before we accept it.
 const MIN_SUBMIT_SECONDS: i64 = 3;
+
+/// At most this many new-lead e-mails go out per hour across every visitor,
+/// so a flood of signups can't flood the admins' inboxes.
+const ADMIN_MAIL_HOURLY_CAP: u32 = 20;
 
 #[laravel::input(fills = Lead)]
 #[validate(anyone)]
@@ -70,10 +77,10 @@ pub async fn store(input: ValidRequest<JoinWaitlist>) -> laravel::Result<Redirec
         })
         .await;
 
-        if let Err(error) = registered
-            && !db::is_unique_violation(&error)
-        {
-            return Err(error);
+        match registered {
+            Ok(lead) => notify_admins(&lead).await,
+            Err(error) if db::is_unique_violation(&error) => {}
+            Err(error) => return Err(error),
         }
     }
 
@@ -85,6 +92,68 @@ pub async fn store(input: ValidRequest<JoinWaitlist>) -> laravel::Result<Redirec
 /// The encrypted timestamp the landing page renders into the form's `t` field.
 pub fn form_token() -> laravel::Result<String> {
     crypt::encrypt_string(&laravel::now().timestamp().as_second().to_string())
+}
+
+/// E-mails every admin about the new lead. A failed send is reported and
+/// skipped: the signup has already happened and the visitor must see the same
+/// success either way.
+async fn notify_admins(lead: &Lead) {
+    if let Err(error) = send_to_admins(lead).await {
+        laravel::report(error);
+    }
+}
+
+async fn send_to_admins(lead: &Lead) -> laravel::Result<()> {
+    let limit = Limit::per_hour(ADMIN_MAIL_HOURLY_CAP);
+
+    if rate_limit::attempt("new-lead-admin-mail", limit).await?.is_err() {
+        return Ok(());
+    }
+
+    let signed_up = lead
+        .created_at
+        .unwrap_or_else(|| laravel::now().timestamp())
+        .in_tz(legal_time::TIMEZONE)?;
+
+    let notification = NewLeadJoinedWaitlist {
+        lead_name: lead.name.clone(),
+        profession_label: lead.profession.label().to_owned(),
+        signed_up_on: signed_up.format("%d/%m/%Y").to_string(),
+        signed_up_at: signed_up.format("%H:%M").to_string(),
+        leads_url: leads_url()?,
+    };
+
+    for admin in admins().await? {
+        if let Err(error) = mail::to(&admin).send(notification.clone()).await {
+            laravel::report(error);
+        }
+    }
+
+    Ok(())
+}
+
+/// Spatie's `User::whereHas('roles', name = 'admin')`.
+async fn admins() -> laravel::Result<Vec<User>> {
+    let admin_ids: Vec<i64> = db::table("model_has_roles")
+        .join("roles", col("roles.id").eq(col("model_has_roles.role_id")))
+        .filter(col("model_has_roles.model_type").eq(User::MORPH_TYPE))
+        .filter(col("roles.name").eq(User::ADMIN_ROLE))
+        .pluck("model_has_roles.model_id")
+        .await?;
+
+    User::query().filter(User::id.is_in(admin_ids)).get().await
+}
+
+/// The admin leads page on `APP_URL`, never on the host the signup arrived
+/// with.
+fn leads_url() -> laravel::Result<String> {
+    let route = route!(crate::http::handlers::admin::leads::index)?;
+    let path = route
+        .split_once("://")
+        .and_then(|(_, rest)| rest.find('/').map(|start| rest[start..].to_owned()))
+        .unwrap_or(route);
+
+    Ok(format!("{}{path}", laravel::config().app.url.trim_end_matches('/')))
 }
 
 async fn already_listed(email: &str, whatsapp: &str) -> laravel::Result<bool> {
