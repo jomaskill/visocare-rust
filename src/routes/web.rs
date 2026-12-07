@@ -119,6 +119,10 @@ pub fn routes(route: &mut Router) {
         route.get("/bug-reports", crate::http::handlers::bug_reports::index);
         route.post("/bug-reports", crate::http::handlers::bug_reports::store);
         route.delete("/bug-reports/{bug_report}", crate::http::handlers::bug_reports::destroy);
+        route.post(
+            "/app-tour/completion",
+            crate::http::handlers::app_tour_completion::store,
+        );
 
         route.get("/email/verify", email_verification::show);
         route

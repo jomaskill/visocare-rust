@@ -24,6 +24,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 "initials": user.initials(),
             })),
             "isAdmin" => is_admin,
+            "appTourAutoStart" => user.as_ref().is_some_and(|user| !is_admin && user.app_tour_completed_at.is_none()),
             year => laravel::now().year(),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
         })

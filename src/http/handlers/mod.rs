@@ -1,5 +1,6 @@
 pub mod admin;
 pub mod agenda;
+pub mod app_tour_completion;
 pub mod bug_reports;
 pub mod cep;
 pub mod dashboard;
