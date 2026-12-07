@@ -1,6 +1,6 @@
 use laravel::model::create;
 use laravel::prelude::*;
-use laravel::validation::{Field, InvalidInput, RuleError, ValidRequest, ValidationRule};
+use laravel::validation::{Field, RuleError, ValidRequest, ValidationRule};
 use laravel::{crypt, db};
 
 use crate::models::{Lead, LeadProfession};
@@ -92,7 +92,7 @@ pub fn expired_form(response: Response, _error: &laravel::Error, request: &Reque
 
     Redirect::to("/#lista-de-espera")
         .status(303)
-        .with_errors(InvalidInput::new().with(
+        .with_errors(laravel::validation::InvalidInput::new().with(
             "waitlist",
             "A página ficou aberta por muito tempo. Confira os dados e envie de novo.",
         ))
