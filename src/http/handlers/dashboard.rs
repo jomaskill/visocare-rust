@@ -462,7 +462,7 @@ fn timeline(
     Ok((timed, all_day, all_day_slots))
 }
 
-fn card(appointment: Appointment, today: civil::Date) -> laravel::Result<Card> {
+pub(crate) fn card(appointment: Appointment, today: civil::Date) -> laravel::Result<Card> {
     let is_muted = is_muted(&appointment);
     let outcome = appointment.outcome;
     let visit_day_pills = if appointment.scheduled_on <= today {

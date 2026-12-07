@@ -5,17 +5,20 @@ use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::time::{Dates, Timestamp, civil};
+use laravel::time::{Dates, Timestamp, Unit, ZonedDateTime, civil};
 use laravel::validation::invalid;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use crate::http::handlers::procedure_returns;
-use crate::models::{Patient, PatientContact, PatientFollowUpStatus, PhotoLabel, Procedure, ProcedureCategory, User};
+use crate::http::handlers::{dashboard, procedure_returns};
+use crate::models::{
+    Appointment, Patient, PatientAgreement, PatientAgreementType, PatientContact, PatientFollowUpStatus, PhotoLabel,
+    Procedure, ProcedureCategory, TreatmentPlan, TreatmentPlanStatus, User,
+};
 use crate::rules::Cpf;
 use crate::support::address::Uf;
 use crate::support::returns::{self, ReturnIntervals, ReturnProjection};
-use crate::support::{dates, legal_time, storage, whatsapp};
+use crate::support::{dates, legal_time, procedure_agreements, retention, scheduling, storage, whatsapp};
 
 pub mod agreements;
 pub mod archive;
@@ -228,19 +231,68 @@ pub async fn show(Authenticated(user): Authenticated<User>, patient: Patient) ->
 
     head::merge(Head::new().title(&patient.name).hidden_from_robots());
 
-    let mut procedures = Vec::new();
+    let today = scheduling::today()?;
 
-    for procedure in patient
+    let latest_procedures = patient
         .procedures()
         .with(Procedure::photos)
         .with(Procedure::returns)
         .order_by(Procedure::procedure_date.desc())
         .order_by(Procedure::id.desc())
         .get()
-        .await?
-    {
+        .await?;
+
+    let missing_items = missing_items(&patient, latest_procedures.first()).await?;
+
+    let mut procedures = Vec::new();
+
+    for procedure in latest_procedures {
         procedures.push(timeline_entry(procedure).await?);
     }
+
+    let mut upcoming = patient
+        .appointments()
+        .with(Appointment::patient)
+        .filter(Appointment::for_user(&user))
+        .filter(Appointment::upcoming(today))
+        .get()
+        .await?;
+    upcoming.sort_by_key(|appointment| {
+        (
+            appointment.scheduled_on,
+            appointment.starts_at.is_some(),
+            appointment.starts_at,
+            appointment.id,
+        )
+    });
+    let upcoming_appointments = upcoming
+        .into_iter()
+        .map(|appointment| dashboard::card(appointment, today))
+        .collect::<laravel::Result<Vec<_>>>()?;
+
+    let now = laravel::now().in_tz(legal_time::TIMEZONE)?;
+    let treatment_plans: Vec<_> = patient
+        .treatment_plans()
+        .filter(TreatmentPlan::for_user(&user))
+        .order_by(TreatmentPlan::created_at.desc())
+        .order_by(TreatmentPlan::id.desc())
+        .get()
+        .await?
+        .into_iter()
+        .map(|plan| PlanEntry {
+            id: plan.id,
+            total: plan.formatted_total(),
+            created_ago: plan.created_at.and_then(|created_at| ago(created_at, &now)),
+            is_sent: plan.status == TreatmentPlanStatus::Sent,
+            title: plan.title,
+        })
+        .collect();
+
+    let retention_ends_at = retention::ends_for(&patient)
+        .await?
+        .map(|ends_at| ends_at.in_tz(legal_time::TIMEZONE))
+        .transpose()?
+        .map(|ends_at| ends_at.strftime("%d/%m/%Y").to_string());
 
     let contacts: Vec<_> = patient
         .contacts()
@@ -284,15 +336,102 @@ pub async fn show(Authenticated(user): Authenticated<User>, patient: Patient) ->
                 notes => patient.notes.clone().unwrap_or_default(),
             },
             procedures,
+            upcomingAppointments => upcoming_appointments,
+            treatmentPlans => treatment_plans,
+            missingItems => missing_items,
+            retentionEndsAt => retention_ends_at,
             contacts,
             followUp => props! {
                 status => patient.follow_up_status,
                 contactOn => patient.follow_up_contact_on.map(|day| day.to_string()).unwrap_or_default(),
                 statuses => PatientFollowUpStatus::ALL.map(|status| json!({ "value": status.value(), "label": status.label() })),
             },
-            today => laravel::now().in_tz(legal_time::TIMEZONE)?.date().to_string(),
+            today => today.to_string(),
         },
     ))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PlanEntry {
+    id: i64,
+    title: String,
+    total: String,
+    created_ago: Option<String>,
+    is_sent: bool,
+}
+
+/// What the record still lacks, each item pointing at where to resolve it.
+#[derive(Serialize)]
+struct MissingItem {
+    #[serde(rename = "type")]
+    kind: &'static str,
+    label: &'static str,
+}
+
+/// The photos, consent term and return of the latest procedure, then the
+/// patient's own anamnese and image authorization, in the order PHP lists them.
+async fn missing_items(patient: &Patient, latest: Option<&Procedure>) -> laravel::Result<Vec<MissingItem>> {
+    let mut items = Vec::new();
+    let mut missing = |kind, label| items.push(MissingItem { kind, label });
+
+    if let Some(procedure) = latest {
+        let has = |label| procedure.photos.iter().any(|photo| photo.label == label);
+
+        if !has(PhotoLabel::Before) {
+            missing("photo_antes", "Foto \"Antes\" no último procedimento");
+        }
+        if !has(PhotoLabel::After) {
+            missing("photo_depois", "Foto \"Depois\" no último procedimento");
+        }
+
+        let signed = procedure_agreements::current(procedure)
+            .await?
+            .is_some_and(|term| term.signed_at.is_some());
+
+        if !signed && procedure_agreements::document_view(procedure.category).is_some() {
+            missing("unsigned_agreement", "Termo de consentimento não assinado");
+        }
+        if procedure.returns.is_empty() {
+            missing("no_return", "Nenhum retorno registrado");
+        }
+    }
+
+    if !has_signed(patient, PatientAgreementType::Anamnese).await? {
+        missing("anamnese", "Anamnese pendente");
+    }
+    if !has_signed(patient, PatientAgreementType::ImageAuthorization).await? {
+        missing("image_auth", "Autorização de imagem pendente");
+    }
+
+    Ok(items)
+}
+
+async fn has_signed(patient: &Patient, kind: PatientAgreementType) -> laravel::Result<bool> {
+    Ok(PatientAgreement::current(patient, kind)
+        .await?
+        .is_some_and(|agreement| agreement.is_signed()))
+}
+
+/// `há 3 dias`, as Carbon's pt_BR `diffForHumans()` words a past moment.
+fn ago(moment: Timestamp, now: &ZonedDateTime) -> Option<String> {
+    let then = moment.in_tz(legal_time::TIMEZONE).ok()?;
+    let span = then.until((Unit::Year, now)).ok()?;
+
+    let (count, one, many) = [
+        (i64::from(span.get_years()), "ano", "anos"),
+        (i64::from(span.get_months()), "mês", "meses"),
+        (i64::from(span.get_days() / 7), "semana", "semanas"),
+        (i64::from(span.get_days()), "dia", "dias"),
+        (i64::from(span.get_hours()), "hora", "horas"),
+        (span.get_minutes(), "minuto", "minutos"),
+        (span.get_seconds(), "segundo", "segundos"),
+    ]
+    .into_iter()
+    .find(|(count, _, _)| *count > 0)
+    .unwrap_or((1, "segundo", "segundos"));
+
+    Some(format!("há {count} {}", if count == 1 { one } else { many }))
 }
 
 #[derive(Serialize)]
