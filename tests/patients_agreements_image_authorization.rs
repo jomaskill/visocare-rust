@@ -451,8 +451,15 @@ async fn a_professional_without_a_registry_cannot_sign(app: Application) -> lara
     Ok(())
 }
 
-#[laravel::test]
-async fn nothing_is_signed_while_no_pdf_can_be_rendered(app: Application) -> laravel::Result<()> {
+/// Chromium at a path where there is none, so every print fails to launch.
+fn without_chromium() -> Application {
+    app::testing::configure()
+        .with_env("CHROMIUM_PATH", "/nonexistent/chromium")
+        .create()
+}
+
+#[laravel::test(app = without_chromium)]
+async fn nothing_is_signed_when_the_pdf_cannot_be_printed(app: Application) -> laravel::Result<()> {
     let _documents = storage::fake(DOCUMENTS)?;
     let user = professional().await?;
     let patient = create!(Patient::factory().challengeable() { user: &user }).await?;
