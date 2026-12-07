@@ -1,0 +1,517 @@
+{% extends agreement_layout %}
+
+{# Contrato de adesão: corpo doze, art. 54, § 3º, do CDC. #}
+{% set contract_typography = true %}
+{# Both parties sign side by side at the end, so the layout skips its own block. #}
+{% set renders_own_signatures = true %}
+
+{% block doc_title %}
+    <h1>Contrato de Prestação de Serviços Estéticos com <span style="color:#8B2020">Pagamento Antecipado Programado</span></h1>
+    <h2>Execução do serviço após a quitação integral do preço</h2>
+{% endblock %}
+
+{% block content %}
+    {% set figures = form_data or {} %}
+    {% set blank = '________________________________' %}
+    {% set short_blank = '____________' %}
+    {% set tiny_blank = '______' %}
+    {% set parcelas = schedule|default([]) %}
+    {% macro filled(value, blank) %}{% if value is defined and value is not none %}{{ value }}{% else %}{{ blank }}{% endif %}{% endmacro %}
+
+    {# Quadro resumo — art. 54, §4º, do CDC exige destaque para as cláusulas limitativas #}
+    <div class="section">
+        <span class="section-label">QUADRO RESUMO:</span>
+        <table style="width:100%;border-collapse:collapse;margin-top:6px;">
+            <tr>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;background:#FAF5F5;width:38%;">Procedimento(s) contratado(s)</td>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;"><strong>{{ filled(figures.procedimento, blank) }}</strong></td>
+            </tr>
+            {% if figures.areas %}
+                <tr>
+                    <td style="border:1px solid #E8DEDE;padding:4px 7px;background:#FAF5F5;">Área(s) / região(ões)</td>
+                    <td style="border:1px solid #E8DEDE;padding:4px 7px;">{{ figures.areas }}</td>
+                </tr>
+            {% endif %}
+            <tr>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;background:#FAF5F5;">Nº de sessões / aplicações</td>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;">{{ filled(figures.num_sessoes, tiny_blank) }}</td>
+            </tr>
+            {% if figures.insumo %}
+                <tr>
+                    <td style="border:1px solid #E8DEDE;padding:4px 7px;background:#FAF5F5;">Insumo e quantidade estimada</td>
+                    <td style="border:1px solid #E8DEDE;padding:4px 7px;">{{ figures.insumo }}</td>
+                </tr>
+            {% endif %}
+            <tr>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;background:#FAF5F5;">Valor total</td>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;"><strong>R$ {{ filled(figures.valor_total, short_blank) }}</strong></td>
+            </tr>
+            {% if figures.entrada %}
+                <tr>
+                    <td style="border:1px solid #E8DEDE;padding:4px 7px;background:#FAF5F5;">Entrada</td>
+                    <td style="border:1px solid #E8DEDE;padding:4px 7px;">R$ {{ figures.entrada }}</td>
+                </tr>
+            {% endif %}
+            <tr>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;background:#FAF5F5;">Pagamentos</td>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;">
+                    {% if parcelas %}
+                        {{ parcelas|length }} {{ 'pagamento' if parcelas|length == 1 else 'pagamentos' }},
+                        nas datas e valores do cronograma abaixo
+                    {% elif figures.num_parcelas %}
+                        {{ figures.num_parcelas }} x R$ {{ filled(figures.valor_parcela, short_blank) }},
+                        vencendo todo dia {{ filled(figures.dia_vencimento, '____') }}
+                    {% else %}
+                        conforme cronograma abaixo
+                    {% endif %}
+                </td>
+            </tr>
+            <tr>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;background:#FAF5F5;">Execução do serviço</td>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;"><strong>Somente após a quitação integral do preço</strong></td>
+            </tr>
+            <tr>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;background:#FAF5F5;">Prazo para execução após a quitação</td>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;">até {{ filled(figures.prazo_execucao, '30') }} dias corridos, mediante agendamento</td>
+            </tr>
+            <tr>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;background:#FAF5F5;">Multa por desistência do CONTRATANTE</td>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;"><strong>10% sobre os valores pagos</strong>, retidos na devolução</td>
+            </tr>
+            <tr>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;background:#FAF5F5;">Prazo de devolução</td>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;">10 dias úteis, com correção pelo IPCA/IBGE</td>
+            </tr>
+            <tr>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;background:#FAF5F5;">Arrependimento sem custo</td>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;">7 dias corridos, se contratado fora do estabelecimento</td>
+            </tr>
+            <tr>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;background:#FAF5F5;">Foro</td>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;">domicílio do CONTRATANTE</td>
+            </tr>
+        </table>
+    </div>
+
+    {# Cronograma — instalments are uneven, so each due date carries its own amount #}
+    <div class="section">
+        <span class="section-label">CRONOGRAMA DE PAGAMENTOS:</span>
+        <table style="width:100%;border-collapse:collapse;margin-top:6px;">
+            <tr>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;background:#FAF5F5;width:14%;font-weight:700;">Parcela</td>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;background:#FAF5F5;width:43%;font-weight:700;">Vencimento</td>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;background:#FAF5F5;font-weight:700;">Valor</td>
+            </tr>
+            {% for parcela in parcelas %}
+                <tr>
+                    <td style="border:1px solid #E8DEDE;padding:4px 7px;">{{ loop.index }}ª</td>
+                    <td style="border:1px solid #E8DEDE;padding:4px 7px;">
+                        {% if parcela.vencimento %}
+                            {{ parcela.vencimento }}
+                        {% else %}
+                            ____/____/________
+                        {% endif %}
+                    </td>
+                    <td style="border:1px solid #E8DEDE;padding:4px 7px;"><strong>R$ {{ filled(parcela.valor, short_blank) }}</strong></td>
+                </tr>
+            {% else %}
+                {% for i in range(1, 7) %}
+                    <tr>
+                        <td style="border:1px solid #E8DEDE;padding:4px 7px;">{{ i }}ª</td>
+                        <td style="border:1px solid #E8DEDE;padding:4px 7px;">____/____/________</td>
+                        <td style="border:1px solid #E8DEDE;padding:4px 7px;">R$ {{ short_blank }}</td>
+                    </tr>
+                {% endfor %}
+            {% endfor %}
+            <tr>
+                <td colspan="2" style="border:1px solid #E8DEDE;padding:4px 7px;background:#FAF5F5;font-weight:700;">Total</td>
+                <td style="border:1px solid #E8DEDE;padding:4px 7px;background:#FAF5F5;">
+                    <strong>R$ {{ filled(figures.valor_total, short_blank) }}</strong>
+                </td>
+            </tr>
+        </table>
+        <div class="sub-item" style="color:#777;margin-top:5px;">
+            As datas e os valores acima foram definidos de comum acordo e não seguem periodicidade fixa. O
+            procedimento é executado após a quitação da última parcela, na forma da Cláusula 5ª.
+        </div>
+    </div>
+
+    <div class="intro">
+        Pelo presente instrumento particular de contrato de prestação de serviços estéticos com pagamento
+        antecipado programado, de um lado:
+        <br><br>
+        <strong>PACIENTE:</strong> {{ patient.name }}{% if patient.cpf %}, CPF nº {{ patient.cpf }}{% endif %}{% if patient.address %}, residente e domiciliado(a) em {{ patient.address }}{% endif %},
+        doravante denominado(a) <strong>CONTRATANTE</strong>, e de outro lado:
+        <br><br>
+        <strong>PROFISSIONAL/CLÍNICA:</strong> {{ generated_by.name if generated_by else blank }}{% if generated_by and generated_by.registration %}, inscrito(a) sob o registro profissional {{ generated_by.registration }}{% endif %},
+        doravante denominado(a) <strong>CONTRATADA</strong>, celebram o presente contrato, regido pelo Código Civil
+        e pelo Código de Defesa do Consumidor (Lei nº 8.078/1990), mediante as cláusulas seguintes.
+    </div>
+
+    <div class="section">
+        <span class="section-label">CLÁUSULA 1ª — DO OBJETO:</span>
+        <div class="sub-item">
+            <strong>1.1.</strong> O objeto deste contrato é a prestação, pela CONTRATADA, do(s) procedimento(s)
+            estético(s) descrito(s) no Quadro Resumo, a ser(em) executado(s) <strong>após a quitação integral do
+            preço</strong>, na forma da Cláusula 5ª.
+        </div>
+        <div class="sub-item">
+            <strong>1.2.</strong> Integram este contrato: <strong>Anexo I</strong> — valor de sessão/aplicação
+            avulsa vigente nesta data{% if figures.valor_sessao_avulsa %} (R$ {{ figures.valor_sessao_avulsa }} por sessão){% endif %};
+            <strong>Anexo II</strong> — Termo de Consentimento Livre e Esclarecido (TCLE) do(s) procedimento(s),
+            com riscos, contraindicações, cuidados pré e pós-procedimento e resultados esperados;
+            <strong>Anexo III</strong> — ficha de anamnese.
+        </div>
+        <div class="sub-item">
+            <strong>1.3.</strong> O TCLE é parte indissociável deste instrumento e deve ser lido e assinado pelo
+            CONTRATANTE antes da execução do procedimento, sendo reconfirmado na avaliação clínica prévia
+            (Cláusula 6ª).
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">CLÁUSULA 2ª — DA NATUREZA DO PAGAMENTO ANTECIPADO:</span>
+        <div class="sub-item">
+            <strong>2.1.</strong> O CONTRATANTE opta, por sua livre escolha, por pagar o preço antes da execução
+            do serviço, de modo a diluir o valor no tempo e assegurar as condições comerciais desta data.
+        </div>
+        <div class="sub-item">
+            <strong>2.2.</strong> Os valores pagos têm natureza de <strong>adiantamento de preço</strong> do
+            serviço contratado. Este contrato <strong>não</strong> constitui consórcio, título de capitalização,
+            poupança, aplicação financeira, empréstimo ou qualquer produto de investimento, não havendo
+            rendimento, sorteio ou contemplação.
+        </div>
+        <div class="sub-item">
+            <strong>2.3.</strong> O CONTRATANTE declara ter sido informado de que <strong>nenhuma sessão será
+            executada antes da quitação integral</strong>, salvo o disposto na Cláusula 5.4.
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">CLÁUSULA 3ª — DO PREÇO E DA FORMA DE PAGAMENTO:</span>
+        <div class="sub-item">
+            <strong>3.1.</strong> O preço total é de <strong>R$ {{ filled(figures.valor_total, short_blank) }}</strong>,
+            correspondente a materiais, insumos, honorários profissionais e estrutura, pago nas datas e valores
+            fixados no Cronograma de Pagamentos, que as partes declaram conferir com o valor total.
+        </div>
+        <div class="sub-item">
+            <strong>3.2.</strong> A CONTRATADA emitirá recibo ou documento fiscal de cada valor recebido e manterá
+            extrato atualizado dos pagamentos, disponível ao CONTRATANTE a qualquer tempo.
+        </div>
+        <div class="sub-item">
+            <strong>3.3.</strong> Procedimentos, sessões, produtos ou insumos não previstos no Quadro Resumo, ainda
+            que venham a se mostrar convenientes, só serão realizados mediante <strong>novo ajuste escrito</strong>,
+            com preço informado previamente.
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">CLÁUSULA 4ª — DA TRAVA DE PREÇO E DO REAJUSTE:</span>
+        <div class="sub-item">
+            <strong>4.1.</strong> Cumprido o cronograma de pagamentos, o preço da Cláusula 3.1 não sofrerá
+            reajuste, ainda que a tabela da CONTRATADA seja majorada no período.
+        </div>
+        <div class="sub-item">
+            <strong>4.2.</strong> A trava de preço cessa se: (a) o CONTRATANTE incorrer em mora superior a 30 dias;
+            ou (b) o CONTRATANTE, após a quitação, deixar de agendar ou realizar o procedimento no prazo da
+            Cláusula 5.5. Nessas hipóteses, o saldo devedor ou o crédito remanescente será corrigido pelo
+            IPCA/IBGE, sem aplicação da tabela nova.
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">CLÁUSULA 5ª — DA EXECUÇÃO DO SERVIÇO:</span>
+        <div class="sub-item">
+            <strong>5.1.</strong> Quitado integralmente o preço, o CONTRATANTE terá direito à execução do(s)
+            procedimento(s) descrito(s) no Quadro Resumo.
+        </div>
+        <div class="sub-item">
+            <strong>5.2.</strong> A CONTRATADA disponibilizará data para execução em até
+            <strong>{{ filled(figures.prazo_execucao, '30') }} dias corridos</strong> contados da quitação,
+            respeitadas a agenda do profissional e a conveniência do CONTRATANTE.
+        </div>
+        <div class="sub-item">
+            <strong>5.3.</strong> A execução é sempre precedida de avaliação clínica (Cláusula 6ª) e da
+            assinatura ou reconfirmação do TCLE.
+        </div>
+        <div class="sub-item">
+            <strong>5.4.</strong> Havendo interesse de ambas as partes, sessões poderão ser antecipadas antes da
+            quitação mediante <strong>aditivo escrito</strong>, hipótese em que as sessões já realizadas serão
+            consideradas serviço prestado para efeito de rescisão (Cláusula 10.3).
+        </div>
+        <div class="sub-item">
+            <strong>5.5.</strong> O crédito decorrente dos valores pagos <strong>não caduca e não é perdido pelo
+            decurso do tempo</strong>. Se o CONTRATANTE não realizar o procedimento em até 12 meses da quitação,
+            o crédito permanece íntegro, corrigido pelo IPCA/IBGE, podendo ser utilizado no mesmo procedimento ou,
+            mediante acordo, em outro serviço da tabela vigente.
+        </div>
+        <div class="sub-item">
+            <strong>5.6.</strong> Faltas e cancelamentos com menos de 48 horas de antecedência, por duas
+            ocorrências consecutivas e sem justificativa, autorizam a CONTRATADA a reagendar conforme
+            disponibilidade, sem perda do crédito.
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">CLÁUSULA 6ª — DA AVALIAÇÃO CLÍNICA E DA CONTRAINDICAÇÃO:</span>
+        <div class="sub-item">
+            <strong>6.1.</strong> O CONTRATANTE obriga-se a informar, com veracidade, histórico de saúde,
+            medicamentos em uso, alergias, gestação ou lactação, procedimentos anteriores e quaisquer
+            intercorrências, atualizando a anamnese antes de cada sessão.
+        </div>
+        <div class="sub-item">
+            <strong>6.2.</strong> Constatada contraindicação clínica temporária, o procedimento será adiado sem
+            custo e sem perda do crédito.
+        </div>
+        <div class="sub-item">
+            <strong>6.3.</strong> Constatada contraindicação definitiva, ou tornando-se o procedimento inadequado
+            por razão técnica ou de segurança, o contrato será resolvido sem culpa de qualquer das partes, com
+            <strong>devolução integral dos valores pagos, corrigidos pelo IPCA/IBGE e sem qualquer multa</strong>,
+            no prazo da Cláusula 13.1.
+        </div>
+        <div class="sub-item">
+            <strong>6.4.</strong> A omissão ou falsidade de informação de saúde pelo CONTRATANTE que inviabilize
+            o procedimento ou cause dano será tratada como culpa exclusiva do CONTRATANTE.
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">CLÁUSULA 7ª — DAS OBRIGAÇÕES DO CONTRATANTE:</span>
+        <div class="sub-item">
+            a. Efetuar os pagamentos nas datas ajustadas; b. Manter dados cadastrais e de contato atualizados;
+            c. Prestar informações de saúde completas e verdadeiras; d. Comparecer pontualmente aos atendimentos
+            agendados, desmarcando com antecedência mínima de 48 horas; e. Seguir as orientações e prescrições
+            pré e pós-procedimento; f. Não manipular as áreas tratadas sem orientação; g. Comunicar de imediato
+            qualquer intercorrência.
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">CLÁUSULA 8ª — DAS OBRIGAÇÕES DA CONTRATADA:</span>
+        <div class="sub-item">
+            a. Executar o serviço com a melhor técnica, por profissional habilitado e em ambiente que observe as
+            normas sanitárias aplicáveis; b. Utilizar produtos registrados na ANVISA, dentro do prazo de validade,
+            informando marca e lote no prontuário; c. Informar prévia e claramente riscos, alternativas, limitações
+            e resultados esperados; d. Manter os valores recebidos vinculados à execução deste contrato e
+            restituí-los nas hipóteses previstas; e. Prestar assistência no pós-procedimento até a completa
+            recuperação, incluindo consultas de retorno sem custo adicional; f. Guardar sigilo profissional e
+            tratar os dados pessoais conforme a LGPD; g. Emitir recibo ou documento fiscal de todos os valores
+            recebidos; h. Comunicar com antecedência qualquer necessidade de remarcação.
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">CLÁUSULA 9ª — DO DIREITO DE ARREPENDIMENTO (ART. 49 DO CDC):</span>
+        <div class="sub-item">
+            <strong>9.1.</strong> Tendo este contrato sido celebrado <strong>fora do estabelecimento da
+            CONTRATADA</strong> — por telefone, internet, aplicativo de mensagens, domicílio ou assinatura
+            eletrônica à distância — o CONTRATANTE pode desistir, <strong>sem qualquer ônus ou multa</strong>, no
+            prazo de <strong>7 (sete) dias corridos</strong> contados da assinatura.
+        </div>
+        <div class="sub-item">
+            <strong>9.2.</strong> Exercido o arrependimento, todos os valores pagos serão devolvidos integralmente
+            e monetariamente atualizados, no prazo da Cláusula 13.1.
+        </div>
+        <div class="sub-item">
+            <strong>9.3.</strong> A manifestação pode ser feita por qualquer meio escrito, inclusive e-mail ou
+            mensagem, dispensada justificativa.
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">CLÁUSULA 10ª — DA RESCISÃO POR INICIATIVA DO CONTRATANTE:</span>
+        <div class="sub-item">
+            <strong>10.1.</strong> O CONTRATANTE pode rescindir este contrato <strong>a qualquer tempo</strong>,
+            por escrito, independentemente de justificativa.
+        </div>
+        <div class="sub-item">
+            <strong>10.2.</strong> Rescindido o contrato antes de iniciada a execução, a CONTRATADA restituirá os
+            valores pagos, corrigidos pelo IPCA/IBGE, <strong>retida multa compensatória de 10% (dez por cento)
+            sobre o total pago</strong>, a título de custos administrativos, reserva de agenda e desmobilização.
+        </div>
+        <div class="sub-item">
+            <strong>10.3.</strong> Se já houver sessão executada na forma da Cláusula 5.4, será também deduzido o
+            valor das sessões efetivamente realizadas, pelo preço de sessão avulsa constante do Anexo I, e a multa
+            do item 10.2 incidirá apenas sobre o saldo remanescente.
+        </div>
+        <div class="sub-item">
+            <strong>10.4.</strong> Será igualmente deduzido o custo comprovado de insumo personalizado ou de
+            validade curta já adquirido especificamente para o CONTRATANTE, mediante apresentação da nota fiscal,
+            desde que a aquisição tenha sido previamente comunicada e autorizada por escrito.
+        </div>
+        <div class="sub-item">
+            <strong>10.5.</strong> As deduções deste contrato <strong>jamais poderão consumir a totalidade dos
+            valores pagos</strong>, sendo nula qualquer retenção integral (art. 51, IV e § 1º, e art. 53 do CDC).
+        </div>
+        <div class="sub-item">
+            <strong>10.6.</strong> Alternativamente à devolução, e por opção exclusiva do CONTRATANTE, o valor pago
+            poderá ser convertido em crédito integral, sem incidência de multa, utilizável em qualquer serviço da
+            tabela vigente da CONTRATADA.
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">CLÁUSULA 11ª — DA RESCISÃO POR INICIATIVA DA CONTRATADA:</span>
+        <div class="sub-item">
+            <strong>11.1.</strong> A CONTRATADA pode rescindir o contrato, por escrito e mediante notificação
+            prévia de 15 dias, nas hipóteses de: (a) mora do CONTRATANTE superior a 30 dias, não sanada após
+            notificação; (b) descumprimento reiterado das obrigações da Cláusula 7ª que inviabilize a segurança ou
+            a eficácia do tratamento; (c) quebra da relação de confiança, agressão, ameaça ou conduta abusiva;
+            (d) impossibilidade técnica superveniente.
+        </div>
+        <div class="sub-item">
+            <strong>11.2.</strong> Na hipótese da alínea (a), aplica-se a multa da Cláusula 10.2, além dos
+            encargos moratórios da Cláusula 12ª.
+        </div>
+        <div class="sub-item">
+            <strong>11.3.</strong> Nas hipóteses (b) e (c), os valores pagos serão devolvidos com correção, sem
+            multa, deduzidas apenas as sessões efetivamente realizadas.
+        </div>
+        <div class="sub-item">
+            <strong>11.4.</strong> Na hipótese (d), na Cláusula 6.3 e em qualquer rescisão imotivada pela
+            CONTRATADA, os valores pagos serão devolvidos integralmente e corrigidos, acrescidos de
+            <strong>multa de 10% em favor do CONTRATANTE</strong>, em simetria à Cláusula 10.2.
+        </div>
+        <div class="sub-item">
+            <strong>11.5.</strong> Havendo encerramento das atividades da CONTRATADA, a devolução integral e
+            corrigida é imediata e independe de notificação.
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">CLÁUSULA 12ª — DA MORA:</span>
+        <div class="sub-item">
+            <strong>12.1.</strong> O atraso no pagamento sujeita o CONTRATANTE a multa moratória de 2% sobre a
+            parcela vencida (art. 52, § 1º, do CDC), juros de mora de 1% ao mês <em>pro rata die</em> e correção
+            pelo IPCA/IBGE.
+        </div>
+        <div class="sub-item">
+            <strong>12.2.</strong> Persistindo a mora por mais de 30 dias, a CONTRATADA poderá suspender
+            agendamentos e, após notificação com prazo de 15 dias para purgação, rescindir o contrato na forma da
+            Cláusula 11.1(a).
+        </div>
+        <div class="sub-item">
+            <strong>12.3.</strong> Purgada a mora, o contrato retoma seu curso normal, restabelecida a trava de
+            preço a partir da regularização.
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">CLÁUSULA 13ª — DAS DEVOLUÇÕES:</span>
+        <div class="sub-item">
+            <strong>13.1.</strong> Toda devolução prevista neste contrato será feita em até <strong>10 dias
+            úteis</strong> contados da manifestação escrita, em parcela única, pelo mesmo meio utilizado no
+            pagamento ou por transferência à conta indicada pelo CONTRATANTE.
+        </div>
+        <div class="sub-item">
+            <strong>13.2.</strong> Os valores serão corrigidos pelo IPCA/IBGE desde a data de cada pagamento até
+            a efetiva devolução.
+        </div>
+        <div class="sub-item">
+            <strong>13.3.</strong> É vedada a devolução parcelada, condicionada à indicação de substituto, ou em
+            forma de crédito, salvo escolha expressa do CONTRATANTE (Cláusula 10.6).
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">CLÁUSULA 14ª — DOS RESULTADOS:</span>
+        <div class="sub-item">
+            <strong>14.1.</strong> O CONTRATANTE declara ter sido esclarecido de que o resultado depende de
+            fatores individuais — resposta biológica, anatomia, hábitos e adesão às orientações — e de que a
+            CONTRATADA não promete resultado idêntico a imagens de terceiros ou a casos ilustrativos.
+        </div>
+        <div class="sub-item">
+            <strong>14.2.</strong> Retoques, complementações ou correções dentro do período técnico indicado no
+            TCLE, quando aplicáveis ao procedimento, observam o disposto no Anexo II.
+        </div>
+        <div class="sub-item">
+            <strong>14.3.</strong> A ocorrência de efeito adverso previsto e informado no TCLE não configura, por
+            si só, falha na prestação do serviço, sem prejuízo do dever de assistência da Cláusula 8, alínea "e".
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">CLÁUSULA 15ª — DA PROTEÇÃO DE DADOS (LEI Nº 13.709/2018):</span>
+        <div class="sub-item">
+            <strong>15.1.</strong> Os dados pessoais e de saúde do CONTRATANTE são tratados exclusivamente para
+            execução deste contrato, cumprimento de obrigações legais e guarda de prontuário, pelo prazo legal
+            aplicável.
+        </div>
+        <div class="sub-item">
+            <strong>15.2.</strong> O uso de imagens para fins de divulgação depende de autorização específica e
+            apartada, revogável a qualquer tempo, não sendo condição para a contratação.
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">CLÁUSULA 16ª — DAS COMUNICAÇÕES E DA ASSINATURA:</span>
+        <div class="sub-item">
+            <strong>16.1.</strong> Notificações, manifestações de rescisão e arrependimento são válidas quando
+            enviadas por escrito aos endereços eletrônicos ou telefones informados pelas partes, com confirmação
+            de recebimento.
+        </div>
+        <div class="sub-item">
+            <strong>16.2.</strong> As partes reconhecem, para os fins do art. 10, § 2º, da MP nº 2.200-2/2001, a
+            validade e a eficácia jurídica da assinatura eletrônica deste instrumento, que reúne as
+            características da assinatura eletrônica avançada descritas no art. 4º, II, da Lei nº 14.063/2020,
+            com registro de data, hora, endereço IP e identificação de cada signatário. A integridade do
+            documento é verificável por provedor de assinatura, dispensada a assinatura de testemunhas na
+            forma do art. 784, § 4º, do Código de Processo Civil.
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">CLÁUSULA 17ª — DISPOSIÇÕES GERAIS E FORO:</span>
+        <div class="sub-item">
+            <strong>17.1.</strong> A nulidade de qualquer cláusula não invalida as demais.
+            <strong>17.2.</strong> Toda alteração depende de aditivo escrito assinado por ambas as partes.
+            <strong>17.3.</strong> Em caso de dúvida, este contrato será interpretado da maneira mais favorável ao
+            CONTRATANTE (art. 47 do CDC).
+            <strong>17.4.</strong> Fica eleito o foro do <strong>domicílio do CONTRATANTE</strong> para dirimir
+            controvérsias (art. 101, I, do CDC). E, por estarem justas e contratadas, as partes firmam o presente
+            contrato em 2 (duas) vias de igual teor, ou eletronicamente.
+        </div>
+    </div>
+
+    {# Both parties sign side by side; the layout's own signature block is switched off above #}
+    <div class="section" style="margin-top:22px;">
+        {% if blank_dates|default(false) %}
+            <span style="display:inline-block;min-width:20px;border-bottom:1px solid #555;">&nbsp;</span> de
+            <span style="display:inline-block;min-width:80px;border-bottom:1px solid #555;">&nbsp;</span> de
+            <span style="display:inline-block;min-width:36px;border-bottom:1px solid #555;">&nbsp;</span>.
+        {% else %}
+            {{ date_line|default('') }}.
+        {% endif %}
+    </div>
+
+    <div style="display:table;width:100%;margin-top:14px;">
+        <div style="display:table-cell;width:50%;padding-right:16px;text-align:center;vertical-align:bottom;">
+            {% if professional_signature|default(none) %}
+                <img class="signature-img" src="{{ professional_signature }}" alt="Assinatura da profissional" style="max-height:65px;max-width:100%;">
+            {% else %}
+                <div style="height: 65px;"></div>
+            {% endif %}
+            <div class="signature-line"></div>
+            <div class="signature-label">
+                {% if generated_by and generated_by.title %}{{ generated_by.title }} {% endif %}{{ generated_by.name if generated_by else 'CONTRATADA' }}
+            </div>
+            <div class="signature-label" style="color:#999;">
+                CONTRATADA
+                {% if generated_by and generated_by.registration %}
+                    &nbsp;·&nbsp; {{ generated_by.registration }}
+                {% endif %}
+            </div>
+        </div>
+        <div style="display:table-cell;width:50%;padding-left:16px;text-align:center;vertical-align:bottom;">
+            {% if signature_data|default(none) %}
+                <img class="signature-img" src="{{ signature_data }}" alt="Assinatura do paciente" style="max-height:65px;max-width:100%;">
+            {% else %}
+                <div style="height: 65px;"></div>
+            {% endif %}
+            <div class="signature-line"></div>
+            <div class="signature-label">{{ patient.name }}</div>
+            <div class="signature-label" style="color:#999;">CONTRATANTE</div>
+        </div>
+    </div>
+
+{% endblock %}
