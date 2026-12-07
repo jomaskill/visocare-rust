@@ -4,8 +4,10 @@ use laravel::validation::{ValidRequest, invalid};
 use crate::http::handlers::signature_documents;
 use crate::support::patient_agreements::{self, AgreementSignature, DocumentAlreadySigned};
 use crate::support::pdf::PdfRendererUnavailable;
+use crate::support::procedure_agreements;
+use crate::support::signatures::evidence::Signable;
 use crate::support::signing_links::Origin;
-use crate::support::signing_page::{self, Completion, DOWNLOAD_TTL_MINUTES, Progress, Step};
+use crate::support::signing_page::{self, Completion, DOWNLOAD_TTL_MINUTES, Progress, Step, Subject};
 
 #[laravel::input]
 #[validate(anyone)]
@@ -40,16 +42,27 @@ pub async fn store(
 
     let request = signing_page::public_request(&link, &progress, signature.signature_data, &origin)?;
 
-    let signed = patient_agreements::sign(AgreementSignature {
-        kind: link.document.kind(),
-        request,
-        form_data: progress.answers.clone(),
-        replaces_existing: false,
-        target_agreement_id: None,
-    })
-    .await;
+    // A leaked link can never supersede a signed document...
+    let signed = match (&link.subject, link.document.kind()) {
+        (Subject::Procedure(procedure), _) => procedure_agreements::sign(procedure, request, false)
+            .await
+            .map(|agreement| Signable::from(&agreement)),
+        (subject, Some(kind)) => patient_agreements::sign(AgreementSignature {
+            kind,
+            request,
+            form_data: link.form_data(progress.answers.as_ref()),
+            replaces_existing: false,
+            target_agreement_id: match subject {
+                Subject::Draft(draft) => Some(draft.id),
+                _ => None,
+            },
+        })
+        .await
+        .map(|agreement| Signable::from(&agreement)),
+        (_, None) => return Err(laravel::abort(404)),
+    };
 
-    let agreement = match signed {
+    let signed = match signed {
         Err(error) if error.is::<DocumentAlreadySigned>() => return Err(laravel::abort(403)),
         Err(error) if error.is::<PdfRendererUnavailable>() => {
             invalid!(signature_data => "Não foi possível gerar o PDF do documento. A assinatura não foi registrada.")
@@ -57,7 +70,7 @@ pub async fn store(
         signed => signed?,
     };
 
-    let event = signing_page::consume(&link, &agreement).await?;
+    let event = signing_page::consume(&link, signed).await?;
 
     Completion {
         fingerprint: link.fingerprint.clone(),

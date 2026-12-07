@@ -3,9 +3,10 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde_json::{Value, json};
 
+use crate::http::handlers::patients::agreements::anamnese;
 use crate::models::GuardianRelationship;
 use crate::support::signatures::electronic_means_terms;
-use crate::support::signing_page::{self, Completion, DOWNLOAD_TTL_MINUTES, Progress, SigningLink, Step};
+use crate::support::signing_page::{self, Completion, DOWNLOAD_TTL_MINUTES, Progress, SigningLink, Step, Subject};
 use crate::support::{legal_time, patient_agreements};
 
 pub mod answers;
@@ -39,12 +40,19 @@ pub async fn show(
     let missing = patient.missing_challenge_fields();
 
     let preview = match step {
-        Step::Signature => Some(patient_agreements::preview(
-            link.document.kind(),
-            patient,
-            &link.professional,
-            progress.answers.as_ref().unwrap_or(&Value::Null),
-        )?),
+        Step::Signature => Some(link.preview(progress.answers.as_ref())?),
+        _ => None,
+    };
+
+    // The signer's own answers, so going back to the questionnaire starts
+    // from them rather than from blank...
+    let answers = match step {
+        Step::Signature => progress.answers.clone(),
+        _ => None,
+    };
+
+    let subtitle = match &link.subject {
+        Subject::Procedure(procedure) => Some(procedure.category.label()),
         _ => None,
     };
 
@@ -59,8 +67,11 @@ pub async fn show(
             step,
             document => props! {
                 "type" => link.document.segment(),
-                title => link.document.kind().label(),
+                title => link.document.title(),
+                subtitle => subtitle,
             },
+            answers,
+            diseases => anamnese::DISEASES,
             patient => props! {
                 name => patient.name.clone(),
             },

@@ -163,6 +163,34 @@ pub fn routes(route: &mut Router) {
             crate::http::handlers::patients::agreements::image_authorization::store,
         );
         route.get(
+            "/patients/{patient}/agreements/contrato-pagamento-antecipado",
+            crate::http::handlers::patients::agreements::prepaid_contract::create,
+        );
+        route.post(
+            "/patients/{patient}/agreements/contrato-pagamento-antecipado",
+            crate::http::handlers::patients::agreements::prepaid_contract::store,
+        );
+        route.put(
+            "/patients/{patient}/agreements/contrato-pagamento-antecipado/identity",
+            crate::http::handlers::patients::agreements::prepaid_contract::identity::update,
+        );
+        route.get(
+            "/patients/{patient}/agreements/contrato-pagamento-antecipado/{patient_agreement}",
+            crate::http::handlers::patients::agreements::prepaid_contract::show,
+        );
+        route.put(
+            "/patients/{patient}/agreements/contrato-pagamento-antecipado/{patient_agreement}",
+            crate::http::handlers::patients::agreements::prepaid_contract::update,
+        );
+        route.delete(
+            "/patients/{patient}/agreements/contrato-pagamento-antecipado/{patient_agreement}",
+            crate::http::handlers::patients::agreements::prepaid_contract::destroy,
+        );
+        route.post(
+            "/patients/{patient}/agreements/contrato-pagamento-antecipado/{patient_agreement}/signature",
+            crate::http::handlers::patients::agreements::prepaid_contract::signature::store,
+        );
+        route.get(
             "/patients/{patient}/agreements/contrato-servicos",
             crate::http::handlers::patients::agreements::service_contract::show,
         );
@@ -177,6 +205,18 @@ pub fn routes(route: &mut Router) {
         route.put(
             "/patients/{patient}/agreements/contrato-servicos/identity",
             crate::http::handlers::patients::agreements::service_contract::identity::update,
+        );
+        route.get(
+            "/patients/{patient}/agreements/desistencia-interrupcao",
+            crate::http::handlers::patients::agreements::desistencia::show,
+        );
+        route.post(
+            "/patients/{patient}/agreements/desistencia-interrupcao",
+            crate::http::handlers::patients::agreements::desistencia::store,
+        );
+        route.post(
+            "/patients/{patient}/agreements/desistencia-interrupcao/draft",
+            crate::http::handlers::patients::agreements::desistencia::draft::store,
         );
         route.get("/patients/{patient}/procedures/create", patients::procedures::create);
         route
@@ -351,6 +391,30 @@ pub fn routes(route: &mut Router) {
         route.put("/settings/catalog/{service_catalog_item}", settings::catalog::update);
         route.delete("/settings/catalog/{service_catalog_item}", settings::catalog::destroy);
         route.put("/settings/return-intervals", settings::return_intervals::update);
+        route
+            .get(
+                "/settings/security/google/connect",
+                crate::http::handlers::settings::google_account::create,
+            )
+            .middleware(Throttle::per_minute(10).bucket("google-oauth"));
+        route.delete(
+            "/settings/security/google",
+            crate::http::handlers::settings::google_account::destroy,
+        );
+        route
+            .get(
+                "/settings/google-calendar/connect",
+                crate::http::handlers::settings::google_calendar::create,
+            )
+            .middleware(Throttle::per_minute(10).bucket("google-oauth"));
+        route.delete(
+            "/settings/google-calendar",
+            crate::http::handlers::settings::google_calendar::destroy,
+        );
+        route.post(
+            "/settings/google-calendar/recreation",
+            crate::http::handlers::settings::google_calendar_recreation::store,
+        );
     });
 
     route

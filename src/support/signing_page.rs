@@ -17,15 +17,14 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::models::{
-    GuardianRelationship, IdentityChallengeOutcome, Patient, PatientAgreement, PatientAgreementType, SignatureEvent,
-    SignatureProvenance, SignerRole, SigningChannel, SigningLinkIssuance, User,
+    GuardianRelationship, IdentityChallengeOutcome, Patient, PatientAgreement, PatientAgreementType, Procedure,
+    SignatureEvent, SignatureProvenance, SignerRole, SigningChannel, SigningLinkIssuance, User,
 };
 use crate::support::patient_agreements::{self, Guardian};
-use crate::support::signatures::archiver;
-use crate::support::signatures::electronic_means_terms;
 use crate::support::signatures::evidence::{Signable, SignatureRequest};
+use crate::support::signatures::{archiver, content_hash, electronic_means_terms};
 use crate::support::signing_links::Origin;
-use crate::support::{identity, signing_links};
+use crate::support::{identity, procedure_agreements, signing_links};
 
 /// The identity challenge's ceiling: five wrong answers on one link from one
 /// address lock it for ten minutes. Route throttling alone never reached the
@@ -38,6 +37,9 @@ pub const DOWNLOAD_TTL_MINUTES: i64 = 15;
 
 /// The fields the challenge proves, in the order the evidence lists them.
 const CHALLENGE_FIELDS: [&str; 2] = ["cpf", "birth_date"];
+
+/// The value a procedure term's events store in `document_type`.
+const PROCEDURE_DOCUMENT_TYPE: &str = "procedure";
 
 /// The PHP app's `signatures.links.require_issuance` and
 /// `signatures.minors.mode`.
@@ -60,17 +62,28 @@ impl SigningPageSettings {
 }
 
 /// A document the page can take a signature on, by the route's `type`
-/// segment. Each type the port reaches gets a variant here; the rest answer
-/// `404` until then.
+/// segment. Types not ported yet answer `404`: the withdrawal term
+/// (`desistencia-interrupcao`) joins `ServiceContract` as another prepared
+/// draft, and the prepaid contract (`contrato-pagamento-antecipado`) is a
+/// prepared draft the professional co-signs, signed through
+/// `CoSigner::from_pending` and `sign_with_co_signer`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Document {
     ImageAuthorization,
+    Anamnese,
+    /// A procedure's consent term, addressed by the procedure's id.
+    Procedure,
+    /// The service contract the clinic prepared, addressed by the draft's id.
+    ServiceContract,
 }
 
 impl Document {
     pub fn from_segment(segment: &str) -> Option<Self> {
         match segment {
             "image-authorization" => Some(Self::ImageAuthorization),
+            "anamnese" => Some(Self::Anamnese),
+            "procedure" => Some(Self::Procedure),
+            "contrato-prestacao-servicos" => Some(Self::ServiceContract),
             _ => None,
         }
     }
@@ -78,41 +91,88 @@ impl Document {
     pub fn segment(self) -> &'static str {
         match self {
             Self::ImageAuthorization => "image-authorization",
+            Self::Anamnese => "anamnese",
+            Self::Procedure => "procedure",
+            Self::ServiceContract => "contrato-prestacao-servicos",
         }
     }
 
-    pub fn kind(self) -> PatientAgreementType {
+    /// The patient document this is, or `None` for a procedure's term.
+    pub fn kind(self) -> Option<PatientAgreementType> {
         match self {
-            Self::ImageAuthorization => PatientAgreementType::ImageAuthorization,
+            Self::ImageAuthorization => Some(PatientAgreementType::ImageAuthorization),
+            Self::Anamnese => Some(PatientAgreementType::Anamnese),
+            Self::Procedure => None,
+            Self::ServiceContract => Some(PatientAgreementType::ContratoPrestacaoServicos),
+        }
+    }
+
+    /// What the signature step is headed with.
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::ImageAuthorization => "Autorização de Uso de Imagem",
+            Self::Anamnese => "Assinar Anamnese",
+            Self::Procedure => "Termo de Consentimento",
+            Self::ServiceContract => "Contrato de Prestação de Serviços",
         }
     }
 
     /// Whether the signer answers something before the signature, rather
     /// than signing a document the clinic prepared.
     pub fn asks_questions(self) -> bool {
-        match self {
-            Self::ImageAuthorization => true,
-        }
+        matches!(self, Self::ImageAuthorization | Self::Anamnese)
     }
+}
 
-    /// The patient a link for this document names. The questionnaires are
-    /// addressed by the patient's own id.
-    async fn patient(self, model_id: i64) -> laravel::Result<Option<Patient>> {
-        match self {
-            Self::ImageAuthorization => {
-                Patient::query()
-                    .filter(Patient::id.eq(model_id))
-                    .filter(Patient::deleted_at.is_null())
-                    .first()
-                    .await
+/// What the link's id names: the patient a questionnaire is for, the
+/// procedure whose term it is, or the draft the clinic prepared.
+pub enum Subject {
+    Patient,
+    Procedure(Procedure),
+    Draft(PatientAgreement),
+}
+
+impl Subject {
+    /// The link's model and the patient behind it. An archived patient can no
+    /// longer be signed for.
+    async fn resolve(document: Document, model_id: i64) -> laravel::Result<Option<(Self, Patient)>> {
+        let (subject, patient_id) = match document {
+            Document::ImageAuthorization | Document::Anamnese => (Self::Patient, model_id),
+            Document::Procedure => {
+                let Some(procedure) = Procedure::find(model_id).await? else {
+                    return Ok(None);
+                };
+
+                // `Other` has no term written, so there is nothing to sign...
+                if procedure_agreements::document_view(procedure.category).is_none() {
+                    return Ok(None);
+                }
+
+                let patient_id = procedure.patient_id;
+                (Self::Procedure(procedure), patient_id)
             }
-        }
-    }
+            Document::ServiceContract => {
+                let draft = PatientAgreement::query()
+                    .filter(PatientAgreement::id.eq(model_id))
+                    .filter(PatientAgreement::kind.eq(PatientAgreementType::ContratoPrestacaoServicos))
+                    .first()
+                    .await?;
+                let Some(draft) = draft else {
+                    return Ok(None);
+                };
 
-    async fn is_signed(self, patient: &Patient) -> laravel::Result<bool> {
-        Ok(PatientAgreement::current(patient, self.kind())
-            .await?
-            .is_some_and(|agreement| agreement.is_signed()))
+                let patient_id = draft.patient_id;
+                (Self::Draft(draft), patient_id)
+            }
+        };
+
+        let patient = Patient::query()
+            .filter(Patient::id.eq(patient_id))
+            .filter(Patient::deleted_at.is_null())
+            .first()
+            .await?;
+
+        Ok(patient.map(|patient| (subject, patient)))
     }
 }
 
@@ -129,6 +189,7 @@ pub enum LinkStatus {
 pub struct SigningLink {
     pub document: Document,
     pub model_id: i64,
+    pub subject: Subject,
     pub patient: Patient,
     /// Every archived document is filed under the owning professional.
     pub professional: User,
@@ -154,7 +215,9 @@ pub async fn open(
     let document = Document::from_segment(document_type).ok_or_else(|| laravel::abort(404))?;
     let model_id: i64 = model_id.parse().map_err(|_| laravel::abort(404))?;
 
-    let patient = document.patient(model_id).await?.ok_or_else(|| laravel::abort(404))?;
+    let (subject, patient) = Subject::resolve(document, model_id)
+        .await?
+        .ok_or_else(|| laravel::abort(404))?;
     let professional = patient.user().first().await?.ok_or_else(|| laravel::abort(404))?;
     let expires_at = expires.map(Timestamp::from_second).transpose()?;
 
@@ -163,6 +226,7 @@ pub async fn open(
     let mut link = SigningLink {
         document,
         model_id,
+        subject,
         patient,
         professional,
         fingerprint,
@@ -190,11 +254,54 @@ pub async fn open(
         None => laravel::abort_if(laravel::config().section::<SigningPageSettings>().require_issuance, 404)?,
     }
 
-    if document.is_signed(&link.patient).await? {
+    if link.is_signed().await? {
         link.status = LinkStatus::AlreadySigned;
     }
 
     Ok(link)
+}
+
+impl SigningLink {
+    async fn is_signed(&self) -> laravel::Result<bool> {
+        match (&self.subject, self.document.kind()) {
+            (Subject::Procedure(procedure), _) => Ok(procedure_agreements::current(procedure)
+                .await?
+                .is_some_and(|agreement| agreement.signed_at.is_some())),
+            (Subject::Draft(draft), _) => Ok(draft.is_signed()),
+            (Subject::Patient, Some(kind)) => Ok(PatientAgreement::current(&self.patient, kind)
+                .await?
+                .is_some_and(|agreement| agreement.is_signed())),
+            (Subject::Patient, None) => Ok(false),
+        }
+    }
+
+    /// The document as it will be printed: built from the signer's answers,
+    /// from the figures the clinic prepared, or, for a procedure, with its
+    /// face marking drawn in and nothing left to fill.
+    pub fn preview(&self, answers: Option<&Value>) -> laravel::Result<String> {
+        match (&self.subject, self.document.kind()) {
+            (Subject::Procedure(procedure), _) => {
+                Ok(procedure_agreements::preview(procedure, &self.patient, &self.professional)?.unwrap_or_default())
+            }
+            (_, Some(kind)) => patient_agreements::preview(
+                kind,
+                &self.patient,
+                &self.professional,
+                self.form_data(answers).as_ref().unwrap_or(&Value::Null),
+            ),
+            (_, None) => Ok(String::new()),
+        }
+    }
+
+    /// What the signed document is built from and stores: the signer's own
+    /// answers, or the prepared draft exactly as the clinic sent it, so a
+    /// leaked link cannot alter a single figure.
+    pub fn form_data(&self, answers: Option<&Value>) -> Option<Value> {
+        match &self.subject {
+            Subject::Draft(draft) => draft.form_data.clone(),
+            _ => answers.cloned(),
+        }
+    }
 }
 
 /// The fingerprint a request's signed URL carries: the hash of its
@@ -511,15 +618,28 @@ pub fn public_request<'a>(
         None => (SignerRole::Patient, patient.name.clone()),
     };
 
+    let document_type = match link.document.kind() {
+        Some(kind) => kind_value(kind),
+        None => PROCEDURE_DOCUMENT_TYPE.to_owned(),
+    };
+
     let mut request = SignatureRequest::new(
         patient,
         &link.professional,
-        kind_value(link.document.kind()),
+        document_type,
         signature_data,
         role,
         name,
         SigningChannel::PublicLink,
     );
+
+    match &link.subject {
+        Subject::Procedure(procedure) => request.document_subtype = Some(procedure.category.value().to_owned()),
+        Subject::Draft(draft) => {
+            request.signed_content_sha256 = Some(content_hash::of(draft.form_data.as_ref().unwrap_or(&Value::Null)));
+        }
+        Subject::Patient => {}
+    }
 
     let challenged = challenged_fields(patient);
 
@@ -555,10 +675,10 @@ pub fn public_request<'a>(
 /// Closes the link out once the signature is recorded: the signing party's
 /// own event, which the download link names, and the issuance marked as
 /// consumed by it.
-pub async fn consume(link: &SigningLink, agreement: &PatientAgreement) -> laravel::Result<SignatureEvent> {
+pub async fn consume(link: &SigningLink, signed: Signable) -> laravel::Result<SignatureEvent> {
     let event = SignatureEvent::query()
-        .filter(SignatureEvent::signable_type.eq(Signable::PATIENT_AGREEMENT))
-        .filter(SignatureEvent::signable_id.eq(agreement.id))
+        .filter(SignatureEvent::signable_type.eq(signed.morph_type()))
+        .filter(SignatureEvent::signable_id.eq(signed.id()))
         .filter(SignatureEvent::signer_role.is_in([SignerRole::Patient, SignerRole::LegalGuardian]))
         .filter(SignatureEvent::signing_channel.eq(SigningChannel::PublicLink))
         .filter(SignatureEvent::provenance.eq(SignatureProvenance::Live))
@@ -596,9 +716,27 @@ mod tests {
             Document::from_segment("image-authorization"),
             Some(Document::ImageAuthorization)
         );
-        assert_eq!(Document::from_segment("anamnese"), None);
-        assert_eq!(Document::from_segment("procedure"), None);
+        assert_eq!(Document::from_segment("anamnese"), Some(Document::Anamnese));
+        assert_eq!(Document::from_segment("procedure"), Some(Document::Procedure));
+        assert_eq!(
+            Document::from_segment("contrato-prestacao-servicos"),
+            Some(Document::ServiceContract)
+        );
+        assert_eq!(Document::from_segment("contrato-pagamento-antecipado"), None);
+        assert_eq!(Document::from_segment("desistencia-interrupcao"), None);
         assert_eq!(Document::ImageAuthorization.segment(), "image-authorization");
+    }
+
+    #[test]
+    fn every_document_answers_to_its_own_segment() {
+        for document in [
+            Document::ImageAuthorization,
+            Document::Anamnese,
+            Document::Procedure,
+            Document::ServiceContract,
+        ] {
+            assert_eq!(Document::from_segment(document.segment()), Some(document));
+        }
     }
 
     #[test]

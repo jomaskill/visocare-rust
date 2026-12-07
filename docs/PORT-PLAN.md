@@ -97,6 +97,15 @@ investigation before it can be estimated).
 | 9.5 · WhatsApp invite | `/admin/invitations/{invitation}/whatsapp` from the user list's sent invites |
 | 3.3 · Face marking (first slice) | The marking pad on the new-procedure wizard and the edit page, saved to `procedures.markers` as `SaveProcedureMarking` does; legacy rasters shown as an image layer |
 | WhatsApp links | `wa.me` text encoded as PHP's `rawurlencode` |
+| 2.1.1 · Patient list filters | Docs pendentes, Retorno em atraso (most overdue first), Com orçamento, Procedimento recente and Sem atividade recente on `?filtro=`, with return, docs, last-visit and budget badges |
+| 3.3 · Legacy face drawings | `procedures:migrate-face-drawing [--dry-run]` wraps old `face_drawing_data` rasters as an image layer in `procedures.markers`; run by hand at cut-over, dry run first, from one app only |
+| 4.4 · Anamnese | `/patients/{patient}/agreements/anamnese`: the questionnaire pre-filled from the current version, preview and in-clinic signing, Livewire's `form_data` shape |
+| 4.5 · Service contract | `/patients/{patient}/agreements/contrato-servicos`: CPF/address card, prepared draft with its signing link, in-clinic signing; a draft over a signed contract is the next version and supersedes it. Shared contract helpers for 4.6 and 4.7 |
+| 4.8 · Procedure agreement | `/procedures/{procedure}/agreement`: the 12 per-category terms with the face marking drawn read-only, in-clinic signing with supersede |
+| 4.10 + 4.11 · Public signing (image authorization) | `/assinar/{type}/{id}` step by step through signed per-step URLs, progress in the session; identity challenge (challenge, mixed, declare; 5 failures per 10 minutes), guardians for minors, link consumed on signing. Other document types answer 404 until their form step is added |
+| 6.2 + 6.4 · Calendar period and day detail | On `/agenda` (where PHP renders them): period arrows tested, and the full day modal at `?detalhe=` with appointment cards and "Agendar retorno" |
+| 7.2 · Share links | Copy/WhatsApp link buttons on `/documents` and the patient's agreements page; `POST /documents/signing-links`. No revoke, as in PHP |
+| F6 + 8.3 · Google client and sign-in | `support::google` (OAuth with PKCE, token refresh, Calendar v3 calls), `oauth_identities` and `google_calendar_connections` with PHP-readable encrypted tokens; `/auth/google/*` sign-in with verified-e-mail linking and the 2FA challenge |
 
 ---
 
@@ -239,9 +248,9 @@ first.
 | F1 | `Patient` model + `patients`, `patient_contacts` tables, `for_user` scoping | all of §3.2 onward | `done` |
 | F2 | Object storage (private R2/S3 disk, short-lived URLs) — `Services/StorageService` | photos, documents, archives | `done` — treatment-plan backgrounds, bug-report attachments and unsigned agreement PDFs get their upload function with their own pieces |
 | F3 | `Procedure`, `ProcedurePhoto`, `ProcedureReturn` models + tables | §3.3, gallery, dashboard | `done` |
-| F4 | HTML→PDF rendering (replaces dompdf) | prontuário, plan PDF, signed documents | `decided` — headless Chromium over CDP (`chromiumoxide`) via Laravel Cloud's Puppeteer add-on; Chromium confirmed on the Cloud plan, renderer being built. See [docs/spikes/F4-pdf-rendering.md](spikes/F4-pdf-rendering.md) |
+| F4 | HTML→PDF rendering (replaces dompdf) | prontuário, plan PDF, signed documents | built: headless Chromium over the DevTools pipe (`support::chromium`; `chromiumoxide` can't parse replies under the framework's `arbitrary_precision`). Needs the Puppeteer add-on and `CHROMIUM_PATH` on Cloud. See [docs/spikes/F4-pdf-rendering.md](spikes/F4-pdf-rendering.md) |
 | F5 | Signature core: `signature_events`, `pending_signatures`, content hash, archiver, QR, append-only guards | §3.4, public signing, verification | `done` |
-| F6 | Google OAuth + Calendar client | sign-in, settings integrations, agenda sync | `todo` |
+| F6 | Google OAuth + Calendar client | sign-in, settings integrations, agenda sync | `done` |
 | F7 | TOTP two-factor + recovery codes | settings Segurança | `done` |
 | F8 | `ServiceCatalogItem` + default catalog seeding | procedure form, treatment plans | `done` — registration (8.4 and any sign-up path) must call `ServiceCatalogItem::seed_defaults_for` when it lands |
 | F9 | `UserReturnInterval` + return projection | returns, dashboard opportunities | `done` |
@@ -274,7 +283,7 @@ once their foundations land.
 ### 3.2 Patients
 
 - **2.1 Listing, search, filters** · `Patients/Index` + view · depends: F1 · `done`
-  - **2.1.1 Data filters and row badges** — the Docs pendentes, Retorno em atraso, Com orçamento, Procedimento recente and Sem atividade recente tabs, plus the return, docs, last-procedure and budget badges · depends: 2.1, 3.1, 4.2, 7.4, F9
+  - **2.1.1 Data filters and row badges** — the Docs pendentes, Retorno em atraso, Com orçamento, Procedimento recente and Sem atividade recente tabs, plus the return, docs, last-procedure and budget badges · depends: 2.1, 3.1, 4.2, 7.4, F9 · `done`
 - **2.2 New patient modal** · `Index::savePatient`, `x-patient-identity-fields`, `CepLookupService` · depends: 2.1, F11 · `done`
 - **2.3 Row actions** — follow-up status, contact log, WhatsApp link · `RecordPatientContact`, `UpdatePatientFollowUp`, `WhatsAppLink` · depends: 2.1 · `done`
 - **2.4 Show page shell** — header, identity, timeline · `Patients/Show` · depends: 2.1, F3 · `done`. Still to fill in as their pieces land: the action shelf links (procedure, photos, docs, budget, schedule), the missing-items checklist (agreements, anamnese, image authorization), upcoming appointments, treatment plans and each procedure's returns panel
@@ -292,7 +301,7 @@ once their foundations land.
 
 - **3.1 New procedure — steps 1–2** (service, category, date, value) · `Procedures/Create` · depends: F3, F8 · `done`
 - **3.2 New procedure — photos step** · `Create::updatedNewPhotos` · depends: 3.1, F2 · `done`
-- **3.3 New procedure — face marking** · `SaveProcedureMarking`, `face-marking-engine.js` · depends: 3.2 · **large, split again when started** · first slice `done` (pad + save); left: rendering markings onto documents (needs F4), `MigrateFaceDrawingData`, read-only marking on the procedure agreement
+- **3.3 New procedure — face marking** · `SaveProcedureMarking`, `face-marking-engine.js` · depends: 3.2 · **large, split again when started** · `done` (pad + save, legacy migration command, read-only marking on the procedure term)
 - **3.4 New procedure — return step** · `Create::expectedReturnDate` · depends: 3.1, F9 · `done`
 - **3.5 Edit procedure** · `Procedures/Edit` · depends: 3.1 · `done`
 - **3.6 Returns list** · `Procedures/Returns` · depends: F9 · `done`
@@ -303,14 +312,14 @@ once their foundations land.
 - **4.1 Signature core** · `Actions/Signatures/RecordSignatureEvent`, `Support/Signatures/*` · depends: F5 · `done`
 - **4.2 Agreements hub** · `Agreements/Hub` · depends: 4.1, 2.4 · `done`
 - **4.3 Image authorization** · `Agreements/ImageAuthorization` · depends: 4.2 · *smallest agreement — port it first as the pattern* · `done`
-- **4.4 Anamnese** · `Agreements/Anamnese` · depends: 4.3
-- **4.5 Service contract** · `Agreements/ContratoServicos` · depends: 4.3
+- **4.4 Anamnese** · `Agreements/Anamnese` · depends: 4.3 · `done`
+- **4.5 Service contract** · `Agreements/ContratoServicos` · depends: 4.3 · `done`
 - **4.6 Withdrawal / interruption** · `Agreements/DesistenciaInterrupcao` · depends: 4.3
 - **4.7 Prepaid contract** · `Agreements/ContratoPagamentoAntecipado` · depends: 4.3, F11 · **large**
-- **4.8 Procedure agreement** · `Procedures/Agreement` · depends: 4.3, 3.1
+- **4.8 Procedure agreement** · `Procedures/Agreement` · depends: 4.3, 3.1 · `done`
 - **4.9 Signing links** · `IssueSigningLink`, `signing-link-share.js` · depends: 4.1 · `done`
-- **4.10 Public signing page** · `Livewire/PublicSign` · depends: 4.9 · **large, split by step**
-- **4.11 Identity challenge** · `ConfirmSignerIdentity`, `DeclarePatientIdentity` · depends: 4.10
+- **4.10 Public signing page** · `Livewire/PublicSign` · depends: 4.9 · **large, split by step** · image authorization `done`; anamnese, procedure, service contract, withdrawal and prepaid contract form steps left
+- **4.11 Identity challenge** · `ConfirmSignerIdentity`, `DeclarePatientIdentity` · depends: 4.10 · `done`
 - **4.12 Public verification** · `Signatures/VerifyController` · depends: 4.1 · `done`
 - **4.13 Signed document download** · `DownloadSignedDocumentController` · depends: 4.1, F2 · `done`
 - **4.14 Archive integrity command** · `VerifySignatureArchives` · depends: 4.1 · `done`
@@ -333,14 +342,14 @@ once their foundations land.
 ### 3.6 Dashboard
 
 - **6.1 Today panel** · `Livewire/Dashboard` · depends: 5.2 · `done`
-- **6.2 Period navigation** · `Dashboard::show{Previous,Next,Current}Period` · depends: 6.1
+- **6.2 Period navigation** · `Dashboard::show{Previous,Next,Current}Period` · depends: 6.1 · `done`
 - **6.3 Opportunities** (overdue returns, pending docs) · depends: 6.1, F9, 4.2 · `done`
-- **6.4 Day detail** · `Dashboard::openDayDetail` · depends: 6.1
+- **6.4 Day detail** · `Dashboard::openDayDetail` · depends: 6.1 · `done`
 
 ### 3.7 Documents and plans
 
 - **7.1 Document centre** · `Documents/Index`, `ListPatientDocuments` · depends: 4.2 · `done`
-- **7.2 Share links** · `AuthorizeShareLink` · depends: 7.1, 4.9
+- **7.2 Share links** · `AuthorizeShareLink` · depends: 7.1, 4.9 · `done`
 - **7.3 Printing** · `Documents/PrintController` · depends: 7.1, F4
 - **7.4 Treatment plan list** · `TreatmentPlans/Index` · depends: F1, F8 · `done`
 - **7.5 Create plan** · `TreatmentPlans/Create` · depends: 7.4, F11 · `done`
@@ -353,7 +362,7 @@ once their foundations land.
 
 - **8.1 Password reset** · Fortify `forgot`/`reset` views · depends: none · `done`
 - **8.2 Email verification** · `verify-email` · depends: none · `done`
-- **8.3 Google sign-in** · `AuthenticateWithGoogle` · depends: F6
+- **8.3 Google sign-in** · `AuthenticateWithGoogle` · depends: F6 · `done`
 - **8.4 Invite registration** · `Auth/InviteRegister` · depends: F10 · `done`
 - **8.5 Guided tour** · `AppTour`, `app-tour.js` · depends: most screens — do late
 - **8.6 Bug report** · `Reports/BugReportForm` · depends: F2 · `done`
@@ -382,10 +391,8 @@ Anyone picking up work right now can take any of these without waiting:
 
 | Piece | Why it's free |
 | --- | --- |
-| 4.4 Anamnese, 4.5 Service contract, 4.8 Procedure agreement | 4.3 set the pattern |
-| 4.6 Withdrawal, 4.7 Prepaid contract | after 4.5, which brings the clinic draft and the professional co-signature |
-| 4.10 Public signing page | 4.9 and 4.3 are done; 4.11 follows it |
-| 7.2 Share links | 7.1 and 4.9 are done |
-| 2.1.1 Patient list filters | the dashboard's overdue-return and unsigned-document scopes exist |
-| 6.2 Period navigation, 6.4 Day detail | 6.1 is done |
-| F4 PDF rendering, then 2.7, 7.3, 7.8 | Chromium confirmed on the Cloud plan |
+| Wiring `PdfRenderer` to Chromium, 2.7 Prontuário PDF, 7.3 Printing, 7.8 Plan PDF | F4 is built |
+| 4.6 Withdrawal, 4.7 Prepaid contract | 4.5 brought the contract helpers |
+| 4.10 form steps for the other documents | the image-authorization flow set the pattern |
+| 1.3 Google account, 1.4 + 5.9 Google Calendar | F6 is done |
+| 5.10–5.12 Calendar export, import, webhook | after 5.9 |

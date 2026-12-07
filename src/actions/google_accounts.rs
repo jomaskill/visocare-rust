@@ -179,6 +179,31 @@ pub async fn link(user: &mut User, identity: &Identity) -> laravel::Result<OAuth
     }
 }
 
+/// Removes the professional's own Google identity, never anyone else's, and
+/// blocks the verified e-mail auto-link until they reconnect from settings.
+/// The password is untouched, so e-mail and password sign-in keeps working.
+/// Returns whether there was anything to remove.
+pub async fn unlink(user: &mut User) -> laravel::Result<bool> {
+    db::transaction(async |_| {
+        let removed = OAuthIdentity::query()
+            .filter(OAuthIdentity::user_id.eq(user.id))
+            .filter(OAuthIdentity::provider.eq(OAuthProvider::Google))
+            .delete()
+            .await?
+            > 0;
+
+        if removed {
+            update!(user {
+                google_auto_link_blocked_at: laravel::now()
+            })
+            .await?;
+        }
+
+        Ok(removed)
+    })
+    .await
+}
+
 fn resolve_conflict(user: &User, existing: OAuthIdentity) -> laravel::Result<OAuthIdentity> {
     if existing.user_id == user.id {
         return Ok(existing);

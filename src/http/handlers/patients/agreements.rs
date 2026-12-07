@@ -15,7 +15,9 @@ use crate::support::signing_links::{self, ActiveLinks, RowShare};
 use crate::support::{dates, legal_time, storage};
 
 pub mod anamnese;
+pub mod desistencia;
 pub mod image_authorization;
+pub mod prepaid_contract;
 pub mod service_contract;
 
 /// The patient's documents: the terms they fill in themselves, one consent
