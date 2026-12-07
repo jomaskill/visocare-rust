@@ -1,0 +1,580 @@
+{#-
+    The treatment plan PDF (`treatment-plans/pdf.blade.php`), printed by
+    Chromium. The footer bar is not in this page: Chromium repeats it from
+    `treatment-plans.pdf-footer`, rendered with the same data. The markers
+    the PHP app baked into the photo with GD are drawn over it as SVG
+    (`treatment_plans::pdf::visual`).
+-#}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        {% include "documents.page-geometry" %}
+
+        body {
+            font-family: 'DejaVu Sans', Arial, sans-serif;
+            font-size: 10.5px;
+            color: #1a1a1a;
+            background: #ffffff;
+        }
+
+        /* ── Watermark ──────────────────────────────────── */
+
+        .watermark {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1000;
+        }
+
+        .watermark-text {
+            position: absolute;
+            top: 42%;
+            left: -10%;
+            width: 130%;
+            font-size: 62px;
+            font-weight: 900;
+            color: #C18080;
+            opacity: 0.045;
+            letter-spacing: 12px;
+            text-align: center;
+            text-transform: uppercase;
+            transform: rotate(-35deg);
+            white-space: nowrap;
+        }
+
+        .watermark-sub {
+            position: absolute;
+            top: 20%;
+            left: -10%;
+            width: 130%;
+            font-size: 28px;
+            font-weight: 700;
+            color: #C18080;
+            opacity: 0.03;
+            letter-spacing: 8px;
+            text-align: center;
+            text-transform: uppercase;
+            transform: rotate(-35deg);
+            white-space: nowrap;
+        }
+
+        /* ── Top bar ────────────────────────────────────── */
+
+        .top-bar {
+            background: #2C2C2C;
+            height: 6px;
+            width: 100%;
+        }
+
+        /* ── Header ─────────────────────────────────────── */
+
+        .header {
+            display: table;
+            width: 100%;
+            margin-bottom: 22px;
+            padding-bottom: 16px;
+            border-bottom: 1.5px solid #E8DEDE;
+        }
+
+        .header-brand {
+            display: table-cell;
+            vertical-align: middle;
+            width: 50%;
+        }
+
+        .brand-name {
+            font-size: 18px;
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: #2C2C2C;
+            text-transform: uppercase;
+        }
+
+        .brand-name span {
+            color: #C18080;
+        }
+
+        .brand-tagline {
+            font-size: 8px;
+            color: #999;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+
+        .header-meta {
+            display: table-cell;
+            vertical-align: middle;
+            text-align: right;
+            width: 50%;
+        }
+
+        .header-meta-value {
+            font-size: 10px;
+            color: #555;
+            margin-top: 1px;
+        }
+
+        .header-meta-label {
+            font-size: 8px;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* ── Document title ─────────────────────────────── */
+
+        .doc-title {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .doc-title h1 {
+            font-size: 15px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            color: #2C2C2C;
+        }
+
+        .doc-title h2 {
+            font-size: 9.5px;
+            font-weight: 700;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 3px;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+
+        /* ── Patient box ────────────────────────────────── */
+
+        .patient-box {
+            background: #FAF5F5;
+            border: 1px solid #E8DEDE;
+            border-left: 3px solid #C18080;
+            border-radius: 4px;
+            padding: 9px 12px;
+            margin-bottom: 18px;
+            display: table;
+            width: 100%;
+        }
+
+        .patient-box-cell {
+            display: table-cell;
+            vertical-align: middle;
+        }
+
+        .patient-box-cell + .patient-box-cell {
+            text-align: right;
+        }
+
+        .patient-label {
+            font-size: 7.5px;
+            color: #C18080;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .patient-name {
+            font-size: 12px;
+            font-weight: 700;
+            color: #2C2C2C;
+            margin-top: 1px;
+        }
+
+        .patient-cpf {
+            font-size: 8.5px;
+            color: #888;
+            margin-top: 2px;
+        }
+
+        .meta-label {
+            font-size: 7.5px;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .meta-value {
+            font-size: 10px;
+            font-weight: 600;
+            color: #555;
+            margin-top: 1px;
+        }
+
+        /* ── Reference image ────────────────────────────── */
+
+        .ref-photo {
+            text-align: center;
+            margin-bottom: 18px;
+        }
+
+        .ref-photo img {
+            max-width: 100%;
+            border: 1px solid #E8DEDE;
+            border-radius: 6px;
+        }
+
+        .ref-photo-label {
+            font-size: 7.5px;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 4px;
+        }
+
+        /* ── Phase sections ─────────────────────────────── */
+
+        .phase-block {
+            margin-bottom: 14px;
+        }
+
+        .phase-header {
+            display: table;
+            width: 100%;
+            background: #F7F0F0;
+            border-left: 3px solid #C18080;
+            padding: 6px 10px;
+            border-radius: 3px;
+            margin-bottom: 0;
+        }
+
+        .phase-header-left {
+            display: table-cell;
+            vertical-align: middle;
+        }
+
+        .phase-header-right {
+            display: table-cell;
+            vertical-align: middle;
+            text-align: right;
+        }
+
+        .phase-title {
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #2C2C2C;
+        }
+
+        .phase-total {
+            font-size: 10px;
+            font-weight: 700;
+            color: #C18080;
+        }
+
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .items-table th {
+            font-size: 7.5px;
+            font-weight: 700;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            padding: 5px 10px;
+            text-align: left;
+            border-bottom: 1px solid #F0E8E8;
+        }
+
+        .items-table th.right {
+            text-align: right;
+        }
+
+        .items-table td {
+            font-size: 10px;
+            color: #333;
+            padding: 5px 10px;
+            border-bottom: 1px solid #FAF5F5;
+        }
+
+        .items-table td.right {
+            text-align: right;
+            font-weight: 600;
+            color: #2C2C2C;
+        }
+
+        .items-table td.muted {
+            font-size: 8.5px;
+            color: #888;
+        }
+
+        /* ── Grand total ────────────────────────────────── */
+
+        .grand-total {
+            background: #FAF5F5;
+            border: 1.5px solid #E8DEDE;
+            border-radius: 4px;
+            padding: 10px 14px;
+            display: table;
+            width: 100%;
+            margin-top: 16px;
+            margin-bottom: 18px;
+        }
+
+        .grand-total-left {
+            display: table-cell;
+            vertical-align: middle;
+        }
+
+        .grand-total-right {
+            display: table-cell;
+            vertical-align: middle;
+            text-align: right;
+        }
+
+        .grand-total-label {
+            font-size: 9px;
+            font-weight: 700;
+            color: #555;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .grand-total-count {
+            font-size: 8px;
+            color: #aaa;
+            margin-top: 2px;
+        }
+
+        .grand-total-value {
+            font-size: 18px;
+            font-weight: 900;
+            color: #C18080;
+        }
+
+        /* ── Validity note ──────────────────────────────── */
+
+        .validity-note {
+            font-size: 8.5px;
+            color: #888;
+            line-height: 1.55;
+            padding: 8px 12px;
+            border: 1px dashed #E0D4D4;
+            border-radius: 4px;
+            margin-bottom: 22px;
+        }
+
+        /* ── Doctor signature ───────────────────────────── */
+
+        .signature-section {
+            margin-top: 24px;
+            display: table;
+            width: 100%;
+        }
+
+        .city-date {
+            display: table-cell;
+            vertical-align: bottom;
+            font-size: 10.5px;
+            color: #444;
+            padding-bottom: 6px;
+        }
+
+        .signature-box {
+            display: table-cell;
+            text-align: center;
+            width: 55%;
+        }
+
+        .signature-img {
+            display: block;
+            margin: 0 auto 4px;
+            max-height: 65px;
+            max-width: 260px;
+        }
+
+        .signature-line {
+            border-top: 1.5px solid #2C2C2C;
+            width: 100%;
+            margin-bottom: 5px;
+        }
+
+        .signature-label {
+            font-size: 8.5px;
+            color: #666;
+            letter-spacing: 0.3px;
+        }
+
+        .signature-registry {
+            font-size: 8px;
+            color: #aaa;
+            margin-top: 2px;
+        }
+
+
+        /* ── Visual plan ────────────────────────────────── */
+
+        .visual {
+            position: relative;
+        }
+
+        .visual svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ── Phase color dots ───────────────────────────── */
+
+        .phase-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 5px;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="watermark">
+        <div class="watermark-text">VISO Care</div>
+        <div class="watermark-sub">{{ professional.name }}</div>
+    </div>
+
+    <div class="top-bar"></div>
+
+    <div class="page">
+
+        <div class="header">
+            <div class="header-brand">
+                <div class="brand-name">VISO<span>Care</span></div>
+                <div class="brand-tagline">Gestão de Procedimentos Estéticos</div>
+            </div>
+            <div class="header-meta">
+                <div class="header-meta-label">Data de emissão</div>
+                <div class="header-meta-value">{{ issued_on }}</div>
+            </div>
+        </div>
+
+        <div class="doc-title">
+            <h1>Orçamento de Tratamento</h1>
+            <h2>{{ title }}</h2>
+            <h3>{{ professional.name }}{% if professional.registration %} · {{ professional.registration }}{% endif %}</h3>
+        </div>
+
+        <div class="patient-box">
+            <div class="patient-box-cell">
+                <div class="patient-label">Paciente</div>
+                <div class="patient-name">{{ patient_name }}</div>
+                {% if patient_cpf %}
+                <div class="patient-cpf">CPF: {{ patient_cpf }}</div>
+                {% endif %}
+            </div>
+            <div class="patient-box-cell">
+                <div class="meta-label">Validade</div>
+                <div class="meta-value">14 dias</div>
+            </div>
+        </div>
+
+        <div class="visual" style="margin-bottom: 6px; border: 1px solid #E8DEDE; border-radius: 6px; overflow: hidden; font-size: 0; line-height: 0;">
+            <img src="{{ visual.src }}" style="width: 100%; display: block;" />
+            {% if visual.shapes %}
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {{ visual.width }} {{ visual.height }}" preserveAspectRatio="none" font-family="DejaVu Sans">
+                {% for shape in visual.shapes %}
+                {% if shape.kind == "image" %}
+                <image href="{{ shape.href }}" x="0" y="0" width="{{ visual.width }}" height="{{ visual.height }}" preserveAspectRatio="none" />
+                {% elif shape.kind == "rect" %}
+                <rect x="{{ shape.x }}" y="{{ shape.y }}" width="{{ shape.width }}" height="{{ shape.height }}" rx="{{ shape.radius }}" fill="{{ shape.fill }}" fill-opacity="{{ shape.opacity }}" />
+                {% elif shape.kind == "circle" %}
+                <circle cx="{{ shape.cx }}" cy="{{ shape.cy }}" r="{{ shape.r }}" fill="{{ shape.fill }}" fill-opacity="{{ shape.opacity }}" />
+                {% elif shape.kind == "path" %}
+                <path d="{{ shape.d }}" fill="none" stroke="{{ shape.color }}" stroke-width="{{ shape.width }}" stroke-opacity="{{ shape.opacity }}"{% if shape.round %} stroke-linecap="round" stroke-linejoin="round"{% endif %} />
+                {% elif shape.kind == "polygon" %}
+                <polygon points="{{ shape.points }}" fill="{{ shape.color }}" />
+                {% elif shape.kind == "ellipse" %}
+                <ellipse cx="{{ shape.cx }}" cy="{{ shape.cy }}" rx="{{ shape.rx }}" ry="{{ shape.ry }}" fill="none" stroke="{{ shape.color }}" stroke-width="{{ shape.width }}" />
+                {% elif shape.kind == "text" %}
+                <text x="{{ shape.x }}" y="{{ shape.y }}" font-size="{{ shape.size }}" font-weight="{{ 700 if shape.bold else 400 }}" fill="{{ shape.color }}"{% if shape.centered %} text-anchor="middle"{% endif %}>{{ shape.content }}</text>
+                {% endif %}
+                {% endfor %}
+            </svg>
+            {% endif %}
+        </div>
+        <div class="ref-photo-label" style="text-align: center; margin-bottom: 18px;">Plano visual com marcações</div>
+
+        {% for phase in phases %}
+        <div class="phase-block">
+            <div class="phase-header">
+                <div class="phase-header-left">
+                    <span class="phase-dot" style="background-color: {{ phase.color }};"></span>
+                    <span class="phase-title">{{ phase.label }}</span>
+                </div>
+                <div class="phase-header-right">
+                    <span class="phase-total">{{ phase.total }}</span>
+                </div>
+            </div>
+            <table class="items-table">
+                <thead>
+                    <tr>
+                        <th>Serviço</th>
+                        <th>Qtd / Unidade</th>
+                        <th class="right">Preço unit.</th>
+                        <th class="right">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for service in phase.services %}
+                    <tr>
+                        <td>{{ service.label }}</td>
+                        <td class="muted">{{ service.quantity }} {{ service.unit }}</td>
+                        <td class="right muted">{{ service.unit_price }}</td>
+                        <td class="right">{{ service.total }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endfor %}
+
+        <div class="grand-total">
+            <div class="grand-total-left">
+                <div class="grand-total-label">Total do plano</div>
+                <div class="grand-total-count">{{ service_count }} {{ "procedimento" if service_count == 1 else "procedimentos" }} · {{ phase_count }} {{ "fase" if phase_count == 1 else "fases" }}</div>
+            </div>
+            <div class="grand-total-right">
+                <div class="grand-total-value">{{ total }}</div>
+            </div>
+        </div>
+
+        <div class="validity-note">
+            Este orçamento é uma estimativa personalizada com validade de <strong>14 dias</strong> a partir da data de emissão.
+            Os valores podem ser ajustados após avaliação presencial. Não constitui contrato de prestação de serviços.
+        </div>
+
+        <div class="signature-section keep-together">
+            <div class="city-date">
+                {{ date_line }}
+            </div>
+            <div class="signature-box">
+                {% if professional.signature %}
+                    <img class="signature-img" src="{{ professional.signature }}" alt="Assinatura">
+                {% else %}
+                    <div style="height: 65px;"></div>
+                {% endif %}
+                <div class="signature-line"></div>
+                <div class="signature-label">{{ professional.name }}</div>
+                {% if professional.registration %}
+                <div class="signature-registry">{{ professional.registration }}</div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>
