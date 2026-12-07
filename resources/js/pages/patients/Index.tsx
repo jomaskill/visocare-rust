@@ -1,9 +1,11 @@
 import { Link, router } from '@inertiajs/react';
 import {
     Archive,
+    CalendarDays,
     ChevronRight,
     Clock,
     DollarSign,
+    FileText,
     Funnel,
     MessageSquareText,
     MessagesSquare,
@@ -21,6 +23,7 @@ import { WhatsAppIcon } from '@/components/icons';
 import { Pagination, type PaginationLink } from '@/components/pagination';
 import { ContactDialog } from '@/components/patients/contact-dialog';
 import { PatientDialog } from '@/components/patients/patient-dialog';
+import { AppointmentForm, type AppointmentFormTarget } from '@/components/scheduling/appointment-form';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -41,6 +44,8 @@ interface PatientRow {
     nextContact: string | null;
     whatsappUrl: string | null;
     returnBadge: { label: string; overdue: boolean; days: number | null; extra: number } | null;
+    /** What "Agendar retorno" prefills, when the patient has a return to book. */
+    returnBooking: { category: string; scheduledOn: string; scheduledOnLabel: string } | null;
     docsPending: boolean;
     lastProcedure: string | null;
     budgets: number;
@@ -67,6 +72,8 @@ interface Props {
         filter: Filter;
     };
     followUpStatuses: { value: FollowUpStatus; label: string }[];
+    /** The professional's date in Brasília. */
+    today: string;
 }
 
 const statusTones: Record<FollowUpStatus, string> = {
@@ -84,11 +91,12 @@ const filterTabs: { value: Filter; label: string }[] = [
     { value: 'no_recent_activity', label: 'Sem atividade recente' },
 ];
 
-export default function Index({ patients, filters, followUpStatuses }: Props) {
+export default function Index({ patients, filters, followUpStatuses, today }: Props) {
     const [search, setSearch] = useState(filters.search);
     const [filter, setFilter] = useState<Filter>(filters.filter);
     const [creating, setCreating] = useState(false);
     const [contacting, setContacting] = useState<number | null>(null);
+    const [booking, setBooking] = useState<AppointmentFormTarget | null>(null);
     const archived = filters.filter === 'archived';
 
     useFilters(search, filter);
@@ -173,6 +181,7 @@ export default function Index({ patients, filters, followUpStatuses }: Props) {
                                 archived={archived}
                                 followUpStatuses={followUpStatuses}
                                 onContact={() => setContacting(patient.id)}
+                                onBookReturn={setBooking}
                             />
                         ))
                     ) : (
@@ -188,6 +197,8 @@ export default function Index({ patients, filters, followUpStatuses }: Props) {
 
                 <Pagination links={patients.links} />
             </div>
+
+            <AppointmentForm target={booking} today={today} onClose={() => setBooking(null)} />
         </AppLayout>
     );
 }
@@ -247,12 +258,16 @@ function PatientCard({
     archived,
     followUpStatuses,
     onContact,
+    onBookReturn,
 }: {
     patient: PatientRow;
     archived: boolean;
     followUpStatuses: Props['followUpStatuses'];
     onContact: () => void;
+    onBookReturn: (target: AppointmentFormTarget) => void;
 }) {
+    const { returnBooking } = patient;
+
     function setFollowUp(status: FollowUpStatus) {
         router.put(`/patients/${patient.id}/follow-up`, { status }, { preserveScroll: true });
     }
@@ -309,6 +324,24 @@ function PatientCard({
                             WhatsApp
                         </a>
                     )}
+                    {returnBooking && (
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onBookReturn({
+                                    patient: { id: patient.id, name: patient.name },
+                                    category: returnBooking.category,
+                                    visitType: 'retorno',
+                                    scheduledOn: returnBooking.scheduledOn,
+                                })
+                            }
+                            aria-label={`Agendar retorno de ${patient.name} para ${returnBooking.scheduledOnLabel}`}
+                            className={`${quickAction} bg-zinc-50 text-zinc-500 hover:bg-zinc-100`}
+                        >
+                            <CalendarDays aria-hidden="true" className="size-3" />
+                            Agendar retorno
+                        </button>
+                    )}
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <button
@@ -333,6 +366,20 @@ function PatientCard({
                     >
                         <Plus aria-hidden="true" className="size-3" />
                         Procedimento
+                    </Link>
+                    <Link
+                        href={`/patients/${patient.id}/agreements`}
+                        className={`${quickAction} bg-zinc-50 text-zinc-500 hover:bg-zinc-100`}
+                    >
+                        <FileText aria-hidden="true" className="size-3" />
+                        Documentos
+                    </Link>
+                    <Link
+                        href={`/treatment-plans/create?paciente=${patient.id}`}
+                        className={`${quickAction} bg-zinc-50 text-zinc-500 hover:bg-zinc-100`}
+                    >
+                        <DollarSign aria-hidden="true" className="size-3" />
+                        Orçamento
                     </Link>
                 </div>
             )}

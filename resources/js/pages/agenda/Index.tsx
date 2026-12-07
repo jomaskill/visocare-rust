@@ -189,6 +189,7 @@ export default function Index({
 
                         <button
                             type="button"
+                            onClick={() => setBooking({})}
                             data-tour="agenda-create"
                             className="inline-flex h-10 w-10 items-center justify-center gap-1.5 justify-self-end rounded-xl bg-[#C18080] text-sm font-medium text-white shadow-sm transition-all active:scale-95 sm:w-auto sm:px-4 lg:order-4"
                         >
@@ -209,6 +210,7 @@ export default function Index({
                                 nowMinute={nowMinute}
                                 initialScrollMinute={initialScrollMinute}
                                 onShowDay={showDay}
+                                onPickSlot={(scheduledOn, startsAt) => setBooking({ scheduledOn, startsAt })}
                                 onMove={move}
                             />
                         </div>
