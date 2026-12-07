@@ -1,0 +1,430 @@
+{#-
+    The signed-document layout (`agreements/layout.blade.php`), printed by
+    Chromium. The footer bar is not in this page: Chromium repeats it from
+    `agreements.footer`, rendered with the same data. A document view extends
+    this layout with `{% extends agreement_layout %}` and fills `doc_title`
+    and `content`.
+
+    Data: patient, generated_by (name, title, registration), blank_dates,
+    signed_at (`legal_time::legal`), signature_data, and optionally
+    procedure (id, category_label, date), date_line, signer_caption,
+    renders_own_signatures, contract_typography, face_drawing_data,
+    verification (see `agreements/partials/audit-trail.html`) and
+    regenerated_warning.
+-#}
+{%- set blank = blank_dates is defined and blank_dates -%}
+{%- set has_procedure = procedure is defined and procedure -%}
+{%- set author = generated_by.name if generated_by is defined and generated_by else 'VisoCare' -%}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        {% include "documents.page-geometry" %}
+
+        body {
+            font-family: 'DejaVu Sans', Arial, sans-serif;
+            font-size: 10.5px;
+            color: #1a1a1a;
+            background: #ffffff;
+        }
+
+        /*
+         * Contratos de adesão: art. 54, § 3º, do CDC (redação da Lei
+         * 11.785/2008) exige corpo não inferior a doze. Termos de consentimento
+         * e anamnese não são contratos de adesão e mantêm o corpo clínico.
+         */
+        body.contract,
+        body.contract .intro,
+        body.contract .section,
+        body.contract .sub-item,
+        body.contract .footer-text,
+        body.contract .city-date,
+        body.contract table {
+            font-size: 12pt;
+            line-height: 1.5;
+        }
+
+        body.contract .section-label {
+            font-size: 12pt;
+        }
+
+        /* ── Watermark ────────────────────────────────────────── */
+
+        .watermark {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1000;
+        }
+
+        .watermark-text {
+            position: absolute;
+            top: 42%;
+            left: -10%;
+            width: 130%;
+            font-size: 62px;
+            font-weight: 900;
+            color: #C18080;
+            opacity: 0.045;
+            letter-spacing: 12px;
+            text-align: center;
+            text-transform: uppercase;
+            transform: rotate(-35deg);
+            white-space: nowrap;
+        }
+
+        .watermark-text-2 {
+            position: absolute;
+            top: 18%;
+            left: -10%;
+            width: 130%;
+            font-size: 28px;
+            font-weight: 700;
+            color: #C18080;
+            opacity: 0.03;
+            letter-spacing: 8px;
+            text-align: center;
+            text-transform: uppercase;
+            transform: rotate(-35deg);
+            white-space: nowrap;
+        }
+
+        .watermark-text-3 {
+            position: absolute;
+            top: 65%;
+            left: -10%;
+            width: 130%;
+            font-size: 28px;
+            font-weight: 700;
+            color: #C18080;
+            opacity: 0.03;
+            letter-spacing: 8px;
+            text-align: center;
+            text-transform: uppercase;
+            transform: rotate(-35deg);
+            white-space: nowrap;
+        }
+
+        /* ── Top accent bar ───────────────────────────────────── */
+
+        .top-bar {
+            width: 100%;
+            height: 6px;
+            background: #2C2C2C;
+        }
+
+        /* ── Header ───────────────────────────────────────────── */
+
+        .header {
+            display: table;
+            width: 100%;
+            margin-bottom: 22px;
+            padding-bottom: 16px;
+            border-bottom: 1.5px solid #E8DEDE;
+        }
+
+        .header-brand {
+            display: table-cell;
+            vertical-align: middle;
+            width: 50%;
+        }
+
+        .brand-name {
+            font-size: 18px;
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: #2C2C2C;
+            text-transform: uppercase;
+        }
+
+        .brand-name span {
+            color: #C18080;
+        }
+
+        .brand-tagline {
+            font-size: 8px;
+            color: #999;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+
+        .header-meta {
+            display: table-cell;
+            vertical-align: middle;
+            text-align: right;
+            width: 50%;
+        }
+
+        .header-meta-label {
+            font-size: 8px;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .header-meta-value {
+            font-size: 10px;
+            color: #555;
+            margin-top: 1px;
+        }
+
+        /* ── Document title ───────────────────────────────────── */
+
+        .doc-title {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .doc-title h1 {
+            font-size: 15px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            color: #2C2C2C;
+        }
+
+        .doc-title h2 {
+            font-size: 9.5px;
+            font-weight: 700;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 3px;
+        }
+
+        .doc-title h3 {
+            font-size: 8.5px;
+            color: #999;
+            margin-top: 2px;
+        }
+
+        /* ── Patient info box ─────────────────────────────────── */
+
+        .patient-box {
+            background: #FAF5F5;
+            border: 1px solid #E8DEDE;
+            border-left: 3px solid #C18080;
+            border-radius: 4px;
+            padding: 9px 12px;
+            margin-bottom: 18px;
+            display: table;
+            width: 100%;
+        }
+
+        .patient-box-cell {
+            display: table-cell;
+            vertical-align: middle;
+        }
+
+        .patient-box-cell + .patient-box-cell {
+            text-align: right;
+        }
+
+        .patient-label {
+            font-size: 7.5px;
+            color: #C18080;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .patient-name {
+            font-size: 12px;
+            font-weight: 700;
+            color: #2C2C2C;
+            margin-top: 1px;
+        }
+
+        .patient-date-label {
+            font-size: 7.5px;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .patient-date {
+            font-size: 11px;
+            font-weight: 600;
+            color: #555;
+            margin-top: 1px;
+        }
+
+        /* ── Content ──────────────────────────────────────────── */
+
+        .intro {
+            margin-bottom: 13px;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        .section {
+            margin-bottom: 11px;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        .section-label {
+            font-weight: 700;
+            color: #2C2C2C;
+        }
+
+        .sub-item {
+            margin-left: 16px;
+            margin-top: 4px;
+        }
+
+        .footer-text {
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px dashed #E0D4D4;
+            font-size: 9.5px;
+            color: #777;
+            line-height: 1.55;
+        }
+
+        /* ── Signature area ───────────────────────────────────── */
+
+        .signature-section {
+            margin-top: 28px;
+            display: table;
+            width: 100%;
+        }
+
+        .city-date {
+            display: table-cell;
+            vertical-align: bottom;
+            font-size: 10.5px;
+            color: #444;
+            padding-bottom: 6px;
+        }
+
+        .signature-box {
+            display: table-cell;
+            text-align: center;
+            width: 55%;
+        }
+
+        .signature-img {
+            display: block;
+            margin: 0 auto 4px;
+            max-height: 65px;
+            max-width: 260px;
+        }
+
+        .signature-line {
+            border-top: 1.5px solid #2C2C2C;
+            width: 100%;
+            margin-bottom: 5px;
+        }
+
+        .signature-label {
+            font-size: 8.5px;
+            color: #666;
+            letter-spacing: 0.3px;
+        }
+    </style>
+</head>
+<body{% if contract_typography is defined and contract_typography %} class="contract"{% endif %}>
+
+    <div class="watermark">
+        <div class="watermark-text">VISO Care</div>
+        <div class="watermark-text-2">{{ author }}</div>
+        <div class="watermark-text-3">{{ author }}</div>
+    </div>
+
+    <div class="top-bar"></div>
+
+    <div class="page">
+
+        <div class="header">
+            <div class="header-brand">
+                <div class="brand-name">VISO Care</div>
+                <div class="brand-tagline">Gestão de Procedimentos Estéticos</div>
+            </div>
+            <div class="header-meta">
+                <div class="header-meta-label">Data</div>
+                <div class="header-meta-value">
+                    {% if blank %}
+                        <span style="display:inline-block;min-width:70px;border-bottom:1px solid #aaa;">&nbsp;</span>
+                    {% elif has_procedure and procedure.date is defined and procedure.date %}
+                        {{ procedure.date }}
+                    {% else %}
+                        {{ signed_at[:10] }}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="doc-title">
+            {% block doc_title %}{% endblock %}
+        </div>
+
+        <div class="patient-box">
+            <div class="patient-box-cell">
+                <div class="patient-label">Paciente</div>
+                <div class="patient-name">{{ patient.name }}</div>
+            </div>
+            {% if has_procedure %}
+            <div class="patient-box-cell">
+                <div class="patient-date-label">Procedimento</div>
+                <div class="patient-date">{{ procedure.category_label }}</div>
+            </div>
+            {% endif %}
+        </div>
+
+        {% block content %}{% endblock %}
+
+        {% if face_drawing_data is defined and face_drawing_data %}
+        <section aria-label="Marcação do procedimento" style="margin: 18px 0; text-align: center;">
+            <div style="font-size:8px; color:#aaa; text-transform:uppercase; letter-spacing:1px; margin-bottom:6px;">Marcação do Procedimento</div>
+            <img src="{{ face_drawing_data }}" alt="Marcação facial" style="max-width:240px; border:1px solid #E8DEDE; border-radius:6px; display:block; margin:0 auto;" />
+        </section>
+        {% endif %}
+
+        {% if not (renders_own_signatures is defined and renders_own_signatures) %}
+        <div class="signature-section keep-together">
+            <div class="city-date">
+                {% if blank %}
+                    <span style="display:inline-block;min-width:20px;border-bottom:1px solid #555;">&nbsp;</span> de
+                    <span style="display:inline-block;min-width:80px;border-bottom:1px solid #555;">&nbsp;</span> de
+                    <span style="display:inline-block;min-width:36px;border-bottom:1px solid #555;">&nbsp;</span>,
+                {% elif date_line is defined and date_line %}
+                    {{ date_line }},
+                {% else %}
+                    {%- set months = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'] -%}
+                    {{ signed_at[:2] }} de {{ months[signed_at[3:5]|int - 1] }} de {{ signed_at[6:10] }},
+                {% endif %}
+            </div>
+            <div class="signature-box">
+                {% if signature_data is defined and signature_data %}
+                    <img class="signature-img" src="{{ signature_data }}" alt="Assinatura">
+                {% else %}
+                    <div style="height: 65px;"></div>
+                {% endif %}
+                <div class="signature-line"></div>
+                <div class="signature-label">
+                    {% if signer_caption is defined and signer_caption %}
+                        {{ signer_caption }}
+                    {% else %}
+                        Assinatura do paciente ou responsável legal
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {#- Outside the signature block on purpose: the prepaid contract lays out
+            its own signatures and would otherwise be the one document without
+            a trail. Previews and blank forms pass no verification. -#}
+        {% if verification is defined and verification %}
+            {% include "agreements.partials.audit-trail" %}
+        {% endif %}
+
+    </div>
+
+</body>
+</html>

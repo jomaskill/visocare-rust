@@ -4974,6 +4974,7 @@ dependencies = [
  "hmac",
  "image",
  "laravel-rust",
+ "libc",
  "mimalloc",
  "percent-encoding",
  "qrcode",
