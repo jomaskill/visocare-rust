@@ -1,3 +1,4 @@
+mod check_launch_readiness;
 mod inspire;
 mod migrate_face_drawing_data;
 mod purge_expired_patient_records;
