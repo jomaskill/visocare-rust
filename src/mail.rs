@@ -58,3 +58,15 @@ impl InviteLink {
         })
     }
 }
+
+/// Sent when a Google sign-in linked the account by its verified e-mail, the
+/// one link the professional did not make themselves. Sent right away inside
+/// the link's transaction, so a link nobody was told about never survives.
+#[derive(Mailable)]
+#[mail(subject = "Conta Google conectada à sua conta VisoCare")]
+pub struct GoogleAccountConnected {
+    pub name: String,
+    pub google_email: String,
+    pub connected_at: String,
+    pub settings_url: String,
+}

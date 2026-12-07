@@ -52,6 +52,14 @@ pub fn routes(route: &mut Router) {
     });
 
     route
+        .get("/auth/google/redirect", crate::http::handlers::google_oauth::create)
+        .middleware(RedirectIfAuthenticated)
+        .middleware(Throttle::per_minute(10).bucket("google-oauth"));
+    route
+        .get("/auth/google/callback", crate::http::handlers::google_oauth::store)
+        .middleware(Throttle::per_minute(10).bucket("google-oauth"));
+
+    route
         .get("/convite", crate::http::handlers::invite_registration::create)
         .middleware(laravel::http::middleware::ValidateSignature)
         .middleware(Throttle::per_minute(10).bucket("invite-register"));
