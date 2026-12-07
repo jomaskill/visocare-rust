@@ -4,7 +4,9 @@ use laravel::prelude::*;
 use laravel::time::{Timestamp, civil};
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Appointment, PatientAgreement, PatientAgreementType, PatientContact, Procedure, User};
+use crate::models::{
+    Appointment, PatientAgreement, PatientAgreementType, PatientContact, Procedure, TreatmentPlan, User,
+};
 
 #[model]
 pub struct Patient {
@@ -45,6 +47,8 @@ pub struct Patient {
     pub contacts: HasMany<PatientContact>,
     #[has_many]
     pub procedures: HasMany<Procedure>,
+    #[has_many]
+    pub treatment_plans: HasMany<TreatmentPlan>,
 }
 
 /// The contract identifies the patient as CONTRATANTE with these;
@@ -80,6 +84,11 @@ impl Patient {
     /// still needs a nudge to come back.
     pub fn without_upcoming_appointment(user: &User, today: civil::Date) -> Condition {
         !Patient::appointments.exists_where(Appointment::for_user(user) & Appointment::upcoming(today))
+    }
+
+    /// A procedure dated after `day`.
+    pub fn treated_after(day: civil::Date) -> Condition {
+        Patient::procedures.exists_where(Procedure::procedure_date.gt(day))
     }
 
     /// Missing a signed anamnese or a signed image authorization in its
