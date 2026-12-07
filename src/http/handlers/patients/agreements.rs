@@ -13,6 +13,7 @@ use crate::models::{
 };
 use crate::support::{dates, legal_time, storage};
 
+pub mod anamnese;
 pub mod image_authorization;
 
 /// The patient's documents: the terms they fill in themselves, one consent

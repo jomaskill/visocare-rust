@@ -1,0 +1,130 @@
+{% extends agreement_layout %}
+
+{% block doc_title %}
+    <h1>Questionário de Saúde — <span style="color:#8B2020">Anamnese</span></h1>
+{% endblock %}
+
+{% block content %}
+    {% set answers = form_data or {} %}
+    {% set doencas = answers.doencas or {} %}
+    {% set visits = answers.visits or [] %}
+    {% set diseases = [
+        'Febre Reumática', 'Diabetes', 'Inchaço e dor nas articulações', 'Úlcera de estômago ou duodeno',
+        'Hepatite', 'Gastrite crônica', 'Artrite', 'Problema de pressão', 'Dieta ou jejum frequente', 'Outros'
+    ] %}
+    {% macro yn(value) %}{% if value is true %}Sim{% elif value is false %}Não{% else %}—{% endif %}{% endmacro %}
+
+    {% if visits|selectattr("date")|list or visits|selectattr("value")|list %}
+        <div style="display:table; width:100%; margin-bottom:14px; border:1px solid #E8DEDE; border-radius:4px; padding:8px 10px; background:#FAF5F5;">
+            <div style="display:table-row;">
+                {% for visit in visits %}
+                    <div style="display:table-cell; text-align:center; padding:0 6px;">
+                        <div style="font-size:7.5px; color:#aaa; text-transform:uppercase; letter-spacing:.8px;">Data</div>
+                        <div style="font-size:10px; font-weight:600; color:#2C2C2C;">{{ visit.date or '—' }}</div>
+                        <div style="font-size:7.5px; color:#aaa; text-transform:uppercase; letter-spacing:.8px; margin-top:3px;">Valor</div>
+                        <div style="font-size:10px; color:#555;">{{ visit.value or '—' }}</div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="section">
+        <span class="section-label">1) Queixa principal:</span> {{ answers.queixa_principal or '—' }}
+        &nbsp;&nbsp;&nbsp;
+        <span class="section-label">Sob tratamento médico?</span> {{ yn(answers.em_tratamento_medico) }}
+    </div>
+
+    <div class="section">
+        <span class="section-label">2) Bom estado de saúde?</span> {{ yn(answers.bom_estado_saude) }}
+    </div>
+
+    <div class="section">
+        <span class="section-label">3) Faz uso de medicamento?</span> {{ yn(answers.usa_medicamento) }}
+        {% if answers.usa_medicamento and answers.qual_medicamento %}
+            — {{ answers.qual_medicamento }}
+        {% endif %}
+    </div>
+
+    <div class="section">
+        <span class="section-label">4) Já tomou anestésico?</span> {{ yn(answers.tomou_anestesico) }}
+        {% if answers.tomou_anestesico %}
+            &nbsp;&nbsp;<span class="section-label">Teve reação inesperada?</span> {{ yn(answers.reacao_anestesico) }}
+        {% endif %}
+    </div>
+
+    <div class="section">
+        <span class="section-label">5) Tem algum tipo de alergia?</span> {{ yn(answers.tem_alergia) }}
+        {% if answers.tem_alergia and answers.qual_alergia %}
+            — {{ answers.qual_alergia }}
+        {% endif %}
+    </div>
+
+    <div class="section">
+        <span class="section-label">6) Remédio para temperatura na infância?</span> {{ yn(answers.remedio_temperatura_crianca) }}
+        {% if answers.remedio_temperatura_crianca and answers.qual_remedio %}
+            — {{ answers.qual_remedio }}
+        {% endif %}
+    </div>
+
+    <div class="section">
+        <span class="section-label">7) Sangra muito ao se cortar ou extrair dente?</span> {{ yn(answers.sangra_muito) }}
+    </div>
+
+    <div class="section">
+        <span class="section-label">8) Dor no peito após esforço?</span> {{ yn(answers.dor_no_peito) }}
+        &nbsp;&nbsp;&nbsp;
+        <span class="section-label">Já fez cirurgia?</span> {{ yn(answers.fez_cirurgia) }}
+    </div>
+
+    <div class="section">
+        <span class="section-label">9) Usa marcapasso ou válvula cardíaca?</span> {{ yn(answers.usa_marcapasso) }}
+    </div>
+
+    <div class="section">
+        <span class="section-label">10) Já teve ou tem sinusite?</span> {{ yn(answers.sinusite) }}
+    </div>
+
+    <div class="section">
+        <span class="section-label">11) Doenças:</span>
+        {% for name in diseases if doencas[name] %}{{ name }}{% if not loop.last %}, {% endif %}{% else %}Nenhuma{% endfor %}
+        {% if answers.doenca_familia %}
+            <div class="sub-item"><span class="section-label">Família:</span> {{ answers.doenca_familia }}</div>
+        {% endif %}
+    </div>
+
+    <div class="section">
+        <span class="section-label">12) Dor de cabeça/mandíbula/face?</span> {{ yn(answers.dor_cabeca_mandibula) }}
+    </div>
+
+    <div class="section">
+        <span class="section-label">13) Dificuldade ou barulho ao abrir a boca?</span> {{ yn(answers.dificuldade_abrir_boca) }}
+    </div>
+
+    <div class="section">
+        <span class="section-label">14) Grávida ou amamentando?</span> {{ yn(answers.gravida_amamentando) }}
+    </div>
+
+    {% if answers.info_adicional_saude %}
+        <div class="section">
+            <span class="section-label">15) Informação adicional:</span> {{ answers.info_adicional_saude }}
+        </div>
+    {% endif %}
+
+    {% if answers.equipamento_especial %}
+        <div class="section">
+            <span class="section-label">16) Equipamento especial:</span> {{ answers.equipamento_especial }}
+        </div>
+    {% endif %}
+
+    <div class="section">
+        <span class="section-label">17) Exames complementares?</span> {{ yn(answers.exames_complementares) }}
+    </div>
+
+    <div class="footer-text">
+        <strong>TERMO DE RESPONSABILIDADE</strong> — Declaro que as informações acima foram prestadas com a
+        estrita observância da boa-fé e que reconheço o profissional que realiza esse procedimento é um
+        diagnóstico preciso. Comprometo-me a seguir, rigorosamente, todos os cuidados prescritos e estou ciente
+        que as faltas sem justificativas das consultas são de minha responsabilidade.
+    </div>
+{% endblock %}
