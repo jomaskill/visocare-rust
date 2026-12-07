@@ -9,3 +9,5 @@ pub mod procedure_links;
 
 pub mod moves;
 pub mod whatsapp_openings;
+
+pub mod unlinked_slot_links;

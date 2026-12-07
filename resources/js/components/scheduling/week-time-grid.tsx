@@ -3,8 +3,8 @@ import type { CSSProperties } from 'react';
 
 import { cn } from '@/lib/utils';
 
-import { CalendarBlock, EntryBlock, draggableAttributes, entryKey } from './calendar-block';
-import type { AppointmentEntry, CalendarDay } from './calendar-block';
+import { CalendarBlock, EntryBlock, SlotBlock, draggableAttributes, entryKey } from './calendar-block';
+import type { AppointmentEntry, CalendarDay, SlotEntry } from './calendar-block';
 import { DragGhost, draggableClasses, dropActiveClasses, useCalendarDrag } from './calendar-drag';
 import type { MoveAppointment } from './calendar-drag';
 
@@ -31,6 +31,7 @@ export function WeekTimeGrid({
     initialScrollMinute,
     onShowDay,
     onOpenAppointment,
+    onOpenSlot,
     onPickSlot,
     onMove,
 }: {
@@ -39,6 +40,8 @@ export function WeekTimeGrid({
     initialScrollMinute: number;
     onShowDay: (day: CalendarDay) => void;
     onOpenAppointment?: (appointment: AppointmentEntry) => void;
+    /** Opens the link form for a Google event awaiting its patient. */
+    onOpenSlot?: (slot: SlotEntry) => void;
     onPickSlot?: (date: string, startsAt: string) => void;
     onMove: MoveAppointment;
 }) {
@@ -110,6 +113,7 @@ export function WeekTimeGrid({
                                                 key={entryKey(entry)}
                                                 entry={entry}
                                                 onOpenAppointment={onOpenAppointment}
+                                                onOpenSlot={onOpenSlot}
                                             />
                                         ),
                                     )}
@@ -179,7 +183,22 @@ export function WeekTimeGrid({
                             )}
 
                             {day.entries.map((entry) =>
-                                entry.type === 'appointment' && entry.placement ? (
+                                entry.type === 'slot' && entry.placement ? (
+                                    <div
+                                        key={entryKey(entry)}
+                                        className="absolute px-0.5 [&>button]:h-full [&>button]:overflow-hidden"
+                                        style={{
+                                            top: `calc(var(--minute-px) * ${entry.placement.top})`,
+                                            height: `calc(var(--minute-px) * ${entry.placement.height})`,
+                                            left: `calc(100% * ${entry.placement.column} / ${entry.placement.columns})`,
+                                            width: `calc(100% / ${entry.placement.columns})`,
+                                        }}
+                                        data-start-minute={entry.placement.top}
+                                        data-duration-minutes={entry.durationMinutes}
+                                    >
+                                        <SlotBlock slot={entry} onOpen={onOpenSlot} />
+                                    </div>
+                                ) : entry.type === 'appointment' && entry.placement ? (
                                     <div
                                         key={entryKey(entry)}
                                         className={cn(

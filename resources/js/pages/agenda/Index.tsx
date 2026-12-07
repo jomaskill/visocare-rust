@@ -10,9 +10,10 @@ import {
     openAppointmentForEditing,
 } from '@/components/scheduling/appointment-form';
 import { CalendarBlock, EntryBlock, draggableAttributes, entryKey } from '@/components/scheduling/calendar-block';
-import type { AppointmentEntry, CalendarDay } from '@/components/scheduling/calendar-block';
+import type { AppointmentEntry, CalendarDay, SlotEntry } from '@/components/scheduling/calendar-block';
 import { DragGhost, draggableClasses, dropActiveClasses, useCalendarDrag } from '@/components/scheduling/calendar-drag';
 import type { MoveAppointment } from '@/components/scheduling/calendar-drag';
+import { LinkGoogleSlotForm, type UnlinkedSlot } from '@/components/scheduling/link-google-slot-form';
 import { DayHeader, PIXELS_PER_MINUTE, WeekTimeGrid } from '@/components/scheduling/week-time-grid';
 import AppLayout from '@/layouts/app';
 import { cn } from '@/lib/utils';
@@ -55,6 +56,7 @@ export default function Index({
     dayDetail,
 }: Props) {
     const [booking, setBooking] = useState<AppointmentFormTarget | null>(null);
+    const [linking, setLinking] = useState<UnlinkedSlot | null>(null);
     // Each response brings a fresh detail object, so only the one the user
     // closed stays shut while the request dropping `detalhe` is in flight.
     const [dismissed, setDismissed] = useState<DayDetailData | null>(null);
@@ -121,6 +123,11 @@ export default function Index({
     const editFromDay = (appointmentId: number) => {
         closeDay();
         void editAppointment(appointmentId);
+    };
+
+    const linkFromDay = (slot: UnlinkedSlot) => {
+        closeDay();
+        setLinking(slot);
     };
 
     return (
@@ -224,6 +231,7 @@ export default function Index({
                                 initialScrollMinute={initialScrollMinute}
                                 onShowDay={showDay}
                                 onOpenAppointment={openAppointment}
+                                onOpenSlot={setLinking}
                                 onPickSlot={(scheduledOn, startsAt) => setBooking({ scheduledOn, startsAt })}
                                 onMove={move}
                             />
@@ -234,6 +242,7 @@ export default function Index({
                                 weeks={weeks}
                                 onShowDay={showDay}
                                 onOpenAppointment={openAppointment}
+                                onOpenSlot={setLinking}
                                 onMove={move}
                             />
 
@@ -254,9 +263,11 @@ export default function Index({
                 onClose={closeDay}
                 onBook={bookReturn}
                 onEdit={editFromDay}
+                onLinkSlot={linkFromDay}
             />
 
             <AppointmentForm target={booking} today={today} onClose={() => setBooking(null)} />
+            <LinkGoogleSlotForm slot={linking} onClose={() => setLinking(null)} />
         </AppLayout>
     );
 }
@@ -265,11 +276,13 @@ function MonthGrid({
     weeks,
     onShowDay,
     onOpenAppointment,
+    onOpenSlot,
     onMove,
 }: {
     weeks: CalendarDay[][];
     onShowDay: (day: CalendarDay) => void;
     onOpenAppointment: (appointment: AppointmentEntry) => void;
+    onOpenSlot: (slot: SlotEntry) => void;
     onMove: MoveAppointment;
 }) {
     const drag = useCalendarDrag<HTMLDivElement>(PIXELS_PER_MINUTE, onMove);
@@ -324,6 +337,7 @@ function MonthGrid({
                                                     key={entryKey(entry)}
                                                     entry={entry}
                                                     onOpenAppointment={onOpenAppointment}
+                                                    onOpenSlot={onOpenSlot}
                                                 />
                                             ),
                                         )}
