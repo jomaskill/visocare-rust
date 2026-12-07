@@ -13,6 +13,7 @@ use crate::models::{Patient, ServiceCatalogItem, TreatmentPlan, TreatmentPlanSta
 use crate::support::{face_markers, legal_time, storage};
 
 pub mod copies;
+pub mod links;
 pub mod public_view;
 pub mod status;
 
