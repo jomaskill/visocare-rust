@@ -163,6 +163,34 @@ pub fn routes(route: &mut Router) {
             crate::http::handlers::patients::agreements::image_authorization::store,
         );
         route.get(
+            "/patients/{patient}/agreements/contrato-pagamento-antecipado",
+            crate::http::handlers::patients::agreements::prepaid_contract::create,
+        );
+        route.post(
+            "/patients/{patient}/agreements/contrato-pagamento-antecipado",
+            crate::http::handlers::patients::agreements::prepaid_contract::store,
+        );
+        route.put(
+            "/patients/{patient}/agreements/contrato-pagamento-antecipado/identity",
+            crate::http::handlers::patients::agreements::prepaid_contract::identity::update,
+        );
+        route.get(
+            "/patients/{patient}/agreements/contrato-pagamento-antecipado/{patient_agreement}",
+            crate::http::handlers::patients::agreements::prepaid_contract::show,
+        );
+        route.put(
+            "/patients/{patient}/agreements/contrato-pagamento-antecipado/{patient_agreement}",
+            crate::http::handlers::patients::agreements::prepaid_contract::update,
+        );
+        route.delete(
+            "/patients/{patient}/agreements/contrato-pagamento-antecipado/{patient_agreement}",
+            crate::http::handlers::patients::agreements::prepaid_contract::destroy,
+        );
+        route.post(
+            "/patients/{patient}/agreements/contrato-pagamento-antecipado/{patient_agreement}/signature",
+            crate::http::handlers::patients::agreements::prepaid_contract::signature::store,
+        );
+        route.get(
             "/patients/{patient}/agreements/contrato-servicos",
             crate::http::handlers::patients::agreements::service_contract::show,
         );
