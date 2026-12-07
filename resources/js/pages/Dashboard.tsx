@@ -1,3 +1,8 @@
+import { useState } from 'react';
+
+import { OpportunitiesPanel, type Opportunities } from '@/components/dashboard/opportunities-panel';
+import { PendingPanel, type PendingCounts } from '@/components/dashboard/pending-panel';
+import { AppointmentForm, type AppointmentFormTarget } from '@/components/scheduling/appointment-form';
 import { TodayAgenda, type AgendaDay } from '@/components/scheduling/today-agenda';
 import { TomorrowList, type NextAgendaDay } from '@/components/scheduling/tomorrow-list';
 import AppLayout from '@/layouts/app';
@@ -5,16 +10,28 @@ import AppLayout from '@/layouts/app';
 interface Props {
     agenda: AgendaDay;
     nextDay: NextAgendaDay | null;
+    /** The professional's date in Brasília. */
+    today: string;
+    pending: PendingCounts;
+    opportunities: Opportunities;
 }
 
-export default function Dashboard({ agenda, nextDay }: Props) {
+export default function Dashboard({ agenda, nextDay, today, pending, opportunities }: Props) {
+    const [booking, setBooking] = useState<AppointmentFormTarget | null>(null);
+
     return (
         <AppLayout current="painel">
-            <div className="mx-auto max-w-4xl space-y-5 pb-6">
+            <div className="mx-auto max-w-4xl space-y-5 pb-6" data-tour-page="dashboard">
                 <TodayAgenda agenda={agenda} />
+
+                <PendingPanel pending={pending} />
+
+                <OpportunitiesPanel opportunities={opportunities} onBook={setBooking} />
 
                 {nextDay !== null && <TomorrowList nextDay={nextDay} />}
             </div>
+
+            <AppointmentForm target={booking} today={today} onClose={() => setBooking(null)} />
         </AppLayout>
     );
 }

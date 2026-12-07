@@ -2,11 +2,15 @@ import { Link, router } from '@inertiajs/react';
 import {
     Archive,
     ChevronRight,
+    Clock,
+    DollarSign,
+    Funnel,
     MessageSquareText,
     MessagesSquare,
     Plus,
     RefreshCw,
     Search,
+    TriangleAlert,
     Users,
     X,
 } from 'lucide-react';
@@ -24,6 +28,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import AppLayout from '@/layouts/app';
+import { cn } from '@/lib/utils';
 
 interface PatientRow {
     id: number;
@@ -35,9 +40,22 @@ interface PatientRow {
     lastContacted: string | null;
     nextContact: string | null;
     whatsappUrl: string | null;
+    returnBadge: { label: string; overdue: boolean; days: number | null; extra: number } | null;
+    docsPending: boolean;
+    lastProcedure: string | null;
+    budgets: number;
 }
 
 type FollowUpStatus = PatientRow['followUpStatus'];
+
+type Filter =
+    | 'all'
+    | 'pending_docs'
+    | 'overdue_return'
+    | 'active_plan'
+    | 'recent_procedure'
+    | 'no_recent_activity'
+    | 'archived';
 
 interface Props {
     patients: {
@@ -46,7 +64,7 @@ interface Props {
     };
     filters: {
         search: string;
-        filter: 'all' | 'archived';
+        filter: Filter;
     };
     followUpStatuses: { value: FollowUpStatus; label: string }[];
 }
@@ -57,13 +75,23 @@ const statusTones: Record<FollowUpStatus, string> = {
     sem_interesse: 'bg-zinc-100 text-zinc-500',
 };
 
+const filterTabs: { value: Filter; label: string }[] = [
+    { value: 'all', label: 'Todos' },
+    { value: 'pending_docs', label: 'Docs pendentes' },
+    { value: 'overdue_return', label: 'Retorno em atraso' },
+    { value: 'active_plan', label: 'Com orçamento' },
+    { value: 'recent_procedure', label: 'Procedimento recente' },
+    { value: 'no_recent_activity', label: 'Sem atividade recente' },
+];
+
 export default function Index({ patients, filters, followUpStatuses }: Props) {
     const [search, setSearch] = useState(filters.search);
+    const [filter, setFilter] = useState<Filter>(filters.filter);
     const [creating, setCreating] = useState(false);
     const [contacting, setContacting] = useState<number | null>(null);
     const archived = filters.filter === 'archived';
 
-    useSearch(search, filters);
+    useFilters(search, filter);
 
     return (
         <AppLayout current="pacientes">
@@ -117,6 +145,25 @@ export default function Index({ patients, filters, followUpStatuses }: Props) {
                     )}
                 </div>
 
+                <div className="flex flex-wrap gap-1.5" data-tour="patients-filters">
+                    {filterTabs.map((tab) => (
+                        <button
+                            key={tab.value}
+                            type="button"
+                            onClick={() => setFilter(tab.value)}
+                            aria-pressed={filter === tab.value}
+                            className={cn(
+                                'rounded-xl px-3 py-1.5 text-xs font-medium transition-all',
+                                filter === tab.value
+                                    ? 'bg-[#C18080] text-white shadow-sm'
+                                    : 'border border-zinc-200 bg-white text-zinc-500 hover:border-muted-beige',
+                            )}
+                        >
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
+
                 <div className="space-y-3" data-tour="patients-list">
                     {patients.data.length > 0 ? (
                         patients.data.map((patient) => (
@@ -131,8 +178,9 @@ export default function Index({ patients, filters, followUpStatuses }: Props) {
                     ) : (
                         <Empty
                             search={filters.search}
-                            archived={archived}
+                            filter={filters.filter}
                             onClear={() => setSearch('')}
+                            onShowAll={() => setFilter('all')}
                             onCreate={() => setCreating(true)}
                         />
                     )}
@@ -144,7 +192,7 @@ export default function Index({ patients, filters, followUpStatuses }: Props) {
     );
 }
 
-function useSearch(search: string, filters: Props['filters']) {
+function useFilters(search: string, filter: Filter) {
     const first = useRef(true);
 
     useEffect(() => {
@@ -158,14 +206,14 @@ function useSearch(search: string, filters: Props['filters']) {
                 '/patients',
                 {
                     busca: search || undefined,
-                    filtro: filters.filter === 'all' ? undefined : filters.filter,
+                    filtro: filter === 'all' ? undefined : filter,
                 },
                 { preserveState: true, preserveScroll: true, replace: true },
             );
         }, 300);
 
         return () => window.clearTimeout(timeout);
-    }, [search, filters.filter]);
+    }, [search, filter]);
 }
 
 /** Active patients open their record; archived ones have no page to open. */
@@ -228,6 +276,7 @@ function PatientCard({
                             <MessagesSquare aria-hidden="true" className="size-2.5" />
                             {patient.followUpLabel}
                         </span>
+                        <PatientBadges patient={patient} />
                     </div>
 
                     {(patient.lastContacted || patient.nextContact) && (
@@ -291,15 +340,67 @@ function PatientCard({
     );
 }
 
+const badge = 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium';
+
+function PatientBadges({ patient }: { patient: PatientRow }) {
+    const { returnBadge, budgets } = patient;
+
+    return (
+        <>
+            {returnBadge &&
+                (returnBadge.overdue ? (
+                    <span className={`${badge} bg-red-50 text-red-500`}>
+                        <Clock aria-hidden="true" className="size-2.5" />
+                        {returnBadge.days}d em atraso
+                    </span>
+                ) : (
+                    <span className={`${badge} bg-[#FAF5F5] text-[#C18080]`}>
+                        <RefreshCw aria-hidden="true" className="size-2.5" />
+                        Retorno {returnBadge.label}
+                    </span>
+                ))}
+
+            {returnBadge && returnBadge.extra > 0 && (
+                <span
+                    aria-label={`Mais ${returnBadge.extra} ${returnBadge.extra === 1 ? 'categoria' : 'categorias'} em atraso`}
+                    className="inline-flex items-center rounded-lg bg-[#FAF5F5] px-3 py-1.5 text-xs font-medium text-[#C18080]"
+                >
+                    +{returnBadge.extra}
+                </span>
+            )}
+
+            {patient.docsPending && (
+                <span className={`${badge} bg-amber-50 text-amber-600`}>
+                    <TriangleAlert aria-hidden="true" className="size-2.5" />
+                    Docs pendentes
+                </span>
+            )}
+
+            {patient.lastProcedure && (
+                <span className="text-[10px] text-zinc-400">Último: {patient.lastProcedure}</span>
+            )}
+
+            {budgets > 0 && (
+                <span className={`${badge} bg-zinc-100 text-zinc-500`}>
+                    <DollarSign aria-hidden="true" className="size-2.5" />
+                    {budgets} {budgets === 1 ? 'orçamento' : 'orçamentos'}
+                </span>
+            )}
+        </>
+    );
+}
+
 function Empty({
     search,
-    archived,
+    filter,
     onClear,
+    onShowAll,
     onCreate,
 }: {
     search: string;
-    archived: boolean;
+    filter: Filter;
     onClear: () => void;
+    onShowAll: () => void;
     onCreate: () => void;
 }) {
     if (search) {
@@ -318,15 +419,15 @@ function Empty({
         );
     }
 
-    if (archived) {
+    if (filter !== 'all') {
         return (
             <EmptyState
-                icon={Archive}
+                icon={filter === 'archived' ? Archive : Funnel}
                 eyebrow="Filtro aplicado"
                 title="Nada neste recorte"
                 description="Seus pacientes continuam organizados. Volte à visão geral para consultar a lista completa."
             >
-                <button type="button" onClick={() => router.get('/patients')} className={emptyStateActionClasses}>
+                <button type="button" onClick={onShowAll} className={emptyStateActionClasses}>
                     <Users aria-hidden="true" className="size-4" />
                     Ver todos os pacientes
                 </button>

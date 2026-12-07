@@ -7,6 +7,7 @@ use crate::models::{Patient, User};
 use crate::support::signing_links::{self, Origin, ShareVerdict};
 
 pub mod deliveries;
+pub mod documents;
 pub mod refresh;
 
 /// The document a share button sends a link for, named by the public

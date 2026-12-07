@@ -247,6 +247,35 @@ impl ReturnProjection {
         Ok(projections)
     }
 
+    /// Every listed patient's returns at once, soonest first, keyed by
+    /// patient. The patients must be the intervals' professional's.
+    pub async fn for_patients(
+        patient_ids: &[i64],
+        intervals: &ReturnIntervals,
+    ) -> laravel::Result<HashMap<i64, Vec<Self>>> {
+        let patients = Patient::query()
+            .filter(Patient::user_id.eq(intervals.user_id))
+            .filter(Patient::id.is_in(patient_ids.iter().copied()))
+            .select_column(Patient::id);
+
+        let procedures = Procedure::query()
+            .filter(Procedure::patient_id.is_in(patients))
+            .get()
+            .await?;
+
+        let mut grouped: HashMap<i64, Vec<Self>> = HashMap::new();
+
+        for projection in project(&procedures, intervals, |_| String::new()) {
+            grouped.entry(projection.patient_id).or_default().push(projection);
+        }
+
+        for projections in grouped.values_mut() {
+            projections.sort_by(by_date_then_category);
+        }
+
+        Ok(grouped)
+    }
+
     /// The return the patient list shows: the most overdue one, or else the
     /// next one coming up.
     pub fn primary(projections: &[Self], today: civil::Date) -> Option<&Self> {
@@ -296,20 +325,7 @@ impl ReturnIntervalImpact {
     pub async fn preview(user: &User, changes: &[ReturnIntervalSetting], today: civil::Date) -> laravel::Result<Self> {
         let saved = ReturnIntervals::for_user(user.id).await?;
         let draft = saved.with_settings(changes);
-
-        let patients: Vec<i64> = Patient::query()
-            .filter(Patient::for_user(user))
-            .filter(Patient::without_upcoming_appointment(user, today))
-            .get()
-            .await?
-            .into_iter()
-            .map(|patient| patient.id)
-            .collect();
-
-        let procedures = Procedure::query()
-            .filter(Procedure::patient_id.is_in(patients))
-            .get()
-            .await?;
+        let procedures = unbooked_procedures(user, today).await?;
 
         let before = overdue_patients(&procedures, &saved, today);
         let after = overdue_patients(&procedures, &draft, today);
@@ -323,6 +339,52 @@ impl ReturnIntervalImpact {
     pub fn moves_anyone(&self) -> bool {
         self.entering + self.leaving > 0
     }
+}
+
+/// How many of the professional's patients are past a return with nothing
+/// booked from `today` on: the dashboard's "Retornos em atraso".
+pub async fn overdue_patient_count(user: &User, today: civil::Date) -> laravel::Result<usize> {
+    Ok(overdue_patient_ids(user, today).await?.len())
+}
+
+/// The patients `overdue_patient_count` counts, most overdue first: ordered
+/// by each one's earliest projected return, then by id, as the patient
+/// list's "Retorno em atraso" pages through them.
+pub async fn overdue_patient_ids(user: &User, today: civil::Date) -> laravel::Result<Vec<i64>> {
+    let intervals = ReturnIntervals::for_user(user.id).await?;
+    let procedures = unbooked_procedures(user, today).await?;
+    let mut earliest: HashMap<i64, civil::Date> = HashMap::new();
+
+    for projection in project(&procedures, &intervals, |_| String::new()) {
+        earliest
+            .entry(projection.patient_id)
+            .and_modify(|soonest| *soonest = (*soonest).min(projection.expected_return))
+            .or_insert(projection.expected_return);
+    }
+
+    let mut overdue: Vec<(civil::Date, i64)> = earliest
+        .into_iter()
+        .filter(|(_, soonest)| *soonest <= today)
+        .map(|(patient_id, soonest)| (soonest, patient_id))
+        .collect();
+
+    overdue.sort_unstable();
+
+    Ok(overdue.into_iter().map(|(_, patient_id)| patient_id).collect())
+}
+
+/// The procedures of the professional's active patients that have nothing
+/// booked from `today` on.
+async fn unbooked_procedures(user: &User, today: civil::Date) -> laravel::Result<Vec<Procedure>> {
+    let patients = Patient::query()
+        .filter(Patient::for_user(user))
+        .filter(Patient::without_upcoming_appointment(user, today))
+        .select_column(Patient::id);
+
+    Procedure::query()
+        .filter(Procedure::patient_id.is_in(patients))
+        .get()
+        .await
 }
 
 fn overdue_patients(procedures: &[Procedure], intervals: &ReturnIntervals, today: civil::Date) -> HashSet<i64> {

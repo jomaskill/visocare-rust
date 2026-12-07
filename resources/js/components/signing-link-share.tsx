@@ -1,3 +1,4 @@
+import { router } from '@inertiajs/react';
 import { useMemo } from 'react';
 import { toast } from 'sonner';
 
@@ -23,6 +24,12 @@ type Props = {
     canShare?: boolean;
     /** The number on file; without a reachable one there is no WhatsApp button. */
     patientPhone?: string | null;
+    /**
+     * Which page asks for the first link. The documents centre lists every
+     * patient, so its tap names only the document and the server finds the
+     * patient among the professional's own.
+     */
+    scope?: 'patient' | 'documents';
 };
 
 type Answer = { link: SigningLink | null; notice: string | null };
@@ -40,6 +47,7 @@ export function SigningLinkShare({
     issuance = null,
     canShare = true,
     patientPhone = null,
+    scope = 'patient',
 }: Props) {
     const phone = whatsappDigits(patientPhone);
 
@@ -52,16 +60,27 @@ export function SigningLinkShare({
                 server: {
                     forIssuance: (ulid) => ask(`/signing-links/${encodeURIComponent(ulid)}/refresh`, {}),
                     forDocument: () =>
-                        ask(`/patients/${patientId}/signing-links`, { document_type: documentType, model_id: modelId }),
+                        ask(
+                            scope === 'documents' ? '/documents/signing-links' : `/patients/${patientId}/signing-links`,
+                            {
+                                document_type: documentType,
+                                model_id: modelId,
+                            },
+                        ),
                     delivered: (ulid, channel) => void reportDelivery(ulid, channel),
                 },
                 notices: {
                     copied: () => toast.success('Link copiado!'),
-                    unavailable: () => toast.error('Este link não está mais disponível.'),
+                    unavailable: () => {
+                        toast.error('Este link não está mais disponível.');
+                        // The document was signed or the link cancelled meanwhile; the
+                        // fresh page moves the row along.
+                        router.reload();
+                    },
                     failed: () => toast.error('Não foi possível enviar o link. Tente novamente.'),
                 },
             }),
-        [patientId, documentType, modelId, label, issuance, phone],
+        [patientId, documentType, modelId, label, issuance, phone, scope],
     );
 
     if (!canShare) {

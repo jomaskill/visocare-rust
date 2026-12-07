@@ -1,8 +1,10 @@
 mod appointment;
 mod appointment_removal;
 mod bug_report;
+mod google_calendar_connection;
 mod invitation;
 mod lead;
+mod oauth_identity;
 mod patient;
 mod patient_agreement;
 mod patient_contact;
@@ -22,8 +24,12 @@ mod user_return_interval;
 pub use appointment::{Appointment, AppointmentFactory, AppointmentOrigin, AppointmentOutcome, AppointmentVisitType};
 pub use appointment_removal::{AppointmentRemoval, AppointmentRemovalFactory, AppointmentRemovalReason};
 pub use bug_report::{BugReport, BugReportFactory};
+pub use google_calendar_connection::{
+    GoogleCalendarConnection, GoogleCalendarConnectionFactory, GoogleCalendarConnectionStatus,
+};
 pub use invitation::{Invitation, InvitationFactory};
 pub use lead::{Lead, LeadFactory, LeadProfession, LeadStatus};
+pub use oauth_identity::{OAuthIdentity, OAuthIdentityFactory, OAuthProvider};
 pub use patient::{GuardianRelationship, Patient, PatientFactory, PatientFollowUpStatus};
 pub use patient_agreement::{PatientAgreement, PatientAgreementFactory, PatientAgreementType};
 pub use patient_contact::{PatientContact, PatientContactFactory};

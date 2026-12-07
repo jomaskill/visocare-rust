@@ -4,7 +4,9 @@ import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { Description, Field, FieldError, Input, Label, Select, Textarea } from '@/components/form';
 import { photoLabels, type PhotoLabel } from '@/components/patients/photo-upload';
+import { FaceMarkingPad } from '@/components/treatment-plans/face-marking-pad';
 import AppLayout from '@/layouts/app';
+import { type Marker, serializeForWire } from '@/lib/face-marking';
 import { formatMoney } from '@/lib/masks';
 import { cn } from '@/lib/utils';
 
@@ -20,6 +22,7 @@ interface Props {
     appointment: { id: number; procedure_date: string; category: string | null } | null;
     categories: Choice[];
     paymentMethods: Choice[];
+    inks: string[];
     /** Only sent when the return step asks for it with a partial reload. */
     expectedReturn?: string | null;
 }
@@ -30,7 +33,16 @@ interface Props {
  */
 const steps = ['Detalhes', 'Fotos', 'Retorno'] as const;
 
-const detailFields = ['title', 'category', 'procedure_date', 'price', 'payment_method', 'paid', 'description'];
+const detailFields = [
+    'title',
+    'category',
+    'procedure_date',
+    'price',
+    'payment_method',
+    'paid',
+    'description',
+    'markers',
+];
 
 interface StagedPhoto {
     key: string;
@@ -47,8 +59,17 @@ function nextLabel(staged: StagedPhoto[]): PhotoLabel {
 }
 
 /** The Livewire `procedures.create` wizard. */
-export default function Create({ patient, today, appointment, categories, paymentMethods, expectedReturn }: Props) {
+export default function Create({
+    patient,
+    today,
+    appointment,
+    categories,
+    paymentMethods,
+    inks,
+    expectedReturn,
+}: Props) {
     const [step, setStep] = useState(1);
+    const [markers, setMarkers] = useState<Marker[]>([]);
     const [detailsPrefilled, setDetailsPrefilled] = useState(appointment?.category != null);
     const [photos, setPhotos] = useState<StagedPhoto[]>([]);
     const [processing, setProcessing] = useState(false);
@@ -110,6 +131,8 @@ export default function Create({ patient, today, appointment, categories, paymen
         Object.entries(data).forEach(([field, value]) => {
             form.append(field, typeof value === 'boolean' ? (value ? '1' : '0') : value);
         });
+
+        form.append('markers', JSON.stringify(serializeForWire(markers)));
 
         photos.forEach((photo) => {
             form.append('photos[]', photo.file);
@@ -193,163 +216,180 @@ export default function Create({ patient, today, appointment, categories, paymen
                 </ol>
 
                 {step === 1 && (
-                    <form
-                        noValidate
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            setStep(2);
-                        }}
-                        className="space-y-5"
-                    >
-                        {detailsPrefilled && (
-                            <div className="flex items-start justify-between gap-3 rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm">
-                                <div>
-                                    <p className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                                        Detalhes do agendamento
-                                    </p>
-                                    <p className="mt-1 text-sm font-medium text-charcoal">
-                                        {shortDate(data.procedure_date)} · {categoryLabel}
-                                        {data.title !== '' && ` · ${data.title}`}
-                                    </p>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => setDetailsPrefilled(false)}
-                                    className="shrink-0 rounded-lg px-2.5 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-800"
-                                >
-                                    Editar detalhes
-                                </button>
-                            </div>
-                        )}
-
-                        <div
-                            className={cn(
-                                'space-y-4 rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm',
-                                detailsPrefilled && 'hidden',
-                            )}
+                    <>
+                        <form
+                            id="procedure-details"
+                            noValidate
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                setStep(2);
+                            }}
+                            className="space-y-5"
                         >
-                            <h2 className="font-serif text-base font-semibold text-charcoal">
-                                Detalhes do Procedimento
-                            </h2>
+                            {detailsPrefilled && (
+                                <div className="flex items-start justify-between gap-3 rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm">
+                                    <div>
+                                        <p className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+                                            Detalhes do agendamento
+                                        </p>
+                                        <p className="mt-1 text-sm font-medium text-charcoal">
+                                            {shortDate(data.procedure_date)} · {categoryLabel}
+                                            {data.title !== '' && ` · ${data.title}`}
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setDetailsPrefilled(false)}
+                                        className="shrink-0 rounded-lg px-2.5 py-1.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-800"
+                                    >
+                                        Editar detalhes
+                                    </button>
+                                </div>
+                            )}
 
-                            <Field>
-                                <Label htmlFor="title">Título do procedimento</Label>
-                                <Input
-                                    id="title"
-                                    value={data.title}
-                                    onChange={(event) => setData('title', event.target.value)}
-                                    placeholder="Opcional. Ex: Preenchimento labial com 1ml"
-                                    invalid={!!errors.title}
-                                    autoFocus
-                                />
-                                <Description>Se ficar em branco, usaremos o nome da categoria.</Description>
-                                <FieldError>{errors.title}</FieldError>
-                            </Field>
+                            <div
+                                className={cn(
+                                    'space-y-4 rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm',
+                                    detailsPrefilled && 'hidden',
+                                )}
+                            >
+                                <h2 className="font-serif text-base font-semibold text-charcoal">
+                                    Detalhes do Procedimento
+                                </h2>
 
-                            <Field>
-                                <Label htmlFor="category">Categoria</Label>
-                                <Select
-                                    id="category"
-                                    value={data.category}
-                                    onChange={(event) => setData('category', event.target.value)}
-                                    invalid={!!errors.category}
-                                >
-                                    {categories.map((category) => (
-                                        <option key={category.value} value={category.value}>
-                                            {category.label}
-                                        </option>
-                                    ))}
-                                </Select>
-                                <FieldError>{errors.category}</FieldError>
-                            </Field>
-
-                            <Field>
-                                <Label htmlFor="procedure_date">Data do procedimento</Label>
-                                <Input
-                                    id="procedure_date"
-                                    type="date"
-                                    value={data.procedure_date}
-                                    onChange={(event) => setData('procedure_date', event.target.value)}
-                                    invalid={!!errors.procedure_date}
-                                    required
-                                />
-                                <FieldError>{errors.procedure_date}</FieldError>
-                            </Field>
-
-                            <Field>
-                                <Label htmlFor="price">Valor (R$)</Label>
-                                <Input
-                                    id="price"
-                                    value={data.price}
-                                    onChange={(event) => setData('price', formatMoney(event.target.value))}
-                                    placeholder="0,00"
-                                    inputMode="numeric"
-                                    autoComplete="off"
-                                    invalid={!!errors.price}
-                                />
-                                <FieldError>{errors.price}</FieldError>
-                            </Field>
-
-                            <Field>
-                                <Label htmlFor="payment_method">Forma de pagamento</Label>
-                                <Select
-                                    id="payment_method"
-                                    value={data.payment_method}
-                                    onChange={(event) => setData('payment_method', event.target.value)}
-                                    invalid={!!errors.payment_method}
-                                >
-                                    <option value="">Não informado</option>
-                                    {paymentMethods.map((method) => (
-                                        <option key={method.value} value={method.value}>
-                                            {method.label}
-                                        </option>
-                                    ))}
-                                </Select>
-                                <FieldError>{errors.payment_method}</FieldError>
-                            </Field>
-
-                            <label className="flex items-center justify-between gap-3">
-                                <span className="text-sm font-medium text-zinc-800">Pagamento recebido</span>
-                                <button
-                                    type="button"
-                                    role="switch"
-                                    aria-checked={data.paid}
-                                    onClick={() => setData('paid', !data.paid)}
-                                    className={cn(
-                                        'relative inline-flex h-5 w-8 min-w-8 items-center rounded-full transition',
-                                        data.paid ? 'bg-[#C18080]' : 'bg-zinc-800/15',
-                                    )}
-                                >
-                                    <span
-                                        className={cn(
-                                            'size-3.5 rounded-full bg-white transition',
-                                            data.paid ? 'translate-x-[0.9375rem]' : 'translate-x-[0.1875rem]',
-                                        )}
+                                <Field>
+                                    <Label htmlFor="title">Título do procedimento</Label>
+                                    <Input
+                                        id="title"
+                                        value={data.title}
+                                        onChange={(event) => setData('title', event.target.value)}
+                                        placeholder="Opcional. Ex: Preenchimento labial com 1ml"
+                                        invalid={!!errors.title}
+                                        autoFocus
                                     />
-                                </button>
-                            </label>
+                                    <Description>Se ficar em branco, usaremos o nome da categoria.</Description>
+                                    <FieldError>{errors.title}</FieldError>
+                                </Field>
 
-                            <Field>
-                                <Label htmlFor="description">Descrição / Observações</Label>
-                                <Textarea
-                                    id="description"
-                                    value={data.description}
-                                    onChange={(event) => setData('description', event.target.value)}
-                                    placeholder="Produtos utilizados, técnica, recomendações pós-procedimento..."
-                                    rows={3}
-                                    invalid={!!errors.description}
-                                />
-                                <FieldError>{errors.description}</FieldError>
-                            </Field>
+                                <Field>
+                                    <Label htmlFor="category">Categoria</Label>
+                                    <Select
+                                        id="category"
+                                        value={data.category}
+                                        onChange={(event) => setData('category', event.target.value)}
+                                        invalid={!!errors.category}
+                                    >
+                                        {categories.map((category) => (
+                                            <option key={category.value} value={category.value}>
+                                                {category.label}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                    <FieldError>{errors.category}</FieldError>
+                                </Field>
+
+                                <Field>
+                                    <Label htmlFor="procedure_date">Data do procedimento</Label>
+                                    <Input
+                                        id="procedure_date"
+                                        type="date"
+                                        value={data.procedure_date}
+                                        onChange={(event) => setData('procedure_date', event.target.value)}
+                                        invalid={!!errors.procedure_date}
+                                        required
+                                    />
+                                    <FieldError>{errors.procedure_date}</FieldError>
+                                </Field>
+
+                                <Field>
+                                    <Label htmlFor="price">Valor (R$)</Label>
+                                    <Input
+                                        id="price"
+                                        value={data.price}
+                                        onChange={(event) => setData('price', formatMoney(event.target.value))}
+                                        placeholder="0,00"
+                                        inputMode="numeric"
+                                        autoComplete="off"
+                                        invalid={!!errors.price}
+                                    />
+                                    <FieldError>{errors.price}</FieldError>
+                                </Field>
+
+                                <Field>
+                                    <Label htmlFor="payment_method">Forma de pagamento</Label>
+                                    <Select
+                                        id="payment_method"
+                                        value={data.payment_method}
+                                        onChange={(event) => setData('payment_method', event.target.value)}
+                                        invalid={!!errors.payment_method}
+                                    >
+                                        <option value="">Não informado</option>
+                                        {paymentMethods.map((method) => (
+                                            <option key={method.value} value={method.value}>
+                                                {method.label}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                    <FieldError>{errors.payment_method}</FieldError>
+                                </Field>
+
+                                <label className="flex items-center justify-between gap-3">
+                                    <span className="text-sm font-medium text-zinc-800">Pagamento recebido</span>
+                                    <button
+                                        type="button"
+                                        role="switch"
+                                        aria-checked={data.paid}
+                                        onClick={() => setData('paid', !data.paid)}
+                                        className={cn(
+                                            'relative inline-flex h-5 w-8 min-w-8 items-center rounded-full transition',
+                                            data.paid ? 'bg-[#C18080]' : 'bg-zinc-800/15',
+                                        )}
+                                    >
+                                        <span
+                                            className={cn(
+                                                'size-3.5 rounded-full bg-white transition',
+                                                data.paid ? 'translate-x-[0.9375rem]' : 'translate-x-[0.1875rem]',
+                                            )}
+                                        />
+                                    </button>
+                                </label>
+
+                                <Field>
+                                    <Label htmlFor="description">Descrição / Observações</Label>
+                                    <Textarea
+                                        id="description"
+                                        value={data.description}
+                                        onChange={(event) => setData('description', event.target.value)}
+                                        placeholder="Produtos utilizados, técnica, recomendações pós-procedimento..."
+                                        rows={3}
+                                        invalid={!!errors.description}
+                                    />
+                                    <FieldError>{errors.description}</FieldError>
+                                </Field>
+                            </div>
+                        </form>
+
+                        {/* Outside the form, so Enter in the pad's text field never skips ahead. */}
+                        <div>
+                            <FaceMarkingPad
+                                markers={markers}
+                                onChange={setMarkers}
+                                defaultBackgroundUrl="/face-draw.webp"
+                                services={false}
+                                textColors={inks}
+                                inks={inks}
+                            />
+                            <FieldError>{(errors as Record<string, string>).markers}</FieldError>
                         </div>
 
                         <button
                             type="submit"
+                            form="procedure-details"
                             className="w-full rounded-2xl bg-[#C18080] py-3.5 text-base font-medium text-white shadow-sm transition-all active:scale-95"
                         >
-                            Continuar
+                            Continuar — Fotos
                         </button>
-                    </form>
+                    </>
                 )}
 
                 {step === 2 && (

@@ -31,6 +31,42 @@ pub fn routes(route: &mut Router) {
         crate::http::handlers::treatment_plans::public_view::show,
     );
 
+    route
+        .get(
+            "/assinar/{document_type}/{model_id}",
+            crate::http::handlers::public_signing::show,
+        )
+        .middleware(laravel::http::middleware::ValidateSignature)
+        .middleware(Throttle::per_minute(30).bucket("public-sign"));
+    route
+        .post(
+            "/assinar/{document_type}/{model_id}/identidade",
+            crate::http::handlers::public_signing::identity::store,
+        )
+        .middleware(laravel::http::middleware::ValidateSignature)
+        .middleware(Throttle::per_minute(30).bucket("public-sign"));
+    route
+        .post(
+            "/assinar/{document_type}/{model_id}/responsavel",
+            crate::http::handlers::public_signing::guardian::store,
+        )
+        .middleware(laravel::http::middleware::ValidateSignature)
+        .middleware(Throttle::per_minute(30).bucket("public-sign"));
+    route
+        .post(
+            "/assinar/{document_type}/{model_id}/respostas",
+            crate::http::handlers::public_signing::answers::store,
+        )
+        .middleware(laravel::http::middleware::ValidateSignature)
+        .middleware(Throttle::per_minute(30).bucket("public-sign"));
+    route
+        .post(
+            "/assinar/{document_type}/{model_id}/assinatura",
+            crate::http::handlers::public_signing::signature::store,
+        )
+        .middleware(laravel::http::middleware::ValidateSignature)
+        .middleware(Throttle::per_minute(30).bucket("public-sign"));
+
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", session::create);
         route.post("/login", session::store);
@@ -50,6 +86,14 @@ pub fn routes(route: &mut Router) {
         route.get("/reset-password/{token}", password_reset::edit);
         route.post("/reset-password", password_reset::update);
     });
+
+    route
+        .get("/auth/google/redirect", crate::http::handlers::google_oauth::create)
+        .middleware(RedirectIfAuthenticated)
+        .middleware(Throttle::per_minute(10).bucket("google-oauth"));
+    route
+        .get("/auth/google/callback", crate::http::handlers::google_oauth::store)
+        .middleware(Throttle::per_minute(10).bucket("google-oauth"));
 
     route
         .get("/convite", crate::http::handlers::invite_registration::create)
@@ -79,6 +123,14 @@ pub fn routes(route: &mut Router) {
 
         route.get("/inicio", dashboard::show);
         route.get("/statistics", crate::http::handlers::statistics::index);
+        route.get(
+            "/procedures/{procedure}/agreement",
+            crate::http::handlers::procedure_agreements::show,
+        );
+        route.post(
+            "/procedures/{procedure}/agreement",
+            crate::http::handlers::procedure_agreements::store,
+        );
         route.get("/patients", patients::index);
         route.post("/patients", patients::store);
         route.get("/patients/{patient}", patients::show);
@@ -94,6 +146,38 @@ pub fn routes(route: &mut Router) {
         );
         route.put("/patients/{patient}/follow-up", patients::follow_up::update);
         route.post("/patients/{patient}/archive", patients::archive::store);
+        route.get(
+            "/patients/{patient}/agreements/anamnese",
+            crate::http::handlers::patients::agreements::anamnese::show,
+        );
+        route.post(
+            "/patients/{patient}/agreements/anamnese",
+            crate::http::handlers::patients::agreements::anamnese::store,
+        );
+        route.get(
+            "/patients/{patient}/agreements/image-authorization",
+            crate::http::handlers::patients::agreements::image_authorization::show,
+        );
+        route.post(
+            "/patients/{patient}/agreements/image-authorization",
+            crate::http::handlers::patients::agreements::image_authorization::store,
+        );
+        route.get(
+            "/patients/{patient}/agreements/contrato-servicos",
+            crate::http::handlers::patients::agreements::service_contract::show,
+        );
+        route.post(
+            "/patients/{patient}/agreements/contrato-servicos",
+            crate::http::handlers::patients::agreements::service_contract::store,
+        );
+        route.post(
+            "/patients/{patient}/agreements/contrato-servicos/draft",
+            crate::http::handlers::patients::agreements::service_contract::draft::store,
+        );
+        route.put(
+            "/patients/{patient}/agreements/contrato-servicos/identity",
+            crate::http::handlers::patients::agreements::service_contract::identity::update,
+        );
         route.get("/patients/{patient}/procedures/create", patients::procedures::create);
         route
             .post("/patients/{patient}/procedures", patients::procedures::store)
@@ -138,6 +222,10 @@ pub fn routes(route: &mut Router) {
         route.post(
             "/signing-links/{signing_link}/deliveries",
             crate::http::handlers::signing_links::deliveries::store,
+        );
+        route.post(
+            "/documents/signing-links",
+            crate::http::handlers::signing_links::documents::store,
         );
         route.get(
             "/scheduling/patients",
@@ -199,6 +287,7 @@ pub fn routes(route: &mut Router) {
 
         route.get("/treatment-plans", treatment_plans::index);
         route.get("/gallery", crate::http::handlers::gallery::index);
+        route.get("/documents", crate::http::handlers::documents::index);
         route.get("/agenda", crate::http::handlers::agenda::index);
         route.post(
             "/appointments/{appointment}/moves",
@@ -221,6 +310,10 @@ pub fn routes(route: &mut Router) {
         route.post(
             "/treatment-plans/{treatment_plan}/pdf",
             crate::http::handlers::treatment_plans::pdf::store,
+        );
+        route.post(
+            "/treatment-plans/{treatment_plan}/link",
+            crate::http::handlers::treatment_plans::links::store,
         );
         route
             .put("/treatment-plans/{treatment_plan}", treatment_plans::update)
@@ -287,6 +380,10 @@ pub fn routes(route: &mut Router) {
             route.post(
                 "/leads/{lead}/invitation",
                 crate::http::handlers::admin::leads::invitation::store,
+            );
+            route.get(
+                "/invitations/{invitation}/whatsapp",
+                crate::http::handlers::admin::invitations::whatsapp::show,
             );
         });
 

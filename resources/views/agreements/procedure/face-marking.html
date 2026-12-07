@@ -1,0 +1,36 @@
+{# The PHP app's `documents.face-marking` component. Styles stay inline: the
+   preview sits inside the app page and the PDF is a standalone document, and
+   an inline attribute is the one carrier both honour. #}
+{% if face_marking %}
+<section aria-label="Marcação do procedimento" style="margin: 18px 0; text-align: center;">
+    <div style="font-size:8px; color:#aaa; text-transform:uppercase; letter-spacing:1px; margin-bottom:6px;">Marcação do Procedimento</div>
+    {% if face_marking.image %}
+        <img src="{{ face_marking.image }}" alt="Marcação facial" style="max-width:240px; border:1px solid #E8DEDE; border-radius:6px; display:block; margin:0 auto;" />
+    {% else %}
+        <svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Marcação facial"
+             viewBox="0 0 {{ face_marking.width }} {{ face_marking.height }}"
+             style="width:240px; max-width:100%; height:auto; border:1px solid #E8DEDE; border-radius:6px; display:block; margin:0 auto;">
+            <image href="{{ face_marking.background }}" x="0" y="0" width="{{ face_marking.width }}" height="{{ face_marking.height }}" preserveAspectRatio="none" />
+            {% if face_marking.legacy %}
+                <image href="{{ face_marking.legacy }}" x="0" y="0" width="{{ face_marking.width }}" height="{{ face_marking.height }}" preserveAspectRatio="none" />
+            {% endif %}
+            {% for shape in face_marking.shapes %}
+                {% if shape.kind == 'path' %}
+                    <path d="{{ shape.d }}" stroke="{{ shape.color }}" stroke-width="{{ shape.thickness }}" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                {% elif shape.kind == 'polygon' %}
+                    <polygon points="{{ shape.points }}" fill="{{ shape.color }}" />
+                {% elif shape.kind == 'ellipse' %}
+                    <ellipse cx="{{ shape.cx }}" cy="{{ shape.cy }}" rx="{{ shape.rx }}" ry="{{ shape.ry }}" stroke="{{ shape.color }}" stroke-width="{{ shape.thickness }}" fill="none" />
+                {% elif shape.kind == 'text' %}
+                    <rect x="{{ shape.x }}" y="{{ shape.y }}" width="{{ shape.width }}" height="{{ shape.height }}" rx="6" fill="{{ shape.fill }}" stroke="{{ shape.color }}" stroke-width="2" />
+                    <rect x="{{ shape.x }}" y="{{ shape.y }}" width="6" height="{{ shape.height }}" rx="3" fill="{{ shape.color }}" />
+                    <text x="{{ shape.text_x }}" y="{{ shape.text_y }}" font-size="{{ shape.font_size }}" font-weight="700" font-family="DejaVu Sans, Arial, sans-serif" fill="{{ shape.ink }}" textLength="{{ shape.text_width }}" lengthAdjust="spacingAndGlyphs">{{ shape.text }}</text>
+                {% elif shape.kind == 'badge' %}
+                    <rect x="{{ shape.x }}" y="{{ shape.y }}" width="{{ shape.side }}" height="{{ shape.side }}" rx="{{ shape.radius }}" fill="{{ shape.color }}" />
+                    <text x="{{ shape.cx }}" y="{{ shape.cy }}" font-size="{{ shape.font_size }}" font-weight="700" font-family="DejaVu Sans, Arial, sans-serif" fill="#FFFFFF" text-anchor="middle">{{ shape.number }}</text>
+                {% endif %}
+            {% endfor %}
+        </svg>
+    {% endif %}
+</section>
+{% endif %}

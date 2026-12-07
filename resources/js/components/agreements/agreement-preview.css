@@ -1,0 +1,177 @@
+@reference 'tailwindcss';
+
+/*
+ * The document as it will be printed, rendered on the server from the same
+ * template as the signed PDF. These classes come from that template, so they
+ * are written here rather than inline.
+ */
+.agreement-preview-scroll {
+    @apply overflow-x-auto rounded-2xl border border-zinc-200 bg-zinc-100/70 p-2 sm:p-4;
+}
+
+.agreement-document-preview {
+    @apply relative mx-auto w-full bg-white text-[#1a1a1a] shadow-sm ring-1 ring-zinc-200;
+    max-width: 794px;
+    min-height: 1123px;
+    padding: 28px 22px 36px;
+    font-size: 12.5px;
+    line-height: 1.65;
+}
+
+@media (min-width: 640px) {
+    .agreement-document-preview {
+        padding: 44px 52px 52px;
+        font-size: 13px;
+    }
+}
+
+.agreement-preview-top-bar {
+    @apply absolute inset-x-0 top-0 h-1.5 bg-[#2C2C2C];
+}
+
+.agreement-preview-header {
+    @apply mb-6 flex items-center justify-between gap-4 border-b border-[#E8DEDE] pb-4;
+}
+
+.agreement-preview-brand {
+    @apply text-base font-black tracking-[0.2em] text-[#2C2C2C] uppercase;
+}
+
+.agreement-preview-tagline,
+.agreement-preview-meta-label,
+.agreement-document-preview .patient-label,
+.agreement-document-preview .patient-date-label,
+.agreement-preview-footer-platform {
+    @apply text-[10px] font-bold tracking-[0.14em] uppercase;
+}
+
+.agreement-preview-tagline,
+.agreement-preview-meta-label,
+.agreement-document-preview .patient-date-label {
+    @apply text-zinc-400;
+}
+
+.agreement-preview-meta {
+    @apply text-right;
+}
+
+.agreement-preview-blank-line,
+.agreement-preview-short-line,
+.agreement-preview-medium-line {
+    @apply inline-block border-b border-zinc-400 align-baseline;
+}
+
+.agreement-preview-blank-line {
+    @apply mt-2 w-20;
+}
+
+.agreement-preview-short-line {
+    @apply w-10;
+}
+
+.agreement-preview-medium-line {
+    @apply w-24;
+}
+
+.agreement-document-preview .doc-title {
+    @apply mb-6 text-center;
+}
+
+.agreement-document-preview .doc-title h1 {
+    @apply text-base font-black tracking-wide text-[#2C2C2C] uppercase;
+}
+
+.agreement-document-preview .doc-title h2 {
+    @apply mt-1 text-xs font-bold tracking-wide text-zinc-500 uppercase;
+}
+
+.agreement-document-preview .doc-title h3 {
+    @apply mt-1 text-xs text-zinc-400;
+}
+
+.agreement-document-preview .patient-box {
+    @apply mb-6 flex items-center justify-between gap-4 rounded border border-l-4 border-[#E8DEDE] border-l-[#C18080] bg-[#FAF5F5] p-3;
+}
+
+.agreement-document-preview .patient-box-right {
+    @apply text-right;
+}
+
+.agreement-document-preview .patient-label {
+    @apply text-[#C18080];
+}
+
+.agreement-document-preview .patient-name {
+    @apply mt-0.5 text-sm font-bold text-[#2C2C2C];
+}
+
+.agreement-document-preview .patient-date {
+    @apply mt-0.5 text-sm font-semibold text-zinc-600;
+}
+
+.agreement-document-preview .intro,
+.agreement-document-preview .section {
+    @apply mb-4 text-zinc-800;
+}
+
+.agreement-document-preview .section-label {
+    @apply font-bold text-[#2C2C2C];
+}
+
+.agreement-document-preview .sub-item {
+    @apply mt-1 ml-4;
+}
+
+.agreement-document-preview .footer-text {
+    @apply mt-5 border-t border-dashed border-zinc-300 pt-4 text-xs text-zinc-600;
+}
+
+.agreement-document-preview .signature-section {
+    @apply mt-10 grid gap-8 sm:grid-cols-[1fr_1.3fr] sm:items-end;
+}
+
+.agreement-document-preview .city-date {
+    @apply text-sm text-zinc-700;
+}
+
+.agreement-document-preview .signature-box {
+    @apply text-center;
+}
+
+.agreement-document-preview .signature-placeholder {
+    @apply h-16;
+}
+
+.agreement-document-preview .signature-line {
+    @apply mb-2 border-t border-[#2C2C2C];
+}
+
+.agreement-document-preview .signature-label {
+    @apply text-xs tracking-wide text-zinc-500;
+}
+
+.agreement-preview-footer {
+    @apply mt-10 flex items-end justify-between gap-4 border-t border-[#E8DEDE] pt-4 text-[10px] text-zinc-400;
+}
+
+.agreement-preview-footer-platform {
+    @apply text-[#C18080];
+}
+
+.agreement-preview-footer-id {
+    @apply text-right;
+}
+
+/*
+ * Contratos de adesão são exibidos na tela no mesmo corpo doze em que são
+ * impressos — art. 54, § 3º, do CDC. O paciente lê antes de assinar, e é essa
+ * leitura que a regra protege.
+ */
+.agreement-document-preview.contract,
+.agreement-document-preview.contract .intro,
+.agreement-document-preview.contract .section,
+.agreement-document-preview.contract .sub-item,
+.agreement-document-preview.contract table {
+    font-size: 16px;
+    line-height: 1.5;
+}

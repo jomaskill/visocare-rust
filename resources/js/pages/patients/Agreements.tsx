@@ -13,10 +13,12 @@ import {
     Printer,
     SquarePen,
     Trash2,
+    TriangleAlert,
     type LucideIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { SigningLinkShare } from '@/components/signing-link-share';
 import AppLayout from '@/layouts/app';
 import { cn } from '@/lib/utils';
 
@@ -51,6 +53,15 @@ interface Document {
     note: string;
     printUrl: string;
     fillHref: string | null;
+    share: Share | null;
+}
+
+/** A pending document's share icons; never the link itself. */
+interface Share {
+    documentType: string;
+    modelId: number;
+    label: string;
+    issuance: string | null;
 }
 
 interface ProcedureTerm {
@@ -63,6 +74,7 @@ interface ProcedureTerm {
     status: string;
     note: string;
     printUrl: string;
+    share: Share | null;
 }
 
 interface PrepaidContract {
@@ -72,6 +84,7 @@ interface PrepaidContract {
     signed: boolean;
     status: string;
     printUrl: string;
+    share: Share | null;
 }
 
 interface SupersededVersion {
@@ -82,7 +95,8 @@ interface SupersededVersion {
 }
 
 interface Props {
-    patient: { id: number; name: string };
+    patient: { id: number; name: string; phone: string | null };
+    canShareLinks: boolean;
     patientTerms: Document[];
     procedures: ProcedureTerm[];
     clinicContracts: Document[];
@@ -122,12 +136,16 @@ const categoryTones: Record<Category, string> = {
 const rowClasses = 'flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-5 sm:py-4';
 const rowLinkClasses = 'flex min-w-0 flex-1 items-center gap-3 transition-opacity hover:opacity-80 sm:gap-4';
 const titleClasses = 'line-clamp-2 text-sm font-semibold break-words hyphens-auto text-charcoal';
+/** Every row on the hub shares the patient, and so the phone and the cadastro. */
+type Sharing = { patientId: number; phone: string | null; canShare: boolean };
+
 const brandIconClasses =
     'flex size-8 shrink-0 items-center justify-center rounded-full border border-muted-beige bg-[#FAF5F5] sm:size-10';
 
 /** The Livewire `patients.agreements` hub: every document the patient holds, one row each. */
 export default function Agreements({
     patient,
+    canShareLinks,
     patientTerms,
     procedures,
     clinicContracts,
@@ -135,6 +153,7 @@ export default function Agreements({
     superseded,
 }: Props) {
     const [contratoServicos, desistencia] = clinicContracts;
+    const sharing: Sharing = { patientId: patient.id, phone: patient.phone, canShare: canShareLinks };
 
     function deletePrepaid(contract: PrepaidContract) {
         if (
@@ -171,9 +190,22 @@ export default function Agreements({
                     </Link>
                 </div>
 
+                {!canShareLinks && (
+                    // Said once for the page: every row below would otherwise need it.
+                    <div
+                        role="note"
+                        className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3"
+                    >
+                        <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-amber-600" />
+                        <p className="text-xs text-amber-800">
+                            Complete o CPF e a data de nascimento do paciente para poder enviar um link de assinatura.
+                        </p>
+                    </div>
+                )}
+
                 <Section title="Termos do Paciente">
                     {patientTerms.map((document) => (
-                        <DocumentRow key={document.kind} document={document} />
+                        <DocumentRow key={document.kind} document={document} sharing={sharing} />
                     ))}
                 </Section>
 
@@ -204,6 +236,8 @@ export default function Agreements({
                                     signed={procedure.signed}
                                     status={procedure.status}
                                     printUrl={procedure.printUrl}
+                                    share={procedure.share}
+                                    sharing={sharing}
                                 />
                             </div>
                         ))}
@@ -211,7 +245,7 @@ export default function Agreements({
                 )}
 
                 <Section title="Contratos da Clínica">
-                    {contratoServicos && <DocumentRow document={contratoServicos} />}
+                    {contratoServicos && <DocumentRow document={contratoServicos} sharing={sharing} />}
 
                     <div className="px-4 py-3 sm:px-5 sm:py-4">
                         <div className="flex items-center gap-3 sm:gap-4">
@@ -263,6 +297,8 @@ export default function Agreements({
                                             status={contract.status}
                                             printUrl={contract.printUrl}
                                             printTitle="Imprimir este contrato"
+                                            share={contract.share}
+                                            sharing={sharing}
                                         >
                                             {!contract.signed && (
                                                 <button
@@ -282,7 +318,7 @@ export default function Agreements({
                         )}
                     </div>
 
-                    {desistencia && <DocumentRow document={desistencia} />}
+                    {desistencia && <DocumentRow document={desistencia} sharing={sharing} />}
                 </Section>
 
                 {superseded.length > 0 && (
@@ -338,7 +374,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     );
 }
 
-function DocumentRow({ document }: { document: Document }) {
+function DocumentRow({ document, sharing }: { document: Document; sharing: Sharing }) {
     const Icon = documentIcons[document.kind];
 
     return (
@@ -364,14 +400,17 @@ function DocumentRow({ document }: { document: Document }) {
                 status={document.status}
                 printUrl={document.printUrl}
                 fillHref={document.fillHref}
+                share={document.share}
+                sharing={sharing}
             />
         </div>
     );
 }
 
 /**
- * The right-hand cluster of a row: [leading] [fill] [print] [status]. The
- * copy and WhatsApp share icons arrive with the signing links.
+ * The right-hand cluster of a row: [leading] [fill | copy, WhatsApp] [print]
+ * [status]. A pending document offers copy and WhatsApp before any link
+ * exists; the first tap issues or reuses the link and sends it.
  */
 function RowActions({
     signed,
@@ -379,6 +418,8 @@ function RowActions({
     printUrl,
     printTitle = 'Imprimir documento',
     fillHref = null,
+    share = null,
+    sharing,
     children,
 }: {
     signed: boolean;
@@ -386,6 +427,8 @@ function RowActions({
     printUrl: string;
     printTitle?: string;
     fillHref?: string | null;
+    share?: Share | null;
+    sharing: Sharing;
     children?: ReactNode;
 }) {
     return (
@@ -401,6 +444,18 @@ function RowActions({
                 >
                     <SquarePen aria-hidden="true" className="size-4" />
                 </Link>
+            )}
+
+            {!signed && !fillHref && share && (
+                <SigningLinkShare
+                    patientId={sharing.patientId}
+                    documentType={share.documentType}
+                    modelId={share.modelId}
+                    label={share.label}
+                    issuance={share.issuance}
+                    canShare={sharing.canShare}
+                    patientPhone={sharing.phone}
+                />
             )}
 
             <a

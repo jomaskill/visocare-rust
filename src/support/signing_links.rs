@@ -7,6 +7,8 @@
 //! public signing page captures, which traces a signature back to the link
 //! that produced it.
 
+use std::collections::HashMap;
+
 use laravel::config::Section;
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -291,9 +293,7 @@ pub async fn authorize(patient: &Patient, document_type: &str, model_id: i64) ->
             return Err(laravel::abort(403));
         };
 
-        current_procedure_agreement(&procedure)
-            .await?
-            .is_some_and(|agreement| agreement.signed_at.is_some())
+        procedure_is_signed(&procedure).await?
     } else {
         let Some(kind) = agreement_type(document_type) else {
             return Err(laravel::abort(404));
@@ -313,12 +313,140 @@ pub async fn authorize(patient: &Patient, document_type: &str, model_id: i64) ->
         } else {
             laravel::abort_unless(patient.id == model_id, 403)?;
 
-            current_agreement(patient, kind)
-                .await?
-                .is_some_and(|agreement| agreement.signed_at.is_some())
+            agreement_is_signed(patient, kind).await?
         }
     };
 
+    verdict(patient, signed)
+}
+
+/// The four document types the documents centre offers a share button for.
+const DOCUMENTS_CENTRE_TYPES: [&str; 4] = [
+    "anamnese",
+    "image-authorization",
+    "procedure",
+    "contrato-pagamento-antecipado",
+];
+
+/// The PHP app's `AuthorizeShareLink` as the documents centre asks it. That
+/// page has no patient bound, so the patient is resolved from the document
+/// itself, among the professional's own patients. Every refusal is a 404, as
+/// the Livewire page answered.
+pub async fn authorize_from_documents(
+    user: &User,
+    document_type: &str,
+    model_id: i64,
+) -> laravel::Result<(Patient, ShareVerdict)> {
+    laravel::abort_unless(DOCUMENTS_CENTRE_TYPES.contains(&document_type), 404)?;
+
+    let (patient, signed) = match document_type {
+        "procedure" => {
+            let procedure = Procedure::query()
+                .filter(Procedure::id.eq(model_id))
+                .first()
+                .await?
+                .ok_or_else(|| laravel::abort(404))?;
+            let patient = owned_patient(user, procedure.patient_id).await?;
+
+            (patient, procedure_is_signed(&procedure).await?)
+        }
+        // A prepaid contract is shared per contract, and only while unsigned.
+        "contrato-pagamento-antecipado" => {
+            let contract = PatientAgreement::query()
+                .filter(PatientAgreement::id.eq(model_id))
+                .filter(PatientAgreement::kind.eq(PatientAgreementType::ContratoPagamentoAntecipado))
+                .filter(PatientAgreement::signed_at.is_null())
+                .first()
+                .await?
+                .ok_or_else(|| laravel::abort(404))?;
+
+            (owned_patient(user, contract.patient_id).await?, false)
+        }
+        _ => {
+            let patient = owned_patient(user, model_id).await?;
+            let kind = agreement_type(document_type).ok_or_else(|| laravel::abort(404))?;
+            let signed = agreement_is_signed(&patient, kind).await?;
+
+            (patient, signed)
+        }
+    };
+
+    let verdict = verdict(&patient, signed)?;
+
+    Ok((patient, verdict))
+}
+
+/// The PHP app's `SigningLinkPredicates::linksAllowedFor`: whether a row may
+/// offer copy and WhatsApp at all. Both document pages ask this, so they
+/// cannot disagree about which rows are sendable.
+pub fn links_allowed_for(patient: &Patient) -> bool {
+    patient.can_be_challenged()
+        || !laravel::config()
+            .section::<SigningLinkSettings>()
+            .require_challenge_data
+}
+
+/// A document's share icons as a page row hands them to the browser: which
+/// document, under what name, and the live issuance when there is one. The
+/// URL is never part of it; a tap asks for that.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RowShare {
+    pub document_type: &'static str,
+    pub model_id: i64,
+    pub label: String,
+    pub issuance: Option<String>,
+}
+
+/// Every live link of a set of patients, keyed by the document it opens, in
+/// one query however many rows a page lists.
+pub struct ActiveLinks(HashMap<(i64, String, i64), String>);
+
+impl ActiveLinks {
+    pub async fn of(patient_ids: &[i64]) -> laravel::Result<Self> {
+        if patient_ids.is_empty() {
+            return Ok(Self(HashMap::new()));
+        }
+
+        let links = SigningLinkIssuance::query()
+            .filter(SigningLinkIssuance::patient_id.is_in(patient_ids))
+            .filter(SigningLinkIssuance::active())
+            .order_by(SigningLinkIssuance::created_at.asc())
+            .order_by(SigningLinkIssuance::id.asc())
+            .get()
+            .await?;
+
+        // Ascending, so the newest live link for a document is the one kept:
+        // the one a tap would reach for.
+        Ok(Self(
+            links
+                .into_iter()
+                .filter_map(|link| {
+                    let patient_id = link.patient_id?;
+
+                    Some(((patient_id, link.document_type, link.model_id), link.ulid.to_string()))
+                })
+                .collect(),
+        ))
+    }
+
+    pub fn share(
+        &self,
+        patient_id: i64,
+        document_type: &'static str,
+        model_id: i64,
+        label: impl Into<String>,
+    ) -> RowShare {
+        RowShare {
+            document_type,
+            model_id,
+            label: label.into(),
+            issuance: self.0.get(&(patient_id, document_type.to_owned(), model_id)).cloned(),
+        }
+    }
+}
+
+fn verdict(patient: &Patient, signed: bool) -> laravel::Result<ShareVerdict> {
     if signed {
         return Ok(ShareVerdict::Signed);
     }
@@ -337,6 +465,28 @@ pub async fn authorize(patient: &Patient, document_type: &str, model_id: i64) ->
     Ok(ShareVerdict::Allowed {
         notice: Some(INCOMPLETE_CADASTRO_NOTICE),
     })
+}
+
+/// The professional's patient, still in daily use, or a 404.
+async fn owned_patient(user: &User, patient_id: i64) -> laravel::Result<Patient> {
+    Patient::query()
+        .filter(Patient::for_user(user))
+        .filter(Patient::id.eq(patient_id))
+        .first()
+        .await?
+        .ok_or_else(|| laravel::abort(404))
+}
+
+async fn agreement_is_signed(patient: &Patient, kind: PatientAgreementType) -> laravel::Result<bool> {
+    Ok(current_agreement(patient, kind)
+        .await?
+        .is_some_and(|agreement| agreement.signed_at.is_some()))
+}
+
+async fn procedure_is_signed(procedure: &Procedure) -> laravel::Result<bool> {
+    Ok(current_procedure_agreement(procedure)
+        .await?
+        .is_some_and(|agreement| agreement.signed_at.is_some()))
 }
 
 /// The agreement type a public signing `type` segment names, or `None` for a

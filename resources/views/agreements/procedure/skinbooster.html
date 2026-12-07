@@ -1,0 +1,61 @@
+{% extends agreement_layout %}
+
+{% block doc_title %}
+    <h1>Termo de Consentimento <span style="color:#8B2020">Skin Booster</span></h1>
+    <h2>Termo de Consentimento Livre e Esclarecido</h2>
+    <h3>(Tratamento com Skin Booster / PROFHILO)</h3>
+{% endblock %}
+
+{% block content %}
+
+    <div class="intro">
+        Eu, <strong>{{ patient.name }}</strong>{% if patient.cpf %}, portador(a) do CPF nº {{ patient.cpf }},{% else %},{% endif %}
+        estou ciente e bem orientada(o) sobre os procedimentos de Skin Booster, suas indicações, contraindicações,
+        e o efeito da mesma que é necessário no mínimo 06 sessões, de intervalos de 20 a 30 dias uma da outra,
+        conforme orientações.
+    </div>
+
+    <div class="section">
+        No mesmo dia se observa uma leve vermelhidão no local onde foi aplicado o procedimento — Equimoses ou
+        hematomas (manchas no local da aplicação — transitório).
+    </div>
+
+    <div class="section">
+        <span class="section-label">CUIDADOS PÓS-PROCEDIMENTO:</span>
+        <div class="sub-item">1. Não manipular a área tratada por 24h.</div>
+        <div class="sub-item">2. Não se deitar nas próximas 4 horas.</div>
+        <div class="sub-item">3. A recuperação dura cerca de 5 a 15 dias.</div>
+        <div class="sub-item">4. Após 24h do procedimento, utilizar protetor solar com cor para potencializar a proteção.</div>
+        <div class="sub-item">5. Evitar praias, piscinas, exposição solar direta no local por no mínimo 30 dias após a sessão.</div>
+        <div class="sub-item">6. Nunca utilizar cremes, pomadas, compressas de ervas, calmantes caseiros, nenhum produto que não
+        tenha sido exclusivamente indicado pelo médico responsável pelo procedimento.</div>
+        <div class="sub-item">7. Evitar atrito no local como: esfoliar, raspar, roupas ásperas, produtos à base de álcool.</div>
+        <div class="sub-item">8. Evitar exercícios físicos nas primeiras 48h.</div>
+        <div class="sub-item">9. Evitar contato animal 48h.</div>
+    </div>
+
+    <div class="section">
+        Declaro minha concordância em submeter-me a dar início às sessões de skin booster, assumindo a
+        responsabilidade e os riscos pelos eventuais efeitos indesejáveis e autorizo ao curso prático de harmonização
+        orofacial a aplicá-la. Declaro ter recebido todas as orientações necessárias sobre os cuidados que devo ter
+        após os procedimentos de skin booster, bem como uma receita para controle de eventuais dores pós-aplicação.
+    </div>
+
+    <div class="section">
+        Autorizo ainda o uso das minhas fotografias e/ou filmagens com finalidade didática, seja para profissionais
+        ou leigos, em curso, congressos, publicações em revistas científicas ou mesmo na internet em caráter
+        educacional. Por esta ser a expressão da minha vontade declaro que autorizo o uso acima descrito sem que
+        nada haja a ser reclamado a título de direitos conexos à minha imagem ou qualquer outro.
+    </div>
+
+    <div class="footer-text">
+        <strong>* Pacientes alérgicos, cardíacos, ou que façam uso de algum medicamento, devem informar ao
+        profissional sobre o uso de alguns tipos de medicamentos que podem interagir e comprometer o tratamento.</strong>
+        <br><br>
+        <strong>* PACIENTES DIABÉTICOS NÃO PODEM EFETUAR ESSE TRATAMENTO.</strong>
+        Estou ciente de tudo que está escrito acima e fui devidamente esclarecida(o).
+    </div>
+
+    {% include "agreements.procedure.face-marking" %}
+
+{% endblock %}

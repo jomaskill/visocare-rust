@@ -6,9 +6,12 @@ use laravel::prelude::*;
 use laravel::time::{Timestamp, civil};
 use serde::Serialize;
 
-use crate::models::{Appointment, AppointmentOutcome, Patient, User};
+use crate::models::{Appointment, AppointmentOutcome, Patient, TreatmentPlan, TreatmentPlanStatus, User};
 use crate::support::legal_time::TIMEZONE;
-use crate::support::scheduling::{self, MINUTES_PER_DAY, Placement, TimedItem, VISIBLE_MINUTES, WORKDAY_START_MINUTE};
+use crate::support::returns::{self, ReturnProjection};
+use crate::support::scheduling::{
+    self, CalendarPeriod, CalendarView, MINUTES_PER_DAY, Placement, TimedItem, VISIBLE_MINUTES, WORKDAY_START_MINUTE,
+};
 use crate::support::whatsapp;
 
 /// How far the day arrows may wander from today, about a century either way.
@@ -73,6 +76,41 @@ struct TimedEntry {
     appointment: Card,
 }
 
+/// The counts on the "Pendências" panel, each linking to the list that
+/// clears it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Pending {
+    overdue_returns: usize,
+    unsigned_documents: u64,
+    open_budgets: u64,
+}
+
+/// How many opportunities the panel lists before pointing at the calendar.
+const OPPORTUNITIES_SHOWN: usize = 4;
+
+/// Returns expected over the next 30 days, the soonest few of them.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Opportunities {
+    count: usize,
+    items: Vec<Opportunity>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Opportunity {
+    patient_id: i64,
+    patient_name: String,
+    category: &'static str,
+    category_label: &'static str,
+    expected_return: civil::Date,
+    /// `set`.
+    month: String,
+    /// `20 de setembro`.
+    day_label: String,
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct NextDay {
@@ -85,7 +123,7 @@ struct NextDay {
 /// actions as the PHP `AppointmentCardActions` lists them.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Card {
+pub(crate) struct Card {
     id: i64,
     patient_name: String,
     time: Option<String>,
@@ -154,8 +192,58 @@ pub async fn show(Authenticated(user): Authenticated<User>, Query(day): Query<Ag
         props! {
             agenda,
             nextDay => next_day(&user, today).await?,
+            today,
+            pending => pending(&user, today).await?,
+            opportunities => opportunities(&user, today).await?,
         },
     ))
+}
+
+async fn pending(user: &User, today: civil::Date) -> laravel::Result<Pending> {
+    Ok(Pending {
+        overdue_returns: returns::overdue_patient_count(user, today).await?,
+        unsigned_documents: Patient::query()
+            .filter(Patient::for_user(user))
+            .filter(Patient::with_unsigned_documents())
+            .count()
+            .await?,
+        open_budgets: open_budgets(user).await?,
+    })
+}
+
+async fn opportunities(user: &User, today: civil::Date) -> laravel::Result<Opportunities> {
+    let period = CalendarPeriod::resolve(CalendarView::NextThirtyDays, 0, today);
+    let projections = ReturnProjection::in_range(user, period.start, period.end).await?;
+
+    Ok(Opportunities {
+        count: projections.len(),
+        items: projections
+            .into_iter()
+            .take(OPPORTUNITIES_SHOWN)
+            .map(|projection| {
+                let month = MONTHS[month_index(projection.expected_return)];
+
+                Opportunity {
+                    patient_id: projection.patient_id,
+                    patient_name: projection.patient_name,
+                    category: projection.category.value(),
+                    category_label: projection.category.label(),
+                    expected_return: projection.expected_return,
+                    month: month.chars().take(3).collect(),
+                    day_label: format!("{} de {month}", projection.expected_return.day()),
+                }
+            })
+            .collect(),
+    })
+}
+
+/// Plans still being drafted or waiting on the patient's answer.
+async fn open_budgets(user: &User) -> laravel::Result<u64> {
+    TreatmentPlan::query()
+        .filter(TreatmentPlan::for_user(user))
+        .filter(TreatmentPlan::status.is_in([TreatmentPlanStatus::Draft, TreatmentPlanStatus::Sent]))
+        .count()
+        .await
 }
 
 /// The first later day holding a visit that is not called off, with every
@@ -191,6 +279,26 @@ async fn next_day(user: &User, today: civil::Date) -> laravel::Result<Option<Nex
             .map(|appointment| card(appointment, today))
             .collect::<laravel::Result<_>>()?,
     }))
+}
+
+/// The day the agenda's day detail shows. PHP's `openDayDetail` ignored
+/// anything but a real `Y-m-d` date, so a malformed one leaves it closed.
+pub(crate) fn detail_day(value: &str) -> Option<civil::Date> {
+    let day: civil::Date = value.parse().ok()?;
+
+    (day.to_string() == value).then_some(day)
+}
+
+/// Every visit of the day as a full card for the agenda's day detail,
+/// visits without a time first, then the rest by start.
+pub(crate) async fn day_cards(user: &User, day: civil::Date, today: civil::Date) -> laravel::Result<Vec<Card>> {
+    let mut appointments = on_day(user, day).await?;
+    appointments.sort_by_key(|appointment| (appointment.starts_at, appointment.id));
+
+    appointments
+        .into_iter()
+        .map(|appointment| card(appointment, today))
+        .collect()
 }
 
 /// Appointments of archived patients stay off the agenda, as the PHP

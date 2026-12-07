@@ -1,0 +1,99 @@
+{% extends agreement_layout %}
+
+{% block doc_title %}
+    <h1>Termo de Consentimento Livre e Esclarecido <span style="color:#8B2020">Toxina Botulínica</span></h1>
+    <h2>Termo de Consentimento e Informação do Paciente</h2>
+{% endblock %}
+
+{% block content %}
+
+    <div class="intro">
+        Eu, <strong>{{ patient.name }}</strong>{% if patient.cpf %}, portador(a) do CPF nº {{ patient.cpf }},{% else %},{% endif %}
+        declaro que estou ciente e bem orientada(o) sobre a aplicação de Toxina Botulínica, suas indicações,
+        contraindicações e o efeito da mesma.
+    </div>
+
+    <div class="section">
+        <span class="section-label">INTRODUÇÃO:</span> A Toxina Botulínica basicamente reduz à contração muscular
+        inibindo a interação exomótica da acemcaína nos terminais nervosos motores e consequentemente as
+        contrações musculares.
+    </div>
+
+    <div class="section">
+        <span class="section-label">OBJETIVOS:</span> Este procedimento é indicado para o tratamento de rugas e
+        linhas de expressão do rosto. Entre as linhas tratadas estão as rugas da testa, a glabela e os pés de
+        galinha.
+    </div>
+
+    <div class="section">
+        <span class="section-label">METODOLOGIA:</span> O procedimento consiste na aplicação local da toxina
+        botulínica na pele previamente anestesiada, higienizada e descontaminada. O efeito esperado demora entre
+        3 e 7 dias para acontecer. É recomendável um intervalo de 6 meses entre as aplicações e a toxina pode
+        continuar usufruindo dos seus benefícios.
+    </div>
+
+    <div class="section">
+        <span class="section-label">BENEFÍCIOS ESPERADOS:</span> A Toxina Botulínica causa uma semi paralização
+        da musculatura, ajuda a reduzir ou desaparecer as rugas de expressão e a evitar os vincos na pele,
+        prevenindo as chamadas rugas estáticas (aquelas que ficam evidentes mesmo sem expressão facial).
+    </div>
+
+    <div class="section">
+        <span class="section-label">COMPLICAÇÕES:</span> Logo após a aplicação pode ocorrer vermelhidão,
+        sensibilidade, coceira, inflamação, parestesia, e edema na região da pele tratada. Trata-se de reação
+        esperada e pode durar até três dias. Caso a agulha atinja algum vaso pode ocorrer a formação de hematoma
+        na região e basta que seja feita uma compressa fria para minimizar estes efeitos. Podem ainda ocorrer:
+        <div class="sub-item">— Dor, hematoma, vermelhidão e/ou sangramento na área tratada</div>
+        <div class="sub-item">— Assimetria, efeito vacina (tratamento ineficaz)</div>
+        <div class="sub-item">— Músculo adjacente enfraquecido após injeção</div>
+        <div class="sub-item">— Perda de expressão facial, linhas e rugas, queda ou flacidez (ptose) da boca, sobrancelha
+        e/ou pálpebra</div>
+        <div class="sub-item">— Diminuição e/ou da amplitude do sorriso</div>
+        <div class="sub-item">— Infecções, alargamento da área entre as sobrancelhas</div>
+        <div class="sub-item">— Fotofobia (leve sensibilidade à luz em olhos claros)</div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">CONTRAINDICAÇÕES:</span> Este procedimento não é indicado em casos de reação
+        alérgica já conhecida a qualquer um dos componentes.
+    </div>
+
+    <div class="section">
+        <span class="section-label">INDICAÇÕES PARA O PRÉ-TRATAMENTO:</span> É recomendável que sejam realizadas
+        limpezas de pele uma ou duas vezes ao ano e que comece a consulta de beleza prévia a fim de facilitar a
+        descontaminação prévia ao procedimento.
+    </div>
+
+    <div class="section">
+        <span class="section-label">INDICAÇÕES PARA O PÓS-TRATAMENTO:</span>
+        <div class="sub-item">— Deve-se evitar exercícios físicos, baixar a cabeça, deitar-se e tocar na região tratada
+        nas três horas posteriores às aplicações.</div>
+        <div class="sub-item">— Após este período pode-se lavar o rosto com água e sabão próprio para o rosto.</div>
+        <div class="sub-item">— Poderá ocorrer a necessidade de pequeno retoque 15 dias contados da aplicação.</div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">AUTORIZAÇÃO PARA O USO DE IMAGEM:</span> Autorizo o registro de fotos de
+        antes e depois do tratamento, pois entendo que isso representa uma fonte de esclarecimento dos resultados
+        alcançados, tanto para o profissional quanto para mim.
+    </div>
+
+    <div class="section">
+        <span class="section-label">OBSERVAÇÕES:</span> Após 1 mês, ou seja 30 dias, o brotamento neural retoma
+        suas atividades, ou seja, volta a aparecer sinais de rugas dinâmicas (formadas pela expressão facial) e
+        vai ganhando força aos poucos, durante de três a seis meses. Estou ciente de que durante o procedimento
+        outras conjunções podem ocorrer e necessitam ser tratadas, e portanto, autorizo qualquer procedimento
+        adicional.
+    </div>
+
+    <div class="footer-text">
+        <span class="section-label">TERMO DE COMPREENSÃO:</span> Compreendo todos os riscos do tratamento e
+        aceito os custos e responsabilidades que envolvem e que me foram previamente apresentados. Tive a
+        oportunidade de esclarecer minhas dúvidas relativas ao procedimento que voluntariamente irei me submeter.
+        Eu li, compreendi e concordei com o plano de tratamento. OS PRIMEIROS RESULTADOS SÃO DEPENDENTES DA
+        NEOCOLAGÊNESE E SE MOSTRAM APÓS 30 DIAS COM OS PRIMEIROS RESULTADOS EM MÉDIA DE 90 DIAS.
+    </div>
+
+    {% include "agreements.procedure.face-marking" %}
+
+{% endblock %}

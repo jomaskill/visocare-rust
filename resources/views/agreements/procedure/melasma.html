@@ -1,0 +1,59 @@
+{% extends agreement_layout %}
+
+{% block doc_title %}
+    <h1>Termo de Consentimento <span style="color:#8B2020">Melasma</span></h1>
+    <h2>Termo de Consentimento Livre e Esclarecido</h2>
+    <h3>(Tratamento de Melasma)</h3>
+{% endblock %}
+
+{% block content %}
+
+    <div class="intro">
+        Eu, <strong>{{ patient.name }}</strong>{% if patient.cpf %}, portador(a) do CPF nº {{ patient.cpf }},{% else %},{% endif %}
+        abaixo identificada(o) e firmada(o), declaro ter sido informada(o) claramente e ciente sobre todos os
+        benefícios, os riscos, as indicações, contra-indicações, principais efeitos colaterais e advertências
+        gerais, relacionados ao <strong>tratamento de Melasma</strong>.
+    </div>
+
+    <div class="section">
+        Os termos técnicos foram explicados e todas as minhas dúvidas foram esclarecidas pela responsável, que é
+        o profissional que conduzirá todo o processo. Comprometo-me a seguir todas as orientações e a fazer uso
+        de todos os produtos contidos em minha prescrição domiciliar, respeitando os horários indicados de
+        utilização, isentando neste ato os profissionais de estética envolvidos no procedimento, nas hipóteses de
+        minha culpa exclusiva.
+    </div>
+
+    <div class="section">
+        Registro também, que neste ato, recebi por escrito (documento anexo), todas as instruções pós-evento que
+        devo seguir em continuidade ao tratamento, bem como tenho ciência de que esta obrigação de resultado está
+        subordinada ao meu comportamento e disciplina após o tratamento estético.
+    </div>
+
+    <div class="section">
+        Expresso também minha concordância e espontânea vontade em submeter-me ao referido tratamento, assumindo
+        a responsabilidade e os riscos pelos eventuais efeitos indesejáveis decorrentes. Estou ciente que posso
+        suspender este tratamento a qualquer momento, sem que este fato implique em qualquer forma de
+        constrangimento entre eu e a profissional, que se dispõe a continuar me tratando em quaisquer
+        circunstâncias relacionadas com sua categoria profissional.
+    </div>
+
+    <div class="section">
+        Autorizo o registro das minhas medidas faciais, fotos de antes e depois dos procedimentos, pois
+        compreendo que isso representa uma fonte de esclarecimento dos resultados alcançados, tanto para o
+        profissional quanto para mim. As fotos poderão ser enviadas ao cliente via e-mail ao término do
+        tratamento, ficando também arquivadas em seu prontuário. De forma a preservar minha identidade, autorizo
+        expor meus resultados de forma pontual e profissional.
+    </div>
+
+    <div class="footer-text">
+        Compreendo todos os riscos do tratamento e aceito os custos e responsabilidades que envolvem e que me
+        foram previamente apresentados. Tive a oportunidade de esclarecer minhas dúvidas relativas ao procedimento
+        que voluntariamente irei me submeter, tendo lido, compreendido e consentido as informações contidas neste
+        documento antes da sua assinatura. Assim, não restando dúvidas, eu autorizo a realização dos procedimentos
+        propostos neste termo, fazendo-o por livre e espontânea vontade e por decisão conjunta minha e de minha
+        profissional em estética.
+    </div>
+
+    {% include "agreements.procedure.face-marking" %}
+
+{% endblock %}
