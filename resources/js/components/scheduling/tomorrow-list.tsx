@@ -7,7 +7,13 @@ export interface NextAgendaDay {
 }
 
 /** The Livewire `scheduling.tomorrow-list`: the next day with an active visit, ready for confirmations. */
-export function TomorrowList({ nextDay }: { nextDay: NextAgendaDay }) {
+export function TomorrowList({
+    nextDay,
+    onEdit,
+}: {
+    nextDay: NextAgendaDay;
+    onEdit?: (appointmentId: number) => void;
+}) {
     return (
         <section
             data-next-day-appointments
@@ -19,7 +25,7 @@ export function TomorrowList({ nextDay }: { nextDay: NextAgendaDay }) {
             </div>
 
             {nextDay.appointments.map((appointment) => (
-                <AppointmentCard key={appointment.id} appointment={appointment} context="tomorrow" />
+                <AppointmentCard key={appointment.id} appointment={appointment} context="tomorrow" onEdit={onEdit} />
             ))}
         </section>
     );

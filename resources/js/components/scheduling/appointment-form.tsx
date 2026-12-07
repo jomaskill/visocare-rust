@@ -1,6 +1,7 @@
-import { useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import { TriangleAlert } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
+import { toast } from 'sonner';
 
 import { Field, FieldError, Input, Label, Select } from '@/components/form';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -32,6 +33,41 @@ export interface AppointmentFormTarget {
     visitType?: VisitType;
     category?: string;
     appointment?: EditableAppointment;
+}
+
+/**
+ * The visit as saved now, for the dialog to edit, or `null` once it is gone
+ * or belongs to another professional.
+ */
+export async function loadEditableAppointment(appointmentId: number): Promise<EditableAppointment | null> {
+    const response = await fetch(`/appointments/${appointmentId}/edit`, { headers: { Accept: 'application/json' } });
+
+    if (response.status === 404) {
+        return null;
+    }
+
+    if (!response.ok) {
+        throw new Error(`Could not load appointment ${appointmentId}`);
+    }
+
+    return (await response.json()) as EditableAppointment;
+}
+
+/**
+ * The Livewire `edit-appointment` listener: opens the dialog on the visit as
+ * saved now, or says it is gone and refreshes the page.
+ */
+export async function openAppointmentForEditing(appointmentId: number, open: (target: AppointmentFormTarget) => void) {
+    const appointment = await loadEditableAppointment(appointmentId).catch(() => undefined);
+
+    if (appointment === undefined) {
+        toast.error('Não foi possível abrir este agendamento.');
+    } else if (appointment === null) {
+        toast.warning('Este agendamento não existe mais.');
+        router.reload();
+    } else {
+        open({ appointment });
+    }
 }
 
 interface PatientChoice {

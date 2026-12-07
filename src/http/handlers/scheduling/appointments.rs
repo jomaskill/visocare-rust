@@ -4,6 +4,7 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::{Timestamp, civil};
 use laravel::validation::{DatabaseRules, Rule, Rules, ValidatesRequest, invalid};
+use serde::Serialize;
 
 use crate::models::{
     Appointment, AppointmentOrigin, AppointmentOutcome, AppointmentVisitType, Patient, ProcedureCategory, User,
@@ -110,6 +111,42 @@ pub async fn store(
     crate::jobs::google_calendar::ExportAppointmentToGoogle::dispatch_for(&appointment).await?;
 
     saved(clash)
+}
+
+/// The visit as the dialog opens it for editing, in the shape of the
+/// form's `EditableAppointment`.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EditableAppointment {
+    id: i64,
+    patient_name: String,
+    scheduled_on: civil::Date,
+    starts_at: Option<String>,
+    duration_minutes: i16,
+    visit_type: AppointmentVisitType,
+    category: Option<ProcedureCategory>,
+}
+
+/// A tap on a visit in the agenda fills the dialog from what is saved now,
+/// as the Livewire `edit-appointment` listener reloaded it. Another
+/// professional's visit is as missing as a deleted one.
+pub async fn edit(
+    Authenticated(user): Authenticated<User>,
+    mut appointment: Appointment,
+) -> laravel::Result<Json<EditableAppointment>> {
+    laravel::abort_unless(appointment.user_id == user.id, 404)?;
+
+    appointment.load(Appointment::patient).await?;
+
+    Ok(Json(EditableAppointment {
+        id: appointment.id,
+        patient_name: appointment.patient.name.clone(),
+        scheduled_on: appointment.scheduled_on,
+        starts_at: appointment.local_time()?,
+        duration_minutes: appointment.duration_minutes,
+        visit_type: appointment.visit_type,
+        category: appointment.category,
+    }))
 }
 
 /// Moving the visit to another day or time remembers where it was, as the

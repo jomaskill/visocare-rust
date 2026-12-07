@@ -298,6 +298,10 @@ pub fn routes(route: &mut Router) {
             crate::http::handlers::scheduling::whatsapp_openings::store,
         );
         route.post("/appointments", crate::http::handlers::scheduling::appointments::store);
+        route.get(
+            "/appointments/{appointment}/edit",
+            crate::http::handlers::scheduling::appointments::edit,
+        );
         route.put(
             "/appointments/{appointment}",
             crate::http::handlers::scheduling::appointments::update,
