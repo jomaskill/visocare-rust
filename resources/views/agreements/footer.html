@@ -1,0 +1,80 @@
+{#-
+    The footer bar `agreements/layout.blade.php` fixed at the foot of every
+    page, as a Chromium footer template: rendered with the same data as the
+    document and passed as `PrintOptions::footer`. It prints inside the 80px
+    bottom margin, pinned to the paper edge as dompdf put it. Templates see
+    none of the page's styles, so these are its own.
+-#}
+{%- set blank = blank_dates is defined and blank_dates -%}
+{%- set author = generated_by if generated_by is defined and generated_by else none -%}
+<style>
+    .footer-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        font-family: 'DejaVu Sans', Arial, sans-serif;
+    }
+
+    .footer-inner {
+        background: #FAF5F5;
+        border-top: 1px solid #E8DEDE;
+        padding: 7px 44px;
+        display: table;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .footer-left {
+        display: table-cell;
+        vertical-align: middle;
+    }
+
+    .footer-right {
+        display: table-cell;
+        vertical-align: middle;
+        text-align: right;
+    }
+
+    .footer-platform {
+        font-size: 7.5px;
+        font-weight: 700;
+        color: #C18080;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+    }
+
+    .footer-user {
+        font-size: 7px;
+        color: #aaa;
+        margin-top: 1px;
+    }
+
+    .footer-doc-id {
+        font-size: 7px;
+        color: #bbb;
+    }
+</style>
+<div class="footer-bar">
+<div class="footer-inner">
+    <div class="footer-left">
+        <div class="footer-platform">VISO Care</div>
+        {% if author %}
+            <div class="footer-user">Gerado por {% if author.title %}{{ author.title }} {% endif %}{{ author.name }}</div>
+            {% if author.registration %}<div class="footer-user">{{ author.registration }}</div>{% endif %}
+        {% else %}
+            <div class="footer-user">Preenchido pelo paciente via link público</div>
+        {% endif %}
+    </div>
+    <div class="footer-right">
+        <div class="footer-doc-id">
+            {% if procedure is defined and procedure %}Procedimento #{{ procedure.id }} &nbsp;·&nbsp; {% endif %}
+            {% if blank %}
+                __/__/____ &nbsp;__:__
+            {% else %}
+                {{ signed_at[:16] }}
+            {% endif %}
+        </div>
+    </div>
+</div>
+</div>

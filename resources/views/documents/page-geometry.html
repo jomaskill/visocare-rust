@@ -1,0 +1,64 @@
+{#-
+    The printable box every VisoCare document renders inside: the Chromium
+    version of the PHP app's PageGeometry, and the one stylesheet that
+    differs from it. Include it first in a document's <style>, so the
+    template's own rules can still override presentation.
+
+    dompdf needed tricks Chromium breaks: a top bar pulled into the margin
+    with a negative offset and a footer fixed at a negative offset. Here:
+
+    - the bottom reserve (80px) is the margin the footer template prints in,
+      on every page (`PrintOptions::document` passes the same numbers);
+    - the top reserve (28px) applies from page 2 on. Page 1 starts at the
+      paper edge so its top bar is flush with it, as in dompdf, and the bar
+      keeps the rest of the reserve below it;
+    - the horizontal gutter stays on `.page`, as in PHP.
+-#}
+@page {
+    size: A4;
+    margin: 28px 0 80px;
+}
+
+@page :first {
+    margin-top: 0;
+}
+
+* {
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+body, div, p, h1, h2, h3, h4, h5, h6, ul, ol, li, table, thead, tbody, tr, th, td, img, span, strong, em, a, section, article, header, footer, figure, blockquote, pre {
+    margin: 0;
+}
+
+.page {
+    padding-left: 44px;
+    padding-right: 44px;
+}
+
+.top-bar {
+    margin-bottom: 22px;
+}
+
+table {
+    table-layout: fixed;
+}
+
+td, th {
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+}
+
+tr {
+    page-break-inside: avoid;
+}
+
+.keep-together {
+    page-break-inside: avoid;
+}

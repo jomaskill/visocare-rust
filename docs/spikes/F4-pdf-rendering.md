@@ -1,6 +1,6 @@
 # F4 spike: HTML→PDF rendering (replaces dompdf)
 
-**Status:** decided, 2026-12-04
+**Status:** decided, 2026-12-04; engine built 2026-12-06 (see §7)
 **Decision:** render PDFs with **headless Chromium driven over CDP**
 (`chromiumoxide`), fed by the same Jinja views the app already renders. On
 Laravel Cloud, Chromium comes from the **Puppeteer build add-on**. Fonts ship
@@ -250,3 +250,41 @@ What happened:
   - Printing a signed copy streams the R2 archive and only re-renders, with
     the warning, when the archive is missing.
   - The prepaid-contract draft uses the same renderer and is stored unhashed.
+
+## 7. What F4 built
+
+- **Engine:** `src/support/chromium.rs`, `html_to_pdf(html, &PrintOptions)`.
+  It does **not** use `chromiumoxide` after all. That crate reads every
+  reply through an untagged serde enum, and the framework turns on
+  `serde_json`'s `arbitrary_precision` feature, under which such enums fail
+  to parse numbers. Inside the app every reply was dropped and the first
+  `new_page` hung; the spike's standalone binary never had the feature on.
+  Printing needs eleven protocol commands and no events, so the module
+  speaks CDP itself over `--remote-debugging-pipe` (fds 3 and 4), with
+  `serde_json::Value`s. No debugging port is opened, and no crate beyond
+  `libc` (for the fd hand-over) was added.
+- **Lifecycle:** one browser per process, launched on first use on a
+  runtime of its own, relaunched when its pipe closes, abandoned after a
+  timeout. A tab per print, closed afterwards. JavaScript off
+  (`Emulation.setScriptExecutionDisabled`), network emulated offline, every
+  hostname mapped to nothing (`--host-resolver-rules`).
+- **Config** (`ChromiumSettings`): `CHROMIUM_PATH`, then
+  `PUPPETEER_EXECUTABLE_PATH`, then `chromium`/`google-chrome`/… on `PATH`,
+  well-known install paths and Puppeteer's download cache.
+  `CHROMIUM_NO_SANDBOX`, `PDF_RENDER_TIMEOUT` (20 s),
+  `PDF_RENDER_CONCURRENCY` (2).
+- **Fonts:** DejaVu Sans, Sans Bold, Sans Oblique and Sans Mono 2.37 (from
+  dompdf's copies, the faces today's PDFs print with) under
+  `resources/fonts`, with the DejaVu licence. Inlined as base64
+  `@font-face` into every page and footer template.
+- **Geometry:** `resources/views/documents/page-geometry.html`. Page 1
+  starts at the paper edge (`@page :first`) so the top bar sits flush and
+  only on page 1, as dompdf printed it; later pages keep the 28px reserve.
+  The footer bar is a footer template pinned to the paper edge in the 80px
+  bottom margin. Checked against the dompdf renders: same placement.
+- **Layout:** `agreements/layout.html`, `agreements/footer.html` and
+  `agreements/partials/audit-trail.html`, ported from Blade.
+- **Still open:** the Chromium path the Puppeteer add-on installs is not
+  documented by Laravel Cloud; risk 1 above stands until a preview
+  environment runs `which chromium chromium-browser google-chrome` and
+  prints one document.

@@ -52,6 +52,11 @@ jobs:
             - name: Lint
               run: cargo clippy --all-targets -- -D warnings
 
+            # Ubuntu 24.04 blocks the unprivileged user namespaces Chromium's
+            # sandbox needs; lift that so the PDF test prints with the sandbox on.
+            - name: Allow Chromium's sandbox
+              run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
             - name: Test
               run: cargo test
 
