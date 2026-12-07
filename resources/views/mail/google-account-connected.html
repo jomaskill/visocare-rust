@@ -1,0 +1,15 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>Olá, {{ name }}!</h1>
+    <p>Sua conta Google ({{ google_email }}) foi conectada à sua conta VisoCare em {{ connected_at }}, e agora pode ser usada para entrar.</p>
+    <p>Se foi você, não precisa fazer nada.</p>
+    <p>Se não foi você: entre com seu e-mail e senha, desconecte a conta Google em Configurações e altere sua senha.</p>
+
+    {{ mail.button("Abrir Configurações", settings_url) }}
+{% endblock %}
+
+{% block subcopy %}
+    {% call mail.subcopy() %}Se não conseguir clicar no botão "Abrir Configurações", copie e cole a URL abaixo no seu navegador: <a href="{{ settings_url }}">{{ settings_url }}</a>{% endcall %}
+{% endblock %}

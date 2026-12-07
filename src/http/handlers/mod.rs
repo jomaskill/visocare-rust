@@ -7,6 +7,7 @@ pub mod documents;
 pub mod email_verification;
 pub mod email_verification_notification;
 pub mod gallery;
+pub mod google_oauth;
 pub mod invite_registration;
 pub mod landing;
 pub mod password_reset;
