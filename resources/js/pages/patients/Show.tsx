@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import {
     Archive,
     ArrowLeftRight,
+    ArrowRight,
     CalendarDays,
     Camera,
     ClipboardList,
@@ -11,19 +12,25 @@ import {
     Pencil,
     Plus,
     Trash2,
+    TriangleAlert,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
 import { EmptyState, emptyStateActionClasses } from '@/components/empty-state';
-import { WhatsAppIcon } from '@/components/icons';
+import { CurrencyDollarIcon, WhatsAppIcon } from '@/components/icons';
 import { ContactHistory, type ContactEntry } from '@/components/patients/contact-history';
 import { FollowUpPanel, type FollowUp } from '@/components/patients/follow-up-panel';
 import { PatientDialog, type PatientDetails } from '@/components/patients/patient-dialog';
 import { PhotoUpload, type PhotoLabel } from '@/components/patients/photo-upload';
 import { comparisonPair, PhotoComparison, PhotoGallery, type GalleryPhoto } from '@/components/patients/photo-viewer';
 import { ProcedureReturns, type ReturnEntry } from '@/components/patients/procedure-returns';
-import { AppointmentForm, type AppointmentFormTarget } from '@/components/scheduling/appointment-form';
+import { AppointmentCard, type AppointmentCardData } from '@/components/scheduling/appointment-card';
+import {
+    AppointmentForm,
+    openAppointmentForEditing,
+    type AppointmentFormTarget,
+} from '@/components/scheduling/appointment-form';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import {
     DropdownMenu,
@@ -62,6 +69,21 @@ interface Procedure {
     returns: ReturnEntry[];
 }
 
+interface TreatmentPlan {
+    id: number;
+    title: string;
+    total: string;
+    createdAgo: string | null;
+    isSent: boolean;
+}
+
+type MissingItemType = 'photo_antes' | 'photo_depois' | 'unsigned_agreement' | 'no_return' | 'anamnese' | 'image_auth';
+
+interface MissingItem {
+    type: MissingItemType;
+    label: string;
+}
+
 interface Props {
     patient: {
         id: number;
@@ -75,6 +97,11 @@ interface Props {
     };
     details: PatientDetails;
     procedures: Procedure[];
+    upcomingAppointments: AppointmentCardData[];
+    treatmentPlans: TreatmentPlan[];
+    missingItems: MissingItem[];
+    /** `dd/mm/aaaa`, or `null` when no signed document is held. */
+    retentionEndsAt: string | null;
     contacts: ContactEntry[];
     followUp: FollowUp;
     today: string;
@@ -103,15 +130,38 @@ const photoTones: Record<PhotoLabel, string> = {
     retorno_15d: 'bg-sky-100 text-sky-700',
 };
 
+/** How many upcoming appointments show before "Ver tudo". */
+const UPCOMING_SHOWN = 5;
+
 /** The Livewire `patients.show` record: identity header and clinical timeline. */
-export default function Show({ patient, details, procedures, contacts, followUp, today }: Props) {
+export default function Show({
+    patient,
+    details,
+    procedures,
+    upcomingAppointments,
+    treatmentPlans,
+    missingItems,
+    retentionEndsAt,
+    contacts,
+    followUp,
+    today,
+}: Props) {
     const [editing, setEditing] = useState(false);
     const [booking, setBooking] = useState<AppointmentFormTarget | null>(null);
     const [uploadingTo, setUploadingTo] = useState<number | null>(null);
     const [deleting, setDeleting] = useState<Procedure | null>(null);
     const [removing, setRemoving] = useState(false);
-    const [viewing, setViewing] = useState<{ photos: GalleryPhoto[]; comparing: boolean } | null>(null);
+    const [viewing, setViewing] = useState<{
+        photos: GalleryPhoto[];
+        comparing: boolean;
+    } | null>(null);
+    const [showAllAppointments, setShowAllAppointments] = useState(false);
     const comparing = viewing?.comparing ? comparisonPair(viewing.photos) : null;
+
+    const editAppointment = (appointmentId: number) => void openAppointmentForEditing(appointmentId, setBooking);
+    const shownAppointments = showAllAppointments
+        ? upcomingAppointments
+        : upcomingAppointments.slice(0, UPCOMING_SHOWN);
 
     function uploadToLatest() {
         const latest = procedures[0];
@@ -236,6 +286,85 @@ export default function Show({ patient, details, procedures, contacts, followUp,
 
                 <FollowUpPanel patientId={patient.id} followUp={followUp} />
 
+                {upcomingAppointments.length > 0 && (
+                    <div className="space-y-2">
+                        <p className="px-1 text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+                            Próximos agendamentos
+                        </p>
+                        {shownAppointments.map((appointment) => (
+                            <AppointmentCard
+                                key={appointment.id}
+                                appointment={appointment}
+                                context="patient"
+                                onEdit={editAppointment}
+                            />
+                        ))}
+                        {upcomingAppointments.length > UPCOMING_SHOWN && !showAllAppointments && (
+                            <button
+                                type="button"
+                                onClick={() => setShowAllAppointments(true)}
+                                className="text-xs font-medium text-[#C18080]"
+                            >
+                                Ver tudo
+                            </button>
+                        )}
+                    </div>
+                )}
+
+                {treatmentPlans.length > 0 && (
+                    <div className="space-y-2">
+                        <p className="px-1 text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+                            Orçamentos Visuais
+                        </p>
+                        {treatmentPlans.map((plan) => (
+                            <Link
+                                key={plan.id}
+                                href={`/treatment-plans/${plan.id}/edit`}
+                                className="flex items-center gap-3 rounded-2xl border border-zinc-100 bg-white px-4 py-3 shadow-sm transition-colors hover:border-muted-beige"
+                            >
+                                <div className="flex size-9 shrink-0 items-center justify-center rounded-full border border-muted-beige bg-[#FAF5F5]">
+                                    <CurrencyDollarIcon className="size-4 text-[#C18080]" />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate text-sm font-medium text-zinc-800">{plan.title}</p>
+                                    <p className="text-xs text-zinc-400">
+                                        {plan.total}
+                                        {plan.createdAgo && ` · ${plan.createdAgo}`}
+                                    </p>
+                                </div>
+                                <span
+                                    className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${plan.isSent ? 'bg-emerald-100 text-emerald-700' : 'bg-zinc-100 text-zinc-500'}`}
+                                >
+                                    {plan.isSent ? 'Enviado' : 'Rascunho'}
+                                </span>
+                            </Link>
+                        ))}
+                    </div>
+                )}
+
+                {missingItems.length > 0 && (
+                    <div className="space-y-2 rounded-2xl border border-amber-100 bg-amber-50 p-4">
+                        <div className="flex items-center gap-2">
+                            <TriangleAlert aria-hidden="true" className="size-4 shrink-0 text-amber-500" />
+                            <p className="text-xs font-semibold tracking-wider text-amber-700 uppercase">
+                                Itens pendentes
+                            </p>
+                        </div>
+                        <ul className="space-y-1.5">
+                            {missingItems.map((item) => (
+                                <li key={item.type} className="flex items-center gap-2">
+                                    <MissingItemLink
+                                        item={item}
+                                        patientId={patient.id}
+                                        latestProcedureId={procedures[0]?.id ?? null}
+                                        onUpload={uploadToLatest}
+                                    />
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+
                 {procedures.length === 0 ? (
                     <EmptyState
                         icon={ClipboardList}
@@ -313,7 +442,12 @@ export default function Show({ patient, details, procedures, contacts, followUp,
                 </Dialog>
 
                 {/* Archiving, not deleting: the signed records have to be kept */}
-                <div className="flex flex-col gap-2 border-t border-zinc-100 pt-6 sm:flex-row sm:items-center sm:justify-end">
+                <div className="flex flex-col gap-2 border-t border-zinc-100 pt-6 sm:flex-row sm:items-center">
+                    <p className="flex-1 text-xs text-zinc-400">
+                        {retentionEndsAt
+                            ? `Documentos assinados sob guarda legal até ${retentionEndsAt}.`
+                            : 'Nenhum documento assinado sob guarda legal.'}
+                    </p>
                     <button
                         type="button"
                         onClick={archive}
@@ -325,6 +459,68 @@ export default function Show({ patient, details, procedures, contacts, followUp,
                 </div>
             </div>
         </AppLayout>
+    );
+}
+
+const missingItemClasses = 'flex items-center gap-2 text-sm text-amber-700 transition-colors hover:text-amber-900';
+
+/** Each pending item leads to the page that resolves it; a missing return has none. */
+function MissingItemLink({
+    item,
+    patientId,
+    latestProcedureId,
+    onUpload,
+}: {
+    item: MissingItem;
+    patientId: number;
+    latestProcedureId: number | null;
+    onUpload: () => void;
+}) {
+    const content = (
+        <>
+            <span className="size-1.5 shrink-0 rounded-full bg-amber-400" />
+            {item.label}
+            <ArrowRight aria-hidden="true" className="ml-auto size-3" />
+        </>
+    );
+
+    if (item.type === 'anamnese') {
+        return (
+            <Link href={`/patients/${patientId}/agreements/anamnese`} className={missingItemClasses}>
+                {content}
+            </Link>
+        );
+    }
+
+    if (item.type === 'image_auth') {
+        return (
+            <Link href={`/patients/${patientId}/agreements/image-authorization`} className={missingItemClasses}>
+                {content}
+            </Link>
+        );
+    }
+
+    if (item.type === 'unsigned_agreement' && latestProcedureId !== null) {
+        return (
+            <Link href={`/procedures/${latestProcedureId}/agreement`} className={missingItemClasses}>
+                {content}
+            </Link>
+        );
+    }
+
+    if (item.type === 'photo_antes' || item.type === 'photo_depois') {
+        return (
+            <button type="button" onClick={onUpload} className={`${missingItemClasses} w-full text-left`}>
+                {content}
+            </button>
+        );
+    }
+
+    return (
+        <span className="flex items-center gap-2 text-sm text-amber-700">
+            <span className="size-1.5 shrink-0 rounded-full bg-amber-400" />
+            {item.label}
+        </span>
     );
 }
 

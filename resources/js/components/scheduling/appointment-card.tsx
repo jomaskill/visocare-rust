@@ -37,13 +37,14 @@ export interface AppointmentCardData {
     registerProcedureUrl: string | null;
 }
 
-export type AppointmentCardContext = 'today' | 'today-modal' | 'tomorrow' | 'calendar';
+export type AppointmentCardContext = 'today' | 'today-modal' | 'tomorrow' | 'calendar' | 'patient';
 
 const shells: Record<AppointmentCardContext, string> = {
     today: '@container space-y-3 border-b border-zinc-100 bg-white p-4',
     tomorrow: '@container space-y-3 border-b border-zinc-100 bg-white p-4',
     'today-modal': '@container space-y-3 bg-white p-4',
     calendar: '@container space-y-3 rounded-2xl border border-zinc-100 bg-white p-4 shadow-sm',
+    patient: '@container space-y-3 rounded-2xl border border-zinc-100 bg-white p-4 shadow-sm',
 };
 
 const stateBars: Record<AppointmentState, string> = {
