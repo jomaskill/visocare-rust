@@ -3,12 +3,13 @@ import { CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon } from 'l
 import { Fragment, useCallback, useState } from 'react';
 import { toast } from 'sonner';
 
+import { DayDetail, type DayDetailData } from '@/components/dashboard/day-detail';
+import { AppointmentForm, type AppointmentFormTarget } from '@/components/scheduling/appointment-form';
 import { CalendarBlock, EntryBlock, draggableAttributes, entryKey } from '@/components/scheduling/calendar-block';
 import type { CalendarDay } from '@/components/scheduling/calendar-block';
 import { DragGhost, draggableClasses, dropActiveClasses, useCalendarDrag } from '@/components/scheduling/calendar-drag';
 import type { MoveAppointment } from '@/components/scheduling/calendar-drag';
 import { DayHeader, PIXELS_PER_MINUTE, WeekTimeGrid } from '@/components/scheduling/week-time-grid';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import AppLayout from '@/layouts/app';
 import { cn } from '@/lib/utils';
 
@@ -23,6 +24,10 @@ interface Props {
     weeks: CalendarDay[][];
     nowMinute: number | null;
     initialScrollMinute: number;
+    /** The professional's date in Brasília. */
+    today: string;
+    /** The day whose "+N mais" is open, from `?detalhe=`. */
+    dayDetail: DayDetailData | null;
 }
 
 const MONTH_VISIBLE_ENTRIES = 3;
@@ -42,8 +47,13 @@ export default function Index({
     weeks,
     nowMinute,
     initialScrollMinute,
+    today,
+    dayDetail,
 }: Props) {
-    const [detail, setDetail] = useState<CalendarDay | null>(null);
+    const [booking, setBooking] = useState<AppointmentFormTarget | null>(null);
+    // Each response brings a fresh detail object, so only the one the user
+    // closed stays shut while the request dropping `detalhe` is in flight.
+    const [dismissed, setDismissed] = useState<DayDetailData | null>(null);
 
     const move = useCallback<MoveAppointment>(
         (appointmentId, payload) =>
@@ -69,12 +79,36 @@ export default function Index({
         [view, offset],
     );
 
+    const query = (nextView: CalendarView, nextOffset: number, detalhe?: string) => ({
+        view: nextView === 'week' ? undefined : nextView,
+        offset: nextOffset || undefined,
+        detalhe,
+    });
+
     const visit = (nextView: CalendarView, nextOffset: number) =>
-        router.get(
-            '/agenda',
-            { view: nextView === 'week' ? undefined : nextView, offset: nextOffset || undefined },
-            { preserveScroll: true, replace: true },
-        );
+        router.get('/agenda', query(nextView, nextOffset), { preserveScroll: true, replace: true });
+
+    const showDay = (day: CalendarDay) =>
+        router.get('/agenda', query(view, offset, day.date), {
+            preserveScroll: true,
+            preserveState: true,
+            only: ['dayDetail'],
+        });
+
+    const closeDay = () => {
+        setDismissed(dayDetail);
+        router.get('/agenda', query(view, offset), {
+            preserveScroll: true,
+            preserveState: true,
+            replace: true,
+            only: ['dayDetail'],
+        });
+    };
+
+    const bookReturn = (target: AppointmentFormTarget) => {
+        closeDay();
+        setBooking(target);
+    };
 
     return (
         <AppLayout current="agenda">
@@ -174,13 +208,13 @@ export default function Index({
                                 days={weeks[0] ?? []}
                                 nowMinute={nowMinute}
                                 initialScrollMinute={initialScrollMinute}
-                                onShowDay={setDetail}
+                                onShowDay={showDay}
                                 onMove={move}
                             />
                         </div>
                     ) : (
                         <div data-tour="agenda-grid">
-                            <MonthGrid weeks={weeks} onShowDay={setDetail} onMove={move} />
+                            <MonthGrid weeks={weeks} onShowDay={showDay} onMove={move} />
 
                             {isEmpty && (
                                 <div className="flex flex-col items-center gap-2 border-t border-zinc-100 py-10">
@@ -193,7 +227,14 @@ export default function Index({
                 </div>
             </div>
 
-            <DayDetail day={detail} onClose={() => setDetail(null)} />
+            <DayDetail
+                detail={dayDetail}
+                open={dayDetail !== null && dayDetail !== dismissed}
+                onClose={closeDay}
+                onBook={bookReturn}
+            />
+
+            <AppointmentForm target={booking} today={today} onClose={() => setBooking(null)} />
         </AppLayout>
     );
 }
@@ -277,24 +318,5 @@ function MonthGrid({
                 <DragGhost preview={drag.preview} />
             </div>
         </div>
-    );
-}
-
-/** Everything on a day too full for its cell. */
-function DayDetail({ day, onClose }: { day: CalendarDay | null; onClose: () => void }) {
-    return (
-        <Dialog open={day !== null} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-md overflow-y-auto rounded-2xl p-4 sm:p-6">
-                <DialogTitle className="pe-10 font-serif text-lg font-semibold text-charcoal">
-                    {day?.heading}
-                </DialogTitle>
-
-                <div className="space-y-2">
-                    {day?.entries.map((entry) => (
-                        <EntryBlock key={entryKey(entry)} entry={entry} />
-                    ))}
-                </div>
-            </DialogContent>
-        </Dialog>
     );
 }

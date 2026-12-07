@@ -123,7 +123,7 @@ struct NextDay {
 /// actions as the PHP `AppointmentCardActions` lists them.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Card {
+pub(crate) struct Card {
     id: i64,
     patient_name: String,
     time: Option<String>,
@@ -279,6 +279,26 @@ async fn next_day(user: &User, today: civil::Date) -> laravel::Result<Option<Nex
             .map(|appointment| card(appointment, today))
             .collect::<laravel::Result<_>>()?,
     }))
+}
+
+/// The day the agenda's day detail shows. PHP's `openDayDetail` ignored
+/// anything but a real `Y-m-d` date, so a malformed one leaves it closed.
+pub(crate) fn detail_day(value: &str) -> Option<civil::Date> {
+    let day: civil::Date = value.parse().ok()?;
+
+    (day.to_string() == value).then_some(day)
+}
+
+/// Every visit of the day as a full card for the agenda's day detail,
+/// visits without a time first, then the rest by start.
+pub(crate) async fn day_cards(user: &User, day: civil::Date, today: civil::Date) -> laravel::Result<Vec<Card>> {
+    let mut appointments = on_day(user, day).await?;
+    appointments.sort_by_key(|appointment| (appointment.starts_at, appointment.id));
+
+    appointments
+        .into_iter()
+        .map(|appointment| card(appointment, today))
+        .collect()
 }
 
 /// Appointments of archived patients stay off the agenda, as the PHP
