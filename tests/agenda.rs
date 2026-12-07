@@ -203,6 +203,7 @@ async fn late_at_night_today_is_the_brasilia_date(app: Application) -> laravel::
         .await
         .assert_inertia()
         .equals("label", "13 – 19 set")
+        .equals("today", "2026-09-19")
         .equals("weeks.0.6.isToday", true)
         .equals(
             "weeks.0.6.entries.0.placement",

@@ -92,6 +92,7 @@ struct PatientRow {
     next_contact: Option<String>,
     whatsapp_url: Option<String>,
     return_badge: Option<ReturnBadge>,
+    return_booking: Option<ReturnBooking>,
     docs_pending: bool,
     last_procedure: Option<String>,
     budgets: u64,
@@ -103,6 +104,28 @@ struct ReturnBadge {
     overdue: bool,
     days: Option<i32>,
     extra: usize,
+}
+
+/// What "Agendar retorno" prefills: the primary return's category, on its
+/// expected day, or today once that day has passed.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ReturnBooking {
+    category: ProcedureCategory,
+    scheduled_on: String,
+    scheduled_on_label: String,
+}
+
+impl ReturnBooking {
+    fn for_return(projection: &ReturnProjection, today: civil::Date) -> Self {
+        let day = projection.expected_return.max(today);
+
+        Self {
+            category: projection.category,
+            scheduled_on: day.to_string(),
+            scheduled_on_label: dates::day_and_month(day),
+        }
+    }
 }
 
 pub async fn index(
@@ -173,6 +196,8 @@ pub async fn index(
                 days: label.days,
                 extra: label.extra,
             }),
+            return_booking: ReturnProjection::primary(&returns, today)
+                .map(|primary| ReturnBooking::for_return(primary, today)),
             docs_pending: docs_pending.contains(&patient.id),
             ..row(patient)
         }
@@ -187,6 +212,7 @@ pub async fn index(
                 filter => filter,
             },
             followUpStatuses => PatientFollowUpStatus::ALL.map(|status| json!({ "value": status.value(), "label": status.label() })),
+            today => today.to_string(),
         },
     ))
 }
@@ -400,6 +426,7 @@ fn row(patient: Patient) -> PatientRow {
     PatientRow {
         whatsapp_url: whatsapp_url(&patient),
         return_badge: None,
+        return_booking: None,
         docs_pending: false,
         last_procedure: patient.procedures.max(Procedure::procedure_date).map(dates::short),
         budgets: patient.treatment_plans.count(),

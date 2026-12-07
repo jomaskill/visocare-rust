@@ -1,7 +1,69 @@
-use app::models::{Patient, PatientContact, PatientFollowUpStatus, User};
+use app::models::{Patient, PatientContact, PatientFollowUpStatus, Procedure, ProcedureCategory, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
-use serde_json::Value;
+use laravel::time::{Timestamp, civil};
+use serde_json::{Value, json};
+
+/// Ten in the morning in São Paulo on Wednesday 16 September 2026.
+fn on_the_sixteenth(app: &Application) {
+    app.travel_to("2026-09-16T13:00:00Z".parse::<Timestamp>().expect("a valid timestamp"));
+}
+
+async fn treated_with_toxin(user: &User, name: &str, on: civil::Date) -> laravel::Result<Patient> {
+    let patient = create!(Patient::factory() { user: user, name: name }).await?;
+    create!(Procedure::factory() {
+        patient: &patient,
+        category: ProcedureCategory::BotulinumToxin,
+        procedure_date: on,
+    })
+    .await?;
+
+    Ok(patient)
+}
+
+#[laravel::test]
+async fn an_overdue_return_is_booked_from_today_never_a_past_date(app: Application) -> laravel::Result<()> {
+    on_the_sixteenth(&app);
+    let user = User::factory().create().await?;
+    treated_with_toxin(&user, "Vencida Desde Maio", civil::date(2026, 5, 1)).await?;
+
+    app.get("/patients")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("today", "2026-09-16")
+        .equals("patients.data.0.returnBadge.overdue", true)
+        .equals(
+            "patients.data.0.returnBooking",
+            json!({
+                "category": "toxina_botulinica",
+                "scheduledOn": "2026-09-16",
+                "scheduledOnLabel": "16 de setembro",
+            }),
+        );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_upcoming_return_is_booked_on_its_expected_day(app: Application) -> laravel::Result<()> {
+    on_the_sixteenth(&app);
+    let user = User::factory().create().await?;
+    treated_with_toxin(&user, "Em Dia", civil::date(2026, 5, 20)).await?;
+    create!(Patient::factory() { user: &user, name: "Sem Procedimento" }).await?;
+
+    app.get("/patients")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("patients.data.0.name", "Em Dia")
+        .equals("patients.data.0.returnBooking.scheduledOn", "2026-09-20")
+        .equals("patients.data.0.returnBooking.scheduledOnLabel", "20 de setembro")
+        .equals("patients.data.1.name", "Sem Procedimento")
+        .equals("patients.data.1.returnBooking", Value::Null);
+
+    Ok(())
+}
 
 #[laravel::test]
 async fn recording_a_contact_logs_it_and_waits_for_a_reply(app: Application) -> laravel::Result<()> {
