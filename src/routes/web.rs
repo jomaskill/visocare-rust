@@ -223,6 +223,10 @@ pub fn routes(route: &mut Router) {
             "/signing-links/{signing_link}/deliveries",
             crate::http::handlers::signing_links::deliveries::store,
         );
+        route.post(
+            "/documents/signing-links",
+            crate::http::handlers::signing_links::documents::store,
+        );
         route.get(
             "/scheduling/patients",
             crate::http::handlers::scheduling::patients::index,
