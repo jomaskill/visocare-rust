@@ -323,6 +323,7 @@ async fn a_recipient_without_a_lead_is_still_invited(app: Application) -> larave
         recipient_email: "ana@example.com".to_owned(),
         expiry_hours: 72,
         lead: None,
+        invitation: None,
         phone: None,
     })
     .await?;
@@ -348,6 +349,7 @@ async fn sending_refuses_bad_input_and_sends_nothing(_app: Application) -> larav
         recipient_email: email.to_owned(),
         expiry_hours: hours,
         lead: None,
+        invitation: None,
         phone: phone.map(str::to_owned),
     };
 

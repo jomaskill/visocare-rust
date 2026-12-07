@@ -1,10 +1,13 @@
-import { router } from '@inertiajs/react';
-import { Link2, LockKeyhole, LockKeyholeOpen, Sparkles } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { router, useForm } from '@inertiajs/react';
+import { Link2, LoaderCircle, LockKeyhole, LockKeyholeOpen, RefreshCw, Sparkles, SquarePen } from 'lucide-react';
+import { type FormEvent, type ReactNode, useState } from 'react';
 
+import { Field, FieldError, Input, Label, PrimaryButton, Select } from '@/components/form';
 import { WhatsAppIcon } from '@/components/icons';
 import { Pagination, type PaginationLink } from '@/components/pagination';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import AppLayout from '@/layouts/app';
+import { formatPhone } from '@/lib/masks';
 
 interface UserRow {
     id: number;
@@ -27,6 +30,7 @@ interface InvitationRow {
     expiresAt: string | null;
     isExpired: boolean;
     statusLabel: string;
+    canResend: boolean;
 }
 
 interface Props {
@@ -48,11 +52,10 @@ const tones = {
 const invitationColumns = 'md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto]';
 const mobileLabel = 'text-xs font-semibold tracking-wide text-zinc-400 uppercase md:hidden';
 
-/**
- * Generating, resending and editing invites wait for their own pieces;
- * "Gerar Convite" stays disabled until then.
- */
 export default function Users({ users, invitations }: Props) {
+    const [inviting, setInviting] = useState(false);
+    const [editing, setEditing] = useState<InvitationRow | null>(null);
+
     return (
         <AppLayout current="usuarios">
             <div className="space-y-6 px-4 py-6 lg:px-0">
@@ -65,7 +68,7 @@ export default function Users({ users, invitations }: Props) {
                     </div>
                     <button
                         type="button"
-                        disabled
+                        onClick={() => setInviting(true)}
                         className="inline-flex h-10 items-center gap-2 rounded-lg bg-deep-rose px-4 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <Link2 aria-hidden="true" className="size-4" />
@@ -106,7 +109,11 @@ export default function Users({ users, invitations }: Props) {
 
                                 <div className="divide-y divide-zinc-100">
                                     {invitations.data.map((invitation) => (
-                                        <InvitationLine key={invitation.id} invitation={invitation} />
+                                        <InvitationLine
+                                            key={invitation.id}
+                                            invitation={invitation}
+                                            onEdit={() => setEditing(invitation)}
+                                        />
                                     ))}
                                 </div>
                             </div>
@@ -115,6 +122,9 @@ export default function Users({ users, invitations }: Props) {
                         </>
                     )}
                 </section>
+
+                <InviteDialog open={inviting} onClose={() => setInviting(false)} />
+                <EditInvitationDialog invitation={editing} onClose={() => setEditing(null)} />
             </div>
         </AppLayout>
     );
@@ -181,7 +191,21 @@ function UserCard({ user }: { user: UserRow }) {
     );
 }
 
-function InvitationLine({ invitation }: { invitation: InvitationRow }) {
+function InvitationLine({ invitation, onEdit }: { invitation: InvitationRow; onEdit: () => void }) {
+    const [resending, setResending] = useState(false);
+
+    function resend() {
+        router.post(
+            `/admin/invitations/${invitation.id}/resend`,
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setResending(true),
+                onFinish: () => setResending(false),
+            },
+        );
+    }
+
     return (
         <div className={`grid gap-3 px-4 py-4 text-sm md:items-center md:gap-4 ${invitationColumns}`}>
             <div className="min-w-0">
@@ -209,6 +233,9 @@ function InvitationLine({ invitation }: { invitation: InvitationRow }) {
             <div className="flex items-center justify-between gap-3 md:justify-end">
                 <span className={mobileLabel}>Ação</span>
                 <div className="flex items-center gap-1">
+                    <IconButton label="Editar telefone" onClick={onEdit}>
+                        <SquarePen aria-hidden="true" className="size-4" />
+                    </IconButton>
                     {!invitation.isExpired && (
                         <a
                             href={`/admin/invitations/${invitation.id}/whatsapp`}
@@ -220,6 +247,17 @@ function InvitationLine({ invitation }: { invitation: InvitationRow }) {
                         >
                             <WhatsAppIcon className="size-4" />
                         </a>
+                    )}
+                    {invitation.canResend && (
+                        <button
+                            type="button"
+                            onClick={resend}
+                            disabled={resending}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:opacity-60"
+                        >
+                            <RefreshCw aria-hidden="true" className={`size-4 ${resending ? 'animate-spin' : ''}`} />
+                            Reenviar
+                        </button>
                     )}
                 </div>
             </div>
@@ -248,5 +286,170 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
         >
             {children}
         </button>
+    );
+}
+
+const dialogClasses =
+    'max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-md overflow-y-auto rounded-2xl p-3 sm:w-full sm:p-6';
+
+/** The Livewire "Gerar Link de Convite" modal: mails a signed link to any address. */
+function InviteDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+    const form = useForm({ name: '', email: '', phone: '', expiry_hours: '720' });
+
+    function submit(event: FormEvent) {
+        event.preventDefault();
+
+        form.post('/admin/invitations', {
+            preserveScroll: true,
+            onSuccess: () => {
+                form.reset();
+                onClose();
+            },
+        });
+    }
+
+    return (
+        <Dialog
+            open={open}
+            onOpenChange={(next) => {
+                if (!next) {
+                    onClose();
+                }
+
+                form.clearErrors();
+            }}
+        >
+            <DialogContent className={dialogClasses}>
+                <form onSubmit={submit} className="space-y-4">
+                    <div>
+                        <DialogTitle className="pe-10 text-lg font-semibold text-zinc-800">
+                            Gerar Link de Convite
+                        </DialogTitle>
+                        <DialogDescription className="text-sm text-zinc-500">
+                            O link será enviado por e-mail para o convidado.
+                        </DialogDescription>
+                    </div>
+
+                    <Field>
+                        <Label htmlFor="invite-name">Nome do convidado (opcional)</Label>
+                        <Input
+                            id="invite-name"
+                            value={form.data.name}
+                            onChange={(event) => form.setData('name', event.target.value)}
+                            invalid={Boolean(form.errors.name)}
+                        />
+                        <FieldError>{form.errors.name}</FieldError>
+                    </Field>
+
+                    <Field>
+                        <Label htmlFor="invite-email">E-mail do convidado</Label>
+                        <Input
+                            id="invite-email"
+                            type="email"
+                            required
+                            value={form.data.email}
+                            onChange={(event) => form.setData('email', event.target.value)}
+                            invalid={Boolean(form.errors.email)}
+                        />
+                        <FieldError>{form.errors.email}</FieldError>
+                    </Field>
+
+                    <Field>
+                        <Label htmlFor="invite-phone">WhatsApp (opcional)</Label>
+                        <Input
+                            id="invite-phone"
+                            type="tel"
+                            inputMode="tel"
+                            placeholder="(31) 99999-8888"
+                            value={form.data.phone}
+                            onChange={(event) => form.setData('phone', formatPhone(event.target.value))}
+                            invalid={Boolean(form.errors.phone)}
+                        />
+                        <FieldError>{form.errors.phone}</FieldError>
+                    </Field>
+
+                    <Field>
+                        <Label htmlFor="invite-expiry">Validade</Label>
+                        <Select
+                            id="invite-expiry"
+                            value={form.data.expiry_hours}
+                            onChange={(event) => form.setData('expiry_hours', event.target.value)}
+                        >
+                            <option value="24">24 horas</option>
+                            <option value="72">72 horas</option>
+                            <option value="168">7 dias</option>
+                            <option value="720">30 dias</option>
+                        </Select>
+                    </Field>
+
+                    <div className="flex gap-2">
+                        <PrimaryButton
+                            type="submit"
+                            disabled={form.processing}
+                            className="flex shrink-0 items-center gap-2"
+                        >
+                            {form.processing && <LoaderCircle className="size-4 animate-spin" />}
+                            Gerar
+                        </PrimaryButton>
+                    </div>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/** The Livewire "Editar Convite" modal: the WhatsApp number the invite is handed to. */
+function EditInvitationDialog({ invitation, onClose }: { invitation: InvitationRow | null; onClose: () => void }) {
+    return (
+        <Dialog open={invitation !== null} onOpenChange={(open) => !open && onClose()}>
+            <DialogContent className={dialogClasses}>
+                {invitation && <EditInvitationForm key={invitation.id} invitation={invitation} onSaved={onClose} />}
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function EditInvitationForm({ invitation, onSaved }: { invitation: InvitationRow; onSaved: () => void }) {
+    const form = useForm({ phone: invitation.phone ?? '' });
+
+    function submit(event: FormEvent) {
+        event.preventDefault();
+
+        form.put(`/admin/invitations/${invitation.id}/phone`, {
+            preserveScroll: true,
+            onSuccess: onSaved,
+        });
+    }
+
+    return (
+        <form onSubmit={submit} className="space-y-4">
+            <div>
+                <DialogTitle className="pe-10 text-lg font-semibold text-zinc-800">Editar Convite</DialogTitle>
+                <DialogDescription className="text-sm text-zinc-500">
+                    Adicione ou atualize o telefone para enviar o convite pelo WhatsApp.
+                </DialogDescription>
+            </div>
+
+            <Field>
+                <Label htmlFor="invitation-phone">WhatsApp</Label>
+                <Input
+                    id="invitation-phone"
+                    type="tel"
+                    inputMode="tel"
+                    placeholder="(31) 99999-8888"
+                    value={form.data.phone}
+                    onChange={(event) => form.setData('phone', formatPhone(event.target.value))}
+                    invalid={Boolean(form.errors.phone)}
+                />
+                <FieldError>{form.errors.phone}</FieldError>
+            </Field>
+
+            <div className="flex gap-2">
+                <PrimaryButton type="submit" disabled={form.processing} className="flex shrink-0 items-center gap-2">
+                    {form.processing && <LoaderCircle className="size-4 animate-spin" />}
+                    Salvar
+                </PrimaryButton>
+            </div>
+        </form>
     );
 }

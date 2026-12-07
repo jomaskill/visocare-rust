@@ -28,20 +28,14 @@ pub async fn store(
         admin: &admin,
         recipient_name: lead.name.clone(),
         recipient_email: lead.email.clone(),
-        expiry_hours: expiry_hours(input.expiry_hours.as_deref()),
+        expiry_hours: invitations::expiry_hours(input.expiry_hours.as_deref()),
         phone: Some(lead.whatsapp.clone()),
         lead: Some(&mut lead),
+        invitation: None,
     })
     .await?;
 
     inertia::flash("inviteLink", link)?;
 
     Ok(Redirect::back())
-}
-
-fn expiry_hours(selected: Option<&str>) -> i64 {
-    selected
-        .and_then(|hours| hours.parse().ok())
-        .filter(|hours| Lead::INVITE_EXPIRY_HOURS.contains(hours))
-        .unwrap_or(Lead::DEFAULT_INVITE_EXPIRY_HOURS)
 }
