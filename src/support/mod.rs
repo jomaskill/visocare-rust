@@ -18,6 +18,7 @@ pub mod scheduling;
 pub mod signatures;
 pub mod signing_links;
 pub mod signing_page;
+pub mod smtp;
 pub mod storage;
 pub mod two_factor;
 pub mod whatsapp;
