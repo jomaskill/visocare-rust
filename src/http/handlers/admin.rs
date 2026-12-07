@@ -2,6 +2,7 @@ use laravel::time::{Dates, Timestamp};
 
 use crate::support::legal_time;
 
+pub mod invitations;
 pub mod leads;
 pub mod network;
 pub mod users;
