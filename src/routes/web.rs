@@ -206,6 +206,18 @@ pub fn routes(route: &mut Router) {
             "/patients/{patient}/agreements/contrato-servicos/identity",
             crate::http::handlers::patients::agreements::service_contract::identity::update,
         );
+        route.get(
+            "/patients/{patient}/agreements/desistencia-interrupcao",
+            crate::http::handlers::patients::agreements::desistencia::show,
+        );
+        route.post(
+            "/patients/{patient}/agreements/desistencia-interrupcao",
+            crate::http::handlers::patients::agreements::desistencia::store,
+        );
+        route.post(
+            "/patients/{patient}/agreements/desistencia-interrupcao/draft",
+            crate::http::handlers::patients::agreements::desistencia::draft::store,
+        );
         route.get("/patients/{patient}/procedures/create", patients::procedures::create);
         route
             .post("/patients/{patient}/procedures", patients::procedures::store)
