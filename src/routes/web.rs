@@ -145,6 +145,14 @@ pub fn routes(route: &mut Router) {
             patients::contacts::destroy,
         );
         route.put("/patients/{patient}/follow-up", patients::follow_up::update);
+        route.get(
+            "/patients/{patient}/prontuario",
+            crate::http::handlers::patients::prontuario::create,
+        );
+        route.get(
+            "/patients/{patient}/prontuario/pdf",
+            crate::http::handlers::patients::prontuario::show,
+        );
         route.post("/patients/{patient}/archive", patients::archive::store);
         route.get(
             "/patients/{patient}/agreements/anamnese",

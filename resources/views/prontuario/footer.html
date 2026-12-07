@@ -1,0 +1,65 @@
+{#-
+    The footer bar `prontuario/template.blade.php` fixed at the foot of every
+    page, as a Chromium footer template: rendered with the same data as the
+    prontuário and passed as `PrintOptions::footer`. Templates see none of the
+    page's styles, so these are its own.
+-#}
+<style>
+    .footer-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        font-family: 'DejaVu Sans', Arial, sans-serif;
+    }
+
+    .footer-inner {
+        background: #FAF5F5;
+        border-top: 1px solid #E8DEDE;
+        padding: 6px 44px;
+        display: table;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .footer-left {
+        display: table-cell;
+        vertical-align: middle;
+    }
+
+    .footer-right {
+        display: table-cell;
+        vertical-align: middle;
+        text-align: right;
+    }
+
+    .footer-platform {
+        font-size: 7px;
+        font-weight: 700;
+        color: #C18080;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+    }
+
+    .footer-user {
+        font-size: 6.5px;
+        color: #aaa;
+        margin-top: 1px;
+    }
+
+    .footer-date {
+        font-size: 6.5px;
+        color: #bbb;
+    }
+</style>
+<div class="footer-bar">
+<div class="footer-inner">
+    <div class="footer-left">
+        <div class="footer-platform">VISO Care — Prontuário</div>
+        <div class="footer-user">Gerado por: {{ professional.name }}{% if professional.registration %} · {{ professional.registration }}{% endif %}</div>
+    </div>
+    <div class="footer-right">
+        <div class="footer-date">{{ generated_at }}</div>
+    </div>
+</div>
+</div>
