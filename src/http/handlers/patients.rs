@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use laravel::auth::Authenticated;
 use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
@@ -12,6 +14,7 @@ use crate::http::handlers::procedure_returns;
 use crate::models::{Patient, PatientContact, PatientFollowUpStatus, PhotoLabel, Procedure, ProcedureCategory, User};
 use crate::rules::Cpf;
 use crate::support::address::Uf;
+use crate::support::returns::{self, ReturnIntervals, ReturnProjection};
 use crate::support::{dates, legal_time, storage, whatsapp};
 
 pub mod agreements;
@@ -67,6 +70,11 @@ pub struct PatientFilters {
 #[serde(rename_all = "snake_case")]
 pub enum PatientFilter {
     All,
+    PendingDocs,
+    OverdueReturn,
+    ActivePlan,
+    RecentProcedure,
+    NoRecentActivity,
     Archived,
 }
 
@@ -82,6 +90,18 @@ struct PatientRow {
     last_contacted: Option<String>,
     next_contact: Option<String>,
     whatsapp_url: Option<String>,
+    return_badge: Option<ReturnBadge>,
+    docs_pending: bool,
+    last_procedure: Option<String>,
+    budgets: u64,
+}
+
+#[derive(Serialize)]
+struct ReturnBadge {
+    label: String,
+    overdue: bool,
+    days: Option<i32>,
+    extra: usize,
 }
 
 pub async fn index(
@@ -90,21 +110,72 @@ pub async fn index(
 ) -> laravel::Result<Page> {
     head::merge(Head::new().title("Pacientes").hidden_from_robots());
 
-    let scope = match filters.filtro {
-        Some(PatientFilter::Archived) => Patient::archived_for(&user),
+    let today = laravel::now().in_tz(legal_time::TIMEZONE)?.date();
+    let filter = filters.filtro.unwrap_or(PatientFilter::All);
+
+    let scope = match filter {
+        PatientFilter::Archived => Patient::archived_for(&user),
         _ => Patient::for_user(&user),
     };
 
     let search = filters.busca.as_deref().map(str::trim).filter(|term| !term.is_empty());
 
-    let patients = Patient::query()
+    let query = Patient::query()
         .filter(scope)
         .filter(search.map(Patient::matching))
+        .with_count(Patient::treatment_plans)
+        .with_max(Patient::procedures, Procedure::procedure_date);
+
+    // PHP compares the date with `now()->subDays(n)`, a moment past midnight,
+    // so the nth day back itself never counts...
+    let query = match filter {
+        PatientFilter::PendingDocs => query.filter(Patient::with_unsigned_documents()),
+        PatientFilter::ActivePlan => query.filter(Patient::treatment_plans.exists()),
+        PatientFilter::RecentProcedure => query.filter(Patient::treated_after(days_before(today, 30)?)),
+        PatientFilter::NoRecentActivity => query.filter(!Patient::treated_after(days_before(today, 90)?)),
+        PatientFilter::OverdueReturn => {
+            let overdue = returns::overdue_patient_ids(&user, today).await?;
+
+            query
+                .filter(Patient::id.is_in(overdue.clone()))
+                .in_order_of(Patient::id, overdue)
+        }
+        PatientFilter::All | PatientFilter::Archived => query,
+    };
+
+    let patients = query
         .order_by(Patient::name)
+        .order_by(Patient::id)
         .paginate(20)
         .await?
-        .appends(&filters)
-        .map(row);
+        .appends(&filters);
+
+    let listed: Vec<i64> = patients.items().iter().map(|patient| patient.id).collect();
+    let intervals = ReturnIntervals::for_user(user.id).await?;
+    let mut projections = ReturnProjection::for_patients(&listed, &intervals).await?;
+    let docs_pending: HashSet<i64> = Patient::query()
+        .filter(Patient::id.is_in(listed))
+        .filter(Patient::with_unsigned_documents())
+        .get()
+        .await?
+        .into_iter()
+        .map(|patient| patient.id)
+        .collect();
+
+    let patients = patients.map(|patient| {
+        let returns = projections.remove(&patient.id).unwrap_or_default();
+
+        PatientRow {
+            return_badge: ReturnProjection::label_for(&returns, today).map(|label| ReturnBadge {
+                label: label.label,
+                overdue: label.overdue,
+                days: label.days,
+                extra: label.extra,
+            }),
+            docs_pending: docs_pending.contains(&patient.id),
+            ..row(patient)
+        }
+    });
 
     Ok(inertia::render(
         "patients/Index",
@@ -112,11 +183,15 @@ pub async fn index(
             patients,
             filters => props! {
                 search => search.unwrap_or_default(),
-                filter => filters.filtro.unwrap_or(PatientFilter::All),
+                filter => filter,
             },
             followUpStatuses => PatientFollowUpStatus::ALL.map(|status| json!({ "value": status.value(), "label": status.label() })),
         },
     ))
+}
+
+fn days_before(today: civil::Date, days: i64) -> laravel::Result<civil::Date> {
+    Ok(today.checked_sub(days.days())?)
 }
 
 /// The patient's record: who they are and the clinical timeline, newest
@@ -323,6 +398,10 @@ fn check_birth_date(input: &PatientDetails) -> laravel::Result<()> {
 fn row(patient: Patient) -> PatientRow {
     PatientRow {
         whatsapp_url: whatsapp_url(&patient),
+        return_badge: None,
+        docs_pending: false,
+        last_procedure: patient.procedures.max(Procedure::procedure_date).map(dates::short),
+        budgets: patient.treatment_plans.count(),
         id: patient.id,
         initial: initial(&patient.name),
         name: patient.name,
