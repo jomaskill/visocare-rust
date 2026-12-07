@@ -4,6 +4,7 @@ import { CalendarIcon } from 'lucide-react';
 import { AppointmentCard, type AppointmentCardData } from '@/components/scheduling/appointment-card';
 import type { AppointmentFormTarget } from '@/components/scheduling/appointment-form';
 import { returnColor, type ReturnEntry } from '@/components/scheduling/calendar-block';
+import { UnlinkedSlotCard, type UnlinkedSlot } from '@/components/scheduling/link-google-slot-form';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 
@@ -12,13 +13,14 @@ export interface DayDetailData {
     /** `Quinta, 17/09` or `Amanhã, 17/09`. */
     heading: string;
     appointments: AppointmentCardData[];
+    unlinkedSlots: UnlinkedSlot[];
     returns: ReturnEntry[];
 }
 
 /**
  * The calendar's "+N mais" modal (`Dashboard::openDayDetail`): every visit
- * of the day as a full card with its actions, then the returns expected
- * that day with a shortcut to book them.
+ * of the day as a full card with its actions, the Google events awaiting a
+ * patient, then the returns expected that day with a shortcut to book them.
  */
 export function DayDetail({
     detail,
@@ -26,12 +28,14 @@ export function DayDetail({
     onClose,
     onBook,
     onEdit,
+    onLinkSlot,
 }: {
     detail: DayDetailData | null;
     open: boolean;
     onClose: () => void;
     onBook: (target: AppointmentFormTarget) => void;
     onEdit?: (appointmentId: number) => void;
+    onLinkSlot: (slot: UnlinkedSlot) => void;
 }) {
     return (
         <Dialog open={open && detail !== null} onOpenChange={(next) => !next && onClose()}>
@@ -48,6 +52,10 @@ export function DayDetail({
                             context="calendar"
                             onEdit={onEdit}
                         />
+                    ))}
+
+                    {detail?.unlinkedSlots.map((slot) => (
+                        <UnlinkedSlotCard key={slot.id} slot={slot} onLink={onLinkSlot} />
                     ))}
 
                     {detail?.returns.map((item) => (

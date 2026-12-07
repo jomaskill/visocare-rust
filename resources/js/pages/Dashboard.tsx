@@ -7,6 +7,7 @@ import {
     type AppointmentFormTarget,
     openAppointmentForEditing,
 } from '@/components/scheduling/appointment-form';
+import { LinkGoogleSlotForm, type UnlinkedSlot } from '@/components/scheduling/link-google-slot-form';
 import { TodayAgenda, type AgendaDay } from '@/components/scheduling/today-agenda';
 import { TomorrowList, type NextAgendaDay } from '@/components/scheduling/tomorrow-list';
 import AppLayout from '@/layouts/app';
@@ -22,12 +23,13 @@ interface Props {
 
 export default function Dashboard({ agenda, nextDay, today, pending, opportunities }: Props) {
     const [booking, setBooking] = useState<AppointmentFormTarget | null>(null);
+    const [linking, setLinking] = useState<UnlinkedSlot | null>(null);
     const editAppointment = (appointmentId: number) => void openAppointmentForEditing(appointmentId, setBooking);
 
     return (
         <AppLayout current="painel">
             <div className="mx-auto max-w-4xl space-y-5 pb-6" data-tour-page="dashboard">
-                <TodayAgenda agenda={agenda} onEdit={editAppointment} />
+                <TodayAgenda agenda={agenda} onEdit={editAppointment} onLinkSlot={setLinking} />
 
                 <PendingPanel pending={pending} />
 
@@ -37,6 +39,7 @@ export default function Dashboard({ agenda, nextDay, today, pending, opportuniti
             </div>
 
             <AppointmentForm target={booking} today={today} onClose={() => setBooking(null)} />
+            <LinkGoogleSlotForm slot={linking} onClose={() => setLinking(null)} />
         </AppLayout>
     );
 }

@@ -7,8 +7,8 @@ use laravel::prelude::*;
 use laravel::time::civil;
 use serde::Serialize;
 
-use crate::http::handlers::dashboard::{self, Card};
-use crate::models::{Appointment, Patient, ProcedureCategory, User};
+use crate::http::handlers::dashboard::{self, Card, SlotCard};
+use crate::models::{Appointment, Patient, ProcedureCategory, UnlinkedGoogleSlot, User};
 use crate::support::returns::ReturnProjection;
 use crate::support::scheduling::{self, CalendarPeriod, CalendarView, Placement, TimedItem};
 
@@ -25,13 +25,15 @@ pub struct AgendaPeriod {
 }
 
 /// Everything on one day, as the "+N mais" modal lists it: full cards for
-/// the visits, then the returns projected for that day in the period shown.
+/// the visits, the Google events awaiting a patient, then the returns
+/// projected for that day in the period shown.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct DayDetail {
     date: civil::Date,
     heading: String,
     appointments: Vec<Card>,
+    unlinked_slots: Vec<SlotCard>,
     returns: Vec<CalendarEntry>,
 }
 
@@ -48,8 +50,9 @@ struct CalendarDay {
     entries: Vec<CalendarEntry>,
 }
 
-/// Untimed appointments first, then timed ones by start, then projected
-/// returns. In the week view only timed appointments carry a placement.
+/// Untimed appointments first, then timed ones by start, then the Google
+/// events awaiting a patient the same way, then projected returns. In the
+/// week view only timed appointments and events carry a placement.
 #[derive(Serialize)]
 #[serde(tag = "type", rename_all = "snake_case", rename_all_fields = "camelCase")]
 enum CalendarEntry {
@@ -64,6 +67,15 @@ enum CalendarEntry {
         placement: Option<Placement>,
         /// Only a visit still without an outcome can be dragged elsewhere.
         draggable: bool,
+    },
+    Slot {
+        id: i64,
+        title: String,
+        time: Option<String>,
+        #[serde(skip)]
+        start_minute: Option<i32>,
+        duration_minutes: i16,
+        placement: Option<Placement>,
     },
     Return {
         patient_id: i64,
@@ -93,12 +105,18 @@ pub async fn index(
         .get()
         .await?;
     appointments.sort_by_key(|appointment| (appointment.starts_at, appointment.id));
+    let slots = dashboard::unlinked_slots(&user, period.start, period.end).await?;
 
     let day_detail = match filters.detalhe.as_deref().and_then(dashboard::detail_day) {
         Some(day) => Some(DayDetail {
             date: day,
             heading: scheduling::day_heading(day, today),
             appointments: dashboard::day_cards(&user, day, today).await?,
+            unlinked_slots: dashboard::unlinked_slots(&user, day, day)
+                .await?
+                .iter()
+                .map(dashboard::slot_card)
+                .collect::<laravel::Result<_>>()?,
             returns: returns
                 .iter()
                 .filter(|projection| projection.expected_return == day)
@@ -108,7 +126,7 @@ pub async fn index(
         None => None,
     };
 
-    let is_empty = appointments.is_empty() && returns.is_empty();
+    let is_empty = appointments.is_empty() && slots.is_empty() && returns.is_empty();
     let total_returns = returns.len();
 
     let mut entries_by_day: HashMap<civil::Date, Vec<CalendarEntry>> = HashMap::new();
@@ -116,6 +134,13 @@ pub async fn index(
     for appointment in appointments {
         let entry = appointment_entry(&appointment)?;
         entries_by_day.entry(appointment.scheduled_on).or_default().push(entry);
+    }
+
+    for slot in &slots {
+        entries_by_day
+            .entry(slot.scheduled_on)
+            .or_default()
+            .push(slot_entry(slot)?);
     }
 
     for projection in &returns {
@@ -189,6 +214,24 @@ fn appointment_entry(appointment: &Appointment) -> laravel::Result<CalendarEntry
     })
 }
 
+fn slot_entry(slot: &UnlinkedGoogleSlot) -> laravel::Result<CalendarEntry> {
+    let SlotCard {
+        id,
+        title,
+        time,
+        duration_minutes,
+    } = dashboard::slot_card(slot)?;
+
+    Ok(CalendarEntry::Slot {
+        id,
+        title,
+        time,
+        start_minute: dashboard::slot_start_minute(slot)?,
+        duration_minutes,
+        placement: None,
+    })
+}
+
 fn return_entry(projection: &ReturnProjection) -> CalendarEntry {
     CalendarEntry::Return {
         patient_id: projection.patient_id,
@@ -198,13 +241,19 @@ fn return_entry(projection: &ReturnProjection) -> CalendarEntry {
     }
 }
 
-/// Gives each timed appointment of the day its spot on the week grid.
+/// Gives each timed appointment and event of the day its spot on the week
+/// grid.
 fn place(entries: &mut [CalendarEntry]) {
     let items: Vec<_> = entries
         .iter()
         .enumerate()
         .filter_map(|(index, entry)| match entry {
             CalendarEntry::Appointment {
+                start_minute: Some(start_minute),
+                duration_minutes,
+                ..
+            }
+            | CalendarEntry::Slot {
                 start_minute: Some(start_minute),
                 duration_minutes,
                 ..
@@ -218,7 +267,9 @@ fn place(entries: &mut [CalendarEntry]) {
         .collect();
 
     for (index, placed) in scheduling::layout(&items) {
-        if let CalendarEntry::Appointment { placement, .. } = &mut entries[index] {
+        if let CalendarEntry::Appointment { placement, .. } | CalendarEntry::Slot { placement, .. } =
+            &mut entries[index]
+        {
             *placement = Some(placed);
         }
     }

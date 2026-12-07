@@ -70,19 +70,19 @@ export async function openAppointmentForEditing(appointmentId: number, open: (ta
     }
 }
 
-interface PatientChoice {
+export interface PatientChoice {
     id: number;
     name: string;
 }
 
-const visitTypes: { value: VisitType; label: string }[] = [
+export const visitTypes: { value: VisitType; label: string }[] = [
     { value: 'procedimento', label: 'Procedimento' },
     { value: 'avaliacao', label: 'Avaliação' },
     { value: 'retorno', label: 'Retorno' },
 ];
 
 /** `ProcedureCategory::ALL` with its labels, in the PHP enum's order. */
-const categories: { value: string; label: string }[] = [
+export const categories: { value: string; label: string }[] = [
     { value: 'toxina_botulinica', label: 'Toxina Botulínica' },
     { value: 'bio_stimulator', label: 'Bio-estimulador' },
     { value: 'lips_filling', label: 'Preenchimento Labial' },
@@ -421,7 +421,7 @@ function Switch({
 }
 
 /** The patient combobox: searches the professional's active patients by name. */
-function PatientPicker({
+export function PatientPicker({
     id,
     selected,
     invalid,
