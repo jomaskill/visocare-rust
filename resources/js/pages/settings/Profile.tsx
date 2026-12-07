@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Badge } from '@/components/badge';
 import {
@@ -17,6 +17,9 @@ import { SignaturePad } from '@/components/signature-pad';
 import { TwoFactorSettings, type TwoFactorState } from '@/components/two-factor-settings';
 import AppLayout from '@/layouts/app';
 import { formatCpf } from '@/lib/masks';
+
+import { GoogleAccountSection, type GoogleAccountState } from './google-account';
+import { GoogleCalendarSection, type GoogleCalendarState } from './google-calendar';
 
 interface Council {
     value: string;
@@ -42,6 +45,8 @@ interface Props {
         acceptedAt: string | null;
     };
     twoFactor: TwoFactorState;
+    googleAccount: GoogleAccountState;
+    googleCalendar: GoogleCalendarState;
 }
 
 const tabs = [
@@ -53,8 +58,49 @@ const tabs = [
 
 type TabKey = (typeof tabs)[number]['key'];
 
-export default function Profile({ councils, plan, profile, electronicTerms, twoFactor }: Props) {
+/** The fragments the Livewire settings tabs answer to, which Google's round trips return to. */
+const fragmentTabs: Record<string, TabKey> = {
+    '#seguranca': 'security',
+    '#conta-google': 'integrations',
+    '#google-agenda': 'integrations',
+    '#plano': 'subscription',
+};
+
+const tabFragments: Record<TabKey, string> = {
+    profile: '',
+    security: '#seguranca',
+    integrations: '#conta-google',
+    subscription: '#plano',
+};
+
+export default function Profile({
+    councils,
+    plan,
+    profile,
+    electronicTerms,
+    twoFactor,
+    googleAccount,
+    googleCalendar,
+}: Props) {
     const [tab, setTab] = useState<TabKey>('profile');
+
+    useEffect(() => {
+        const syncFromHash = () => setTab(fragmentTabs[window.location.hash] ?? 'profile');
+
+        syncFromHash();
+        window.addEventListener('hashchange', syncFromHash);
+
+        return () => window.removeEventListener('hashchange', syncFromHash);
+    }, []);
+
+    function selectTab(key: TabKey) {
+        setTab(key);
+        window.history.replaceState(
+            window.history.state,
+            '',
+            `${window.location.pathname}${window.location.search}${tabFragments[key]}`,
+        );
+    }
 
     return (
         <AppLayout current="painel">
@@ -81,7 +127,7 @@ export default function Profile({ councils, plan, profile, electronicTerms, twoF
                                 aria-controls={`settings-panel-${item.key}`}
                                 aria-selected={tab === item.key}
                                 tabIndex={tab === item.key ? 0 : -1}
-                                onClick={() => setTab(item.key)}
+                                onClick={() => selectTab(item.key)}
                                 className={`min-h-11 rounded-xl px-5 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-rose ${
                                     tab === item.key
                                         ? 'bg-deep-rose text-white shadow-sm'
@@ -116,21 +162,19 @@ export default function Profile({ councils, plan, profile, electronicTerms, twoF
                     >
                         <PasswordForm />
                         <TwoFactorSettings state={twoFactor} />
-                        <Card>
-                            <CardTitle>Conta Google</CardTitle>
-                            <p className="text-sm text-zinc-500">
-                                A conexão com a conta Google ainda não foi portada para esta versão.
-                            </p>
-                        </Card>
                     </section>
                 )}
 
                 {tab === 'integrations' && (
-                    <Placeholder
-                        tab="integrations"
-                        title="Integrações"
-                        body="A conexão com o Google Agenda ainda não foi portada para esta versão."
-                    />
+                    <section
+                        id="settings-panel-integrations"
+                        role="tabpanel"
+                        aria-labelledby="settings-tab-integrations"
+                        className="space-y-6"
+                    >
+                        <GoogleAccountSection state={googleAccount} />
+                        <GoogleCalendarSection state={googleCalendar} />
+                    </section>
                 )}
 
                 {tab === 'subscription' && (
@@ -460,16 +504,5 @@ function ProfessionalSignature({ signatureData }: { signatureData: string | null
                 saving={saving}
             />
         </Card>
-    );
-}
-
-function Placeholder({ tab, title, body }: { tab: TabKey; title: string; body: string }) {
-    return (
-        <section id={`settings-panel-${tab}`} role="tabpanel" aria-labelledby={`settings-tab-${tab}`}>
-            <Card>
-                <CardTitle>{title}</CardTitle>
-                <p className="text-sm text-zinc-500">{body}</p>
-            </Card>
-        </section>
     );
 }

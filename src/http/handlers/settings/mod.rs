@@ -1,6 +1,9 @@
 pub mod account;
 pub mod catalog;
 pub mod electronic_terms;
+pub mod google_account;
+pub mod google_calendar;
+pub mod google_calendar_recreation;
 pub mod password;
 pub mod password_confirmation;
 pub mod profile;
