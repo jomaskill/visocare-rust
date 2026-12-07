@@ -7,6 +7,7 @@ use crate::config::proxies::TrustedProxies;
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
 use crate::models::User;
 use crate::routes;
+use crate::support::smtp::{Smtp, SmtpTransport};
 
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
@@ -14,6 +15,9 @@ pub fn configure() -> ApplicationBuilder {
         .with_schema(laravel::db::schema!("database/schema"))
         .with_services(|app| {
             app.instance(PasswordRule::min(10).letters().mixed_case().numbers());
+            app.mail().extend("smtp", async |_app, mailer| {
+                SmtpTransport::new(mailer.settings::<Smtp>()?)
+            });
         })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();

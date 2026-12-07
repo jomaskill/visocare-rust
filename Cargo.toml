@@ -37,6 +37,8 @@ sha1 = "0.11"
 qrcode = { version = "0.15", default-features = false, features = ["std", "svg"] }
 base64 = "0.22"
 libc = "0.2"
+lettre = { version = "0.11", default-features = false, features = ["smtp-transport", "pool", "tokio1-rustls-tls"] }
+url = "2"
 
 # Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
 [profile.dev]
