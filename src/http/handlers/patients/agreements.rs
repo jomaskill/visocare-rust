@@ -15,6 +15,7 @@ use crate::support::{dates, legal_time, storage};
 
 pub mod anamnese;
 pub mod image_authorization;
+pub mod service_contract;
 
 /// The patient's documents: the terms they fill in themselves, one consent
 /// per procedure, the contracts the clinic prepares, and every version a

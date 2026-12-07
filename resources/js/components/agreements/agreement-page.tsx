@@ -8,27 +8,32 @@ import { cn } from '@/lib/utils';
 import './agreement-preview.css';
 
 /**
- * The frame every agreement page shares: the way back to the record and the
- * header naming the document and the patient.
+ * The frame every agreement page shares: the way back (to the record, or to
+ * the documents for the contracts) and the header naming the document and
+ * the patient.
  */
 export function AgreementPage({
     patient,
     title,
+    back,
     children,
 }: {
     patient: { id: number; name: string };
     title: string;
+    back?: { href: string; label: string };
     children: ReactNode;
 }) {
+    const { href, label } = back ?? { href: `/patients/${patient.id}`, label: 'Voltar ao prontuário' };
+
     return (
         <AppLayout current="pacientes">
             <div className="mx-auto max-w-4xl space-y-6 pb-10">
                 <Link
-                    href={`/patients/${patient.id}`}
+                    href={href}
                     className="flex items-center gap-2 text-sm text-zinc-400 transition-colors hover:text-[#C18080]"
                 >
                     <ChevronLeft aria-hidden="true" className="size-4" />
-                    Voltar ao prontuário
+                    {label}
                 </Link>
 
                 <div className="rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm">
@@ -54,10 +59,12 @@ export function AgreementPage({
  * take a new via, which supersedes this one and leaves it on record.
  */
 export function SignedNotice({
+    heading = 'Termo assinado',
     signedAt,
     printUrl,
     onSignNewVersion,
 }: {
+    heading?: string;
     signedAt: string;
     printUrl: string;
     onSignNewVersion: () => void;
@@ -67,7 +74,7 @@ export function SignedNotice({
             <div className="flex items-center gap-3 rounded-2xl border border-green-100 bg-green-50 p-5">
                 <CircleCheck aria-hidden="true" className="size-6 shrink-0 text-green-500" />
                 <div>
-                    <p className="text-sm font-medium text-green-800">Termo assinado</p>
+                    <p className="text-sm font-medium text-green-800">{heading}</p>
                     <p className="mt-0.5 text-xs text-green-600">Assinado em {signedAt}</p>
                 </div>
                 <a

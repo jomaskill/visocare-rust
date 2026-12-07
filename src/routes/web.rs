@@ -162,6 +162,22 @@ pub fn routes(route: &mut Router) {
             "/patients/{patient}/agreements/image-authorization",
             crate::http::handlers::patients::agreements::image_authorization::store,
         );
+        route.get(
+            "/patients/{patient}/agreements/contrato-servicos",
+            crate::http::handlers::patients::agreements::service_contract::show,
+        );
+        route.post(
+            "/patients/{patient}/agreements/contrato-servicos",
+            crate::http::handlers::patients::agreements::service_contract::store,
+        );
+        route.post(
+            "/patients/{patient}/agreements/contrato-servicos/draft",
+            crate::http::handlers::patients::agreements::service_contract::draft::store,
+        );
+        route.put(
+            "/patients/{patient}/agreements/contrato-servicos/identity",
+            crate::http::handlers::patients::agreements::service_contract::identity::update,
+        );
         route.get("/patients/{patient}/procedures/create", patients::procedures::create);
         route
             .post("/patients/{patient}/procedures", patients::procedures::store)
