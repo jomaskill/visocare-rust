@@ -1,9 +1,12 @@
+mod audit_patient_cpf;
 mod check_launch_readiness;
+mod check_signature_configuration;
 mod inspire;
 mod migrate_face_drawing_data;
 mod purge_expired_patient_records;
 mod purge_stale_leads;
 mod seed_default_catalogs;
+mod stamp_beta_testers;
 mod verify_signature_archives;
 
 use laravel::event::Event;
