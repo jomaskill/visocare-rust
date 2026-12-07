@@ -343,6 +343,30 @@ pub fn routes(route: &mut Router) {
         route.put("/settings/catalog/{service_catalog_item}", settings::catalog::update);
         route.delete("/settings/catalog/{service_catalog_item}", settings::catalog::destroy);
         route.put("/settings/return-intervals", settings::return_intervals::update);
+        route
+            .get(
+                "/settings/security/google/connect",
+                crate::http::handlers::settings::google_account::create,
+            )
+            .middleware(Throttle::per_minute(10).bucket("google-oauth"));
+        route.delete(
+            "/settings/security/google",
+            crate::http::handlers::settings::google_account::destroy,
+        );
+        route
+            .get(
+                "/settings/google-calendar/connect",
+                crate::http::handlers::settings::google_calendar::create,
+            )
+            .middleware(Throttle::per_minute(10).bucket("google-oauth"));
+        route.delete(
+            "/settings/google-calendar",
+            crate::http::handlers::settings::google_calendar::destroy,
+        );
+        route.post(
+            "/settings/google-calendar/recreation",
+            crate::http::handlers::settings::google_calendar_recreation::store,
+        );
     });
 
     route
