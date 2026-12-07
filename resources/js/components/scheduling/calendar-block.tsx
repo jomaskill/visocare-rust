@@ -29,7 +29,17 @@ export interface ReturnEntry {
     categoryLabel: string;
 }
 
-export type CalendarEntry = AppointmentEntry | ReturnEntry;
+/** A Google event awaiting its patient; untimed ones carry no placement. */
+export interface SlotEntry {
+    type: 'slot';
+    id: number;
+    title: string;
+    time: string | null;
+    durationMinutes: number;
+    placement: Placement | null;
+}
+
+export type CalendarEntry = AppointmentEntry | SlotEntry | ReturnEntry;
 
 export interface CalendarDay {
     date: string;
@@ -111,18 +121,38 @@ export function ReturnBlock({ entry }: { entry: ReturnEntry }) {
     );
 }
 
+/** The dashed "A vincular" block of a Google event, opening the link form. */
+export function SlotBlock({ slot, onOpen }: { slot: SlotEntry; onOpen?: (slot: SlotEntry) => void }) {
+    return (
+        <button
+            type="button"
+            onClick={() => onOpen?.(slot)}
+            data-unlinked-slot={slot.id}
+            className="block w-full rounded-md border border-dashed border-zinc-300 bg-zinc-50 px-1 py-1 text-left transition-all hover:bg-zinc-100 active:scale-95"
+        >
+            <p className="truncate text-[10px] leading-tight font-semibold text-zinc-500">A vincular</p>
+            <p className="truncate text-[9px] leading-tight text-zinc-400">{slot.title}</p>
+        </button>
+    );
+}
+
 export function EntryBlock({
     entry,
     onOpenAppointment,
+    onOpenSlot,
 }: {
     entry: CalendarEntry;
     onOpenAppointment?: (appointment: AppointmentEntry) => void;
+    onOpenSlot?: (slot: SlotEntry) => void;
 }) {
-    return entry.type === 'appointment' ? (
-        <CalendarBlock appointment={entry} onOpen={onOpenAppointment} />
-    ) : (
-        <ReturnBlock entry={entry} />
-    );
+    switch (entry.type) {
+        case 'appointment':
+            return <CalendarBlock appointment={entry} onOpen={onOpenAppointment} />;
+        case 'slot':
+            return <SlotBlock slot={entry} onOpen={onOpenSlot} />;
+        default:
+            return <ReturnBlock entry={entry} />;
+    }
 }
 
 /** The data attributes the agenda drag reads off a block that can move. */
@@ -140,5 +170,5 @@ export function draggableAttributes(appointment: AppointmentEntry, day: string) 
 }
 
 export function entryKey(entry: CalendarEntry) {
-    return entry.type === 'appointment' ? `appointment-${entry.id}` : `return-${entry.patientId}-${entry.category}`;
+    return entry.type === 'return' ? `return-${entry.patientId}-${entry.category}` : `${entry.type}-${entry.id}`;
 }

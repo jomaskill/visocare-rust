@@ -4,16 +4,20 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 
 import { AppointmentCard, type AppointmentCardData } from '@/components/scheduling/appointment-card';
+import type { UnlinkedSlot } from '@/components/scheduling/link-google-slot-form';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 
-export interface TimedEntry {
+interface Placement {
     top: number;
     height: number;
     column: number;
     columns: number;
-    appointment: AppointmentCardData;
 }
+
+/** A visit or a Google event awaiting its patient, placed on the timeline. */
+export type TimedEntry = Placement &
+    ({ type: 'appointment'; appointment: AppointmentCardData } | { type: 'slot'; slot: UnlinkedSlot });
 
 export interface AgendaDay {
     label: string;
@@ -27,6 +31,7 @@ export interface AgendaDay {
     initialScrollMinute: number;
     timed: TimedEntry[];
     allDay: AppointmentCardData[];
+    allDaySlots: UnlinkedSlot[];
 }
 
 const MINUTE_PX = 0.6;
@@ -35,15 +40,24 @@ const dayUrl = (offset: number) => (offset === 0 ? '/inicio' : `/inicio?dia=${of
 const at = (minutes: number) => `calc(var(--minute-px) * ${minutes})`;
 
 /** The Livewire `scheduling.today-agenda` panel at the top of the dashboard. */
-export function TodayAgenda({ agenda, onEdit }: { agenda: AgendaDay; onEdit?: (appointmentId: number) => void }) {
+export function TodayAgenda({
+    agenda,
+    onEdit,
+    onLinkSlot,
+}: {
+    agenda: AgendaDay;
+    onEdit?: (appointmentId: number) => void;
+    onLinkSlot?: (slot: UnlinkedSlot) => void;
+}) {
     const [openId, setOpenId] = useState<number | null>(null);
     // The dialog follows the reloaded agenda, so a card action shows its new state in place.
     const open =
-        [...agenda.timed.map((entry) => entry.appointment), ...agenda.allDay].find(
-            (appointment) => appointment.id === openId,
-        ) ?? null;
+        [
+            ...agenda.timed.flatMap((entry) => (entry.type === 'appointment' ? [entry.appointment] : [])),
+            ...agenda.allDay,
+        ].find((appointment) => appointment.id === openId) ?? null;
     const viewport = useRef<HTMLDivElement>(null);
-    const isEmpty = agenda.timed.length === 0 && agenda.allDay.length === 0;
+    const isEmpty = agenda.timed.length === 0 && agenda.allDay.length === 0 && agenda.allDaySlots.length === 0;
 
     useEffect(() => {
         if (viewport.current) {
@@ -106,7 +120,7 @@ export function TodayAgenda({ agenda, onEdit }: { agenda: AgendaDay; onEdit?: (a
                         Dia inteiro
                     </div>
                     <div data-all-day-lane className="min-h-10 border-l border-zinc-100 p-1">
-                        {agenda.allDay.length > 0 && (
+                        {(agenda.allDay.length > 0 || agenda.allDaySlots.length > 0) && (
                             <div className="flex flex-wrap gap-1.5">
                                 {agenda.allDay.map((appointment) => (
                                     <button
@@ -119,6 +133,16 @@ export function TodayAgenda({ agenda, onEdit }: { agenda: AgendaDay; onEdit?: (a
                                         <span className="truncate">
                                             {appointment.patientName} · {appointment.title}
                                         </span>
+                                    </button>
+                                ))}
+                                {agenda.allDaySlots.map((slot) => (
+                                    <button
+                                        key={`slot-${slot.id}`}
+                                        type="button"
+                                        onClick={() => onLinkSlot?.(slot)}
+                                        className="inline-flex min-h-8 max-w-full items-center gap-2 rounded-lg border border-dashed border-zinc-300 bg-white px-3 text-left text-xs font-semibold text-zinc-500 transition-colors hover:bg-zinc-50"
+                                    >
+                                        <span className="truncate">A vincular · {slot.title}</span>
                                     </button>
                                 ))}
                             </div>
@@ -172,8 +196,8 @@ export function TodayAgenda({ agenda, onEdit }: { agenda: AgendaDay; onEdit?: (a
 
                                 {agenda.timed.map((entry) => (
                                     <div
-                                        key={entry.appointment.id}
-                                        data-timeline-entry={`appointment-${entry.appointment.id}`}
+                                        key={`${entry.type}-${entry.type === 'slot' ? entry.slot.id : entry.appointment.id}`}
+                                        data-timeline-entry={`${entry.type}-${entry.type === 'slot' ? entry.slot.id : entry.appointment.id}`}
                                         className="absolute z-10 px-0.5"
                                         style={{
                                             top: at(entry.top),
@@ -182,18 +206,33 @@ export function TodayAgenda({ agenda, onEdit }: { agenda: AgendaDay; onEdit?: (a
                                             width: `calc(100% / ${entry.columns})`,
                                         }}
                                     >
-                                        <button
-                                            type="button"
-                                            onClick={() => setOpenId(entry.appointment.id)}
-                                            className="flex h-full w-full flex-col overflow-hidden rounded-lg border border-l-4 border-[#EFD6D6] border-l-[#C18080] bg-rose-quartz px-2 py-1 text-left shadow-sm transition-colors hover:bg-[#F4E1E1]"
-                                        >
-                                            <span className="text-[10px] font-semibold text-[#A15F5F] tabular-nums">
-                                                {entry.appointment.time} · {entry.appointment.durationMinutes} min
-                                            </span>
-                                            <span className="truncate text-xs font-semibold text-charcoal">
-                                                {entry.appointment.patientName} · {entry.appointment.title}
-                                            </span>
-                                        </button>
+                                        {entry.type === 'slot' ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => onLinkSlot?.(entry.slot)}
+                                                className="flex h-full w-full flex-col overflow-hidden rounded-lg border border-dashed border-zinc-300 bg-zinc-50 px-2 py-1 text-left transition-colors hover:bg-zinc-100"
+                                            >
+                                                <span className="text-[10px] font-semibold text-zinc-400 tabular-nums">
+                                                    {entry.slot.time} · A vincular
+                                                </span>
+                                                <span className="truncate text-xs font-semibold text-zinc-600">
+                                                    {entry.slot.title}
+                                                </span>
+                                            </button>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                onClick={() => setOpenId(entry.appointment.id)}
+                                                className="flex h-full w-full flex-col overflow-hidden rounded-lg border border-l-4 border-[#EFD6D6] border-l-[#C18080] bg-rose-quartz px-2 py-1 text-left shadow-sm transition-colors hover:bg-[#F4E1E1]"
+                                            >
+                                                <span className="text-[10px] font-semibold text-[#A15F5F] tabular-nums">
+                                                    {entry.appointment.time} · {entry.appointment.durationMinutes} min
+                                                </span>
+                                                <span className="truncate text-xs font-semibold text-charcoal">
+                                                    {entry.appointment.patientName} · {entry.appointment.title}
+                                                </span>
+                                            </button>
+                                        )}
                                     </div>
                                 ))}
                             </div>

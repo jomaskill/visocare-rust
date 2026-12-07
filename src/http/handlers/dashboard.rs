@@ -6,7 +6,9 @@ use laravel::prelude::*;
 use laravel::time::{Timestamp, civil};
 use serde::Serialize;
 
-use crate::models::{Appointment, AppointmentOutcome, Patient, TreatmentPlan, TreatmentPlanStatus, User};
+use crate::models::{
+    Appointment, AppointmentOutcome, Patient, TreatmentPlan, TreatmentPlanStatus, UnlinkedGoogleSlot, User,
+};
 use crate::support::legal_time::TIMEZONE;
 use crate::support::returns::{self, ReturnProjection};
 use crate::support::scheduling::{
@@ -64,6 +66,8 @@ struct Agenda {
     initial_scroll_minute: i32,
     timed: Vec<TimedEntry>,
     all_day: Vec<Card>,
+    /// Google events without a time, after the untimed visits.
+    all_day_slots: Vec<SlotCard>,
 }
 
 #[derive(Serialize)]
@@ -73,7 +77,28 @@ struct TimedEntry {
     height: i32,
     column: usize,
     columns: usize,
-    appointment: Card,
+    #[serde(flatten)]
+    item: TimelineItem,
+}
+
+/// A block on the day's timeline: a visit, or a Google event still
+/// waiting for its patient.
+#[derive(Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+enum TimelineItem {
+    Appointment { appointment: Box<Card> },
+    Slot { slot: SlotCard },
+}
+
+/// An event added straight in Google Agenda that no appointment owns yet,
+/// shown as "A vincular" until the professional links a patient to it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct SlotCard {
+    pub(crate) id: i64,
+    pub(crate) title: String,
+    pub(crate) time: Option<String>,
+    pub(crate) duration_minutes: i16,
 }
 
 /// The counts on the "Pendências" panel, each linking to the list that
@@ -161,9 +186,11 @@ pub async fn show(Authenticated(user): Authenticated<User>, Query(day): Query<Ag
     let mut appointments = on_day(&user, selected).await?;
     appointments.sort_by_key(|appointment| (agenda_group(appointment), appointment.starts_at, appointment.id));
 
+    let slots = unlinked_slots(&user, selected, selected).await?;
+
     let is_today = selected == today;
     let now_minute = is_today.then(|| scheduling::minute_of_day(now.time()));
-    let (timed, all_day) = timeline(appointments, today)?;
+    let (timed, all_day, all_day_slots) = timeline(appointments, slots, today)?;
     let first_timed = timed.iter().map(|entry| entry.top).min();
 
     let agenda = Agenda {
@@ -185,6 +212,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, Query(day): Query<Ag
             .map_or(WORKDAY_START_MINUTE, centered_scroll_minute),
         timed,
         all_day,
+        all_day_slots,
     };
 
     Ok(inertia::render(
@@ -301,6 +329,48 @@ pub(crate) async fn day_cards(user: &User, day: civil::Date, today: civil::Date)
         .collect()
 }
 
+/// The professional's Google events awaiting a patient between two days,
+/// untimed ones first and the rest by start, as PHP's `slotsInRange`
+/// sorted them.
+pub(crate) async fn unlinked_slots(
+    user: &User,
+    start: civil::Date,
+    end: civil::Date,
+) -> laravel::Result<Vec<UnlinkedGoogleSlot>> {
+    let mut slots = UnlinkedGoogleSlot::query()
+        .filter(UnlinkedGoogleSlot::for_user(user))
+        .filter(UnlinkedGoogleSlot::scheduled_on.ge(start))
+        .filter(UnlinkedGoogleSlot::scheduled_on.le(end))
+        .get()
+        .await?;
+    slots.sort_by_key(|slot| (slot.starts_at.is_some(), slot.starts_at, slot.id));
+
+    Ok(slots)
+}
+
+pub(crate) fn slot_card(slot: &UnlinkedGoogleSlot) -> laravel::Result<SlotCard> {
+    Ok(SlotCard {
+        id: slot.id,
+        title: slot.display_title(),
+        time: slot.starts_at.map(clock).transpose()?,
+        duration_minutes: slot_duration(slot),
+    })
+}
+
+/// An event PHP stored without a length lasts an hour on the agenda.
+pub(crate) fn slot_duration(slot: &UnlinkedGoogleSlot) -> i16 {
+    slot.duration_minutes.unwrap_or(60)
+}
+
+/// Where a timed event starts on the timeline, in minutes from midnight.
+pub(crate) fn slot_start_minute(slot: &UnlinkedGoogleSlot) -> laravel::Result<Option<i32>> {
+    Ok(slot
+        .starts_at
+        .map(scheduling::local_time)
+        .transpose()?
+        .map(scheduling::minute_of_day))
+}
+
 /// Appointments of archived patients stay off the agenda, as the PHP
 /// queries' `whereHas('patient')` skips soft-deleted patients.
 async fn on_day(user: &User, day: civil::Date) -> laravel::Result<Vec<Appointment>> {
@@ -316,64 +386,80 @@ fn visible_to(user: &User) -> Condition {
     Appointment::for_user(user) & Appointment::patient.exists_where(Patient::deleted_at.is_null())
 }
 
-/// Splits the day into untimed visits for the all-day lane and timed ones
-/// placed on the timeline, side by side where they overlap.
-fn timeline(appointments: Vec<Appointment>, today: civil::Date) -> laravel::Result<(Vec<TimedEntry>, Vec<Card>)> {
+/// Splits the day into untimed visits and events for the all-day lane and
+/// timed ones placed on the timeline, side by side where they overlap.
+/// Visits come before events, as PHP listed them.
+fn timeline(
+    appointments: Vec<Appointment>,
+    slots: Vec<UnlinkedGoogleSlot>,
+    today: civil::Date,
+) -> laravel::Result<(Vec<TimedEntry>, Vec<Card>, Vec<SlotCard>)> {
     let (timed, untimed): (Vec<_>, Vec<_>) = appointments
         .into_iter()
         .partition(|appointment| !appointment.is_untimed());
+    let (timed_slots, untimed_slots): (Vec<_>, Vec<_>) = slots.into_iter().partition(|slot| slot.starts_at.is_some());
 
     // PHP breaks ties on the block's string key, so `appointment-10` sorts
-    // before `appointment-9`; the index only finds the visit again.
-    let items = timed
-        .iter()
-        .enumerate()
-        .map(|(index, appointment)| {
-            Ok(TimedItem {
-                key: (format!("appointment-{}", appointment.id), index),
-                start_minute: start_minute(appointment)?,
-                duration_minutes: i32::from(appointment.duration_minutes),
-            })
-        })
-        .collect::<laravel::Result<Vec<_>>>()?;
+    // before `appointment-9`; the index only finds the block again.
+    let mut items = Vec::new();
+    let mut blocks = Vec::new();
 
-    let mut placements = vec![None; timed.len()];
+    for appointment in timed {
+        items.push(TimedItem {
+            key: (format!("appointment-{}", appointment.id), blocks.len()),
+            start_minute: start_minute(&appointment)?,
+            duration_minutes: i32::from(appointment.duration_minutes),
+        });
+        blocks.push(TimelineItem::Appointment {
+            appointment: Box::new(card(appointment, today)?),
+        });
+    }
+
+    for slot in &timed_slots {
+        items.push(TimedItem {
+            key: (format!("slot-{}", slot.id), blocks.len()),
+            start_minute: slot_start_minute(slot)?.unwrap_or_default(),
+            duration_minutes: i32::from(slot_duration(slot)),
+        });
+        blocks.push(TimelineItem::Slot { slot: slot_card(slot)? });
+    }
+
+    let mut placements = vec![None; blocks.len()];
 
     for ((_, index), placement) in scheduling::layout(&items) {
         placements[index] = Some(placement);
     }
 
-    let timed = timed
+    let timed = blocks
         .into_iter()
         .zip(placements)
-        .filter_map(|(appointment, placement)| placement.map(|placement| (appointment, placement)))
+        .filter_map(|(item, placement)| placement.map(|placement| (item, placement)))
         .map(
             |(
-                appointment,
+                item,
                 Placement {
                     top,
                     height,
                     column,
                     columns,
                 },
-            )| {
-                Ok(TimedEntry {
-                    top,
-                    height,
-                    column,
-                    columns,
-                    appointment: card(appointment, today)?,
-                })
+            )| TimedEntry {
+                top,
+                height,
+                column,
+                columns,
+                item,
             },
         )
-        .collect::<laravel::Result<_>>()?;
+        .collect();
 
     let all_day = untimed
         .into_iter()
         .map(|appointment| card(appointment, today))
         .collect::<laravel::Result<_>>()?;
+    let all_day_slots = untimed_slots.iter().map(slot_card).collect::<laravel::Result<_>>()?;
 
-    Ok((timed, all_day))
+    Ok((timed, all_day, all_day_slots))
 }
 
 fn card(appointment: Appointment, today: civil::Date) -> laravel::Result<Card> {
