@@ -280,15 +280,20 @@ export function GuardianStep({
 export function SignatureStep({
     action,
     title,
+    subtitle,
     preview,
     electronicTerms,
     dateLine,
+    onBack,
 }: {
     action: string;
     title: string;
+    subtitle?: string | null;
     preview: string;
     electronicTerms: string;
     dateLine: string;
+    /** Returns to the questionnaire, for a document the signer answered. */
+    onBack?: () => void;
 }) {
     const [accepted, setAccepted] = useState(false);
     const { post, processing, errors, transform } = useForm({
@@ -304,7 +309,7 @@ export function SignatureStep({
     return (
         <>
             <div className="rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm">
-                <StepHeader icon={PenLine} title={title} />
+                <StepHeader icon={PenLine} title={title} subtitle={subtitle ?? undefined} />
             </div>
 
             <AgreementPreview html={preview} />
@@ -326,6 +331,16 @@ export function SignatureStep({
 
                 <p className="text-center text-xs text-zinc-400">{processing ? 'Salvando...' : dateLine}</p>
             </div>
+
+            {onBack && (
+                <button
+                    type="button"
+                    onClick={onBack}
+                    className="w-full rounded-2xl bg-zinc-100 py-2.5 text-sm font-medium text-zinc-500 transition-all active:scale-95"
+                >
+                    Voltar
+                </button>
+            )}
         </>
     );
 }

@@ -694,8 +694,13 @@ async fn a_link_signed_with_another_key_or_altered_is_refused(app: Application) 
 async fn types_not_ported_yet_are_not_found(app: Application) -> laravel::Result<()> {
     let patient = challengeable().await?;
 
-    app.get(link_to("anamnese", patient.id)?).await.assert_not_found();
-    app.get(link_to("procedure", 1)?).await.assert_not_found();
+    app.get(link_to("contrato-pagamento-antecipado", patient.id)?)
+        .await
+        .assert_not_found();
+    app.get(link_to("desistencia-interrupcao", patient.id)?)
+        .await
+        .assert_not_found();
+    app.get(link_to("procedure", 999_999)?).await.assert_not_found();
     app.get(link_to("image-authorization", 999_999)?)
         .await
         .assert_not_found();

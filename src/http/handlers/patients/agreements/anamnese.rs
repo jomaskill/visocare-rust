@@ -18,7 +18,7 @@ use crate::support::signing_links::Origin;
 const KIND: PatientAgreementType = PatientAgreementType::Anamnese;
 
 /// Question 11, in the order the form lists and the document prints them.
-const DISEASES: [&str; 10] = [
+pub(crate) const DISEASES: [&str; 10] = [
     "Febre Reumática",
     "Diabetes",
     "Inchaço e dor nas articulações",
@@ -265,7 +265,7 @@ pub async fn store(
 /// present, blank text as `""`, an unanswered question as `null`, and every
 /// disease named.
 #[derive(Default, Serialize)]
-struct Answers {
+pub(crate) struct Answers {
     queixa_principal: String,
     em_tratamento_medico: Option<bool>,
     bom_estado_saude: Option<bool>,
@@ -293,7 +293,7 @@ struct Answers {
 }
 
 impl Answers {
-    fn form_data(&self) -> Value {
+    pub(crate) fn form_data(&self) -> Value {
         serde_json::to_value(self).unwrap_or(Value::Null)
     }
 }

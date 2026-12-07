@@ -1,5 +1,8 @@
 import { BadgeCheck, CircleCheck, Download, Info, Link2Off } from 'lucide-react';
+import { useState } from 'react';
 
+import type { AnamneseAnswers } from '@/components/agreements/anamnese-questionnaire';
+import { AnamneseAnswersStep } from '@/components/public-signing/anamnese-answers';
 import { ImageAuthorizationChoices } from '@/components/public-signing/image-authorization-choices';
 import { StatusCard } from '@/components/public-signing/status-card';
 import {
@@ -32,7 +35,7 @@ interface Actions {
 
 interface Props {
     step: Step;
-    document: { type: string; title: string };
+    document: { type: string; title: string; subtitle: string | null };
     patient: { name: string };
     professional: Professional;
     identity: Identity;
@@ -40,6 +43,10 @@ interface Props {
     relationships: { value: string; label: string }[];
     /** The document as it will be printed, sent only for the signature step. */
     preview: string | null;
+    /** The signer's own questionnaire answers, sent with the signature step. */
+    answers: AnamneseAnswers | null;
+    /** Question 11's diseases, in the order the form lists them. */
+    diseases: string[];
     electronicTerms: string;
     dateLine: string;
     /** Each step's signed endpoint; null once nothing is left to sign. */
@@ -73,6 +80,8 @@ function Current({
     guardian,
     relationships,
     preview,
+    answers,
+    diseases,
     electronicTerms,
     dateLine,
     actions,
@@ -80,6 +89,10 @@ function Current({
     downloadTtlMinutes,
     completedAt,
 }: Props) {
+    // Back from the signature to the questionnaire, which the server lets the
+    // signer answer again...
+    const [revisiting, setRevisiting] = useState(false);
+
     switch (step) {
         case 'already_signed':
             return (
@@ -159,18 +172,36 @@ function Current({
             );
 
         case 'form':
-            return document.type === 'image-authorization' ? (
-                <ImageAuthorizationChoices action={actions.answers} />
-            ) : null;
+            switch (document.type) {
+                case 'image-authorization':
+                    return <ImageAuthorizationChoices action={actions.answers} />;
+                case 'anamnese':
+                    return <AnamneseAnswersStep action={actions.answers} diseases={diseases} initial={null} />;
+                default:
+                    return null;
+            }
 
         case 'signature':
+            if (document.type === 'anamnese' && revisiting) {
+                return (
+                    <AnamneseAnswersStep
+                        action={actions.answers}
+                        diseases={diseases}
+                        initial={answers}
+                        onAnswered={() => setRevisiting(false)}
+                    />
+                );
+            }
+
             return (
                 <SignatureStep
                     action={actions.signature}
                     title={document.title}
+                    subtitle={document.subtitle}
                     preview={preview ?? ''}
                     electronicTerms={electronicTerms}
                     dateLine={dateLine}
+                    onBack={document.type === 'anamnese' ? () => setRevisiting(true) : undefined}
                 />
             );
     }
