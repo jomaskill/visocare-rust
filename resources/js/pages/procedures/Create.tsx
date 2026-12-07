@@ -1,5 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import { ArrowLeft, CalendarDays, Camera, Check, Info, X } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Camera, Check, FileText, Info, X } from 'lucide-react';
 import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { Description, Field, FieldError, Input, Label, Select, Textarea } from '@/components/form';
@@ -21,17 +21,16 @@ interface Props {
     /** The agenda visit the procedure is recorded for, from "Registrar procedimento". */
     appointment: { id: number; procedure_date: string; category: string | null } | null;
     categories: Choice[];
+    /** The categories with a consent term of their own to sign after saving. */
+    agreementCategories: string[];
     paymentMethods: Choice[];
     inks: string[];
     /** Only sent when the return step asks for it with a partial reload. */
     expectedReturn?: string | null;
 }
 
-/**
- * The Livewire wizard's steps that are ported so far. Consent slots in before
- * the return plan, which also holds the summary, as its piece lands.
- */
-const steps = ['Detalhes', 'Fotos', 'Retorno'] as const;
+/** The Livewire wizard's steps; the return plan also holds the summary. */
+const steps = ['Detalhes', 'Fotos', 'Consentimento', 'Retorno'] as const;
 
 const detailFields = [
     'title',
@@ -64,6 +63,7 @@ export default function Create({
     today,
     appointment,
     categories,
+    agreementCategories,
     paymentMethods,
     inks,
     expectedReturn,
@@ -108,7 +108,7 @@ export default function Create({
     }
 
     function planReturn() {
-        setStep(3);
+        setStep(4);
         router.reload({
             only: ['expectedReturn'],
             data: { category: data.category, procedure_date: data.procedure_date },
@@ -474,6 +474,69 @@ export default function Create({
                         <div className="flex gap-3">
                             <button
                                 type="button"
+                                onClick={() => setStep(3)}
+                                className="flex-1 rounded-2xl bg-zinc-100 py-3.5 text-base font-medium text-zinc-600 transition-all active:scale-95"
+                            >
+                                Pular
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setStep(3)}
+                                className="flex-1 rounded-2xl bg-[#C18080] py-3.5 text-base font-medium text-white shadow-sm transition-all active:scale-95"
+                            >
+                                Continuar
+                            </button>
+                        </div>
+                    </>
+                )}
+
+                {step === 3 && (
+                    <>
+                        <div className="space-y-4 rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm">
+                            <div>
+                                <h2 className="font-serif text-base font-semibold text-charcoal">
+                                    Termo de Consentimento
+                                </h2>
+                                <p className="mt-0.5 text-xs text-zinc-400">
+                                    O termo pode ser assinado agora ou após salvar o procedimento
+                                </p>
+                            </div>
+
+                            {agreementCategories.includes(data.category) ? (
+                                <div className="flex items-start gap-3 rounded-xl bg-[#FAF5F5] p-4">
+                                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#DBCAC5]">
+                                        <FileText aria-hidden="true" className="size-4 text-[#C18080]" />
+                                    </span>
+                                    <div>
+                                        <p className="text-sm font-medium text-charcoal">
+                                            Termo disponível para esta categoria
+                                        </p>
+                                        <p className="mt-0.5 text-xs text-zinc-500">
+                                            Após salvar o procedimento, acesse o prontuário do paciente para coletar a
+                                            assinatura digital.
+                                        </p>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="flex items-start gap-3 rounded-xl bg-zinc-50 p-4">
+                                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-zinc-100">
+                                        <Info aria-hidden="true" className="size-4 text-zinc-400" />
+                                    </span>
+                                    <div>
+                                        <p className="text-sm font-medium text-zinc-600">
+                                            Sem termo específico para esta categoria
+                                        </p>
+                                        <p className="mt-0.5 text-xs text-zinc-400">
+                                            {`Nenhum termo de consentimento obrigatório para "${categoryLabel ?? data.category}".`}
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="flex gap-3">
+                            <button
+                                type="button"
                                 onClick={planReturn}
                                 className="flex-1 rounded-2xl bg-zinc-100 py-3.5 text-base font-medium text-zinc-600 transition-all active:scale-95"
                             >
@@ -490,7 +553,7 @@ export default function Create({
                     </>
                 )}
 
-                {step === 3 && (
+                {step === 4 && (
                     <>
                         <div className="space-y-4 rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm">
                             <div>

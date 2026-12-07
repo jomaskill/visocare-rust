@@ -476,6 +476,10 @@ pub fn routes(route: &mut Router) {
                 "/invitations/{invitation}/whatsapp",
                 crate::http::handlers::admin::invitations::whatsapp::show,
             );
+            route.get(
+                "/reports/{bug_report}/attachment",
+                crate::http::handlers::admin::reports::attachment::show,
+            );
         });
 
     route.fallback(async || laravel::abort(404));

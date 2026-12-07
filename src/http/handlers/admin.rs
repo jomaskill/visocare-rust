@@ -5,6 +5,7 @@ use crate::support::legal_time;
 pub mod invitations;
 pub mod leads;
 pub mod network;
+pub mod reports;
 pub mod users;
 
 /// `07/09/2026 19:30` in Brasília time, the PHP `LegalTime::short`.
