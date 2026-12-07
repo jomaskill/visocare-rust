@@ -1,0 +1,161 @@
+{#-
+    The anamnese as a form filled in by hand (`anamnese-print.blade.php`):
+    what an unsigned or `?blank=1` print hands the patient. Answers already
+    given are printed; the rest are empty boxes and lines.
+-#}
+{% extends agreement_layout %}
+
+{% block doc_title %}
+    <h1>Questionário de Saúde — <span style="color:#8B2020">Anamnese</span></h1>
+{% endblock %}
+
+{% block content %}
+    {% set answers = form_data or {} %}
+    {% set d = answers.doencas or {} %}
+    {% set disease_rows = [
+        ['Febre Reumática', 'Diabetes'],
+        ['Inchaço e dor nas articulações', 'Úlcera de estômago ou duodeno'],
+        ['Hepatite', 'Gastrite crônica'],
+        ['Artrite', 'Problema de pressão'],
+        ['Dieta ou jejum frequente', 'Outros'],
+    ] %}
+    {% macro cb(value, expected) %}{% if (expected and value is true) or (not expected and value is false) %}&#9745;{% else %}&#9744;{% endif %}{% endmacro %}
+    {% macro yes_no(value) %}{{ cb(value, true) }} Sim &nbsp;&nbsp;
+        {{ cb(value, false) }} Não{% endmacro %}
+    {% macro fill(value, width) %}{% if value %}{{ value }}{% else %}<span style="display:inline-block;min-width:{{ width }}px;border-bottom:1px solid #777;">&nbsp;</span>{% endif %}{% endmacro %}
+
+    <div class="section">
+        <span class="section-label">1) Queixa principal:</span>
+        {{ fill(answers.queixa_principal, 260) }}
+    </div>
+    <div class="section">
+        <span class="section-label">Sob tratamento médico?</span>
+        {{ yes_no(answers.em_tratamento_medico) }}
+    </div>
+
+    <div class="section">
+        <span class="section-label">2) Bom estado de saúde?</span>
+        {{ yes_no(answers.bom_estado_saude) }}
+    </div>
+
+    <div class="section">
+        <span class="section-label">3) Faz uso de medicamento?</span>
+        {{ yes_no(answers.usa_medicamento) }}
+        <div class="sub-item">
+            <span class="section-label">Qual?</span>
+            {{ fill(answers.qual_medicamento, 200) }}
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">4) Já tomou anestésico?</span>
+        {{ yes_no(answers.tomou_anestesico) }}
+        <div class="sub-item">
+            <span class="section-label">Teve reação inesperada?</span>
+            {{ yes_no(answers.reacao_anestesico) }}
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">5) Tem algum tipo de alergia?</span>
+        {{ yes_no(answers.tem_alergia) }}
+        <div class="sub-item">
+            <span class="section-label">Qual?</span>
+            {{ fill(answers.qual_alergia, 200) }}
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">6) Já tomou remédio que provocou reação inesperada?</span>
+        {{ yes_no(answers.remedio_temperatura_crianca) }}
+        <div class="sub-item">
+            <span class="section-label">Qual?</span>
+            {{ fill(answers.qual_remedio, 200) }}
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">7) Sangra muito ao se cortar ou extrair dente?</span>
+        {{ yes_no(answers.sangra_muito) }}
+    </div>
+
+    <div class="section" style="display:table;width:100%;">
+        <div style="display:table-cell;width:50%;">
+            <span class="section-label">8) Dor no peito após esforço?</span><br>
+            {{ yes_no(answers.dor_no_peito) }}
+        </div>
+        <div style="display:table-cell;width:50%;">
+            <span class="section-label">Já fez alguma cirurgia?</span><br>
+            {{ yes_no(answers.fez_cirurgia) }}
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">9) Usa marcapasso ou válvula cardíaca?</span>
+        {{ yes_no(answers.usa_marcapasso) }}
+    </div>
+
+    <div class="section">
+        <span class="section-label">10) Já teve ou tem sinusite?</span>
+        {{ yes_no(answers.sinusite) }}
+    </div>
+
+    <div class="section">
+        <span class="section-label">11) Tem alguma dessas doenças?</span>
+        <div style="display:table;width:100%;margin-top:5px;border:1px solid #E8DEDE;border-radius:3px;padding:6px 8px;background:#FAFAFA;">
+            {% for row in disease_rows %}
+                <div style="display:table-row;">
+                    {% for disease in row %}
+                        <div style="display:table-cell;width:50%;padding:2px 4px 2px 0;">
+                            {{ cb(d[disease], true) }}
+                            {{ disease }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+        <div class="sub-item" style="margin-top:5px;">
+            <span class="section-label">Doença frequente na família:</span>
+            {{ fill(answers.doenca_familia, 155) }}
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">12) Sente dor de cabeça, mandíbula, ouvido ou na face?</span>
+        {{ yes_no(answers.dor_cabeca_mandibula) }}
+    </div>
+
+    <div class="section">
+        <span class="section-label">13) Dificuldade ou barulho ao abrir a boca?</span>
+        {{ yes_no(answers.dificuldade_abrir_boca) }}
+    </div>
+
+    <div class="section">
+        <span class="section-label">14) Grávida ou amamentando?</span>
+        {{ yes_no(answers.gravida_amamentando) }}
+    </div>
+
+    <div class="section">
+        <span class="section-label">15) Há alguma outra informação importante sobre sua saúde?</span>
+        <div style="margin-top:4px;">
+            {{ fill(answers.info_adicional_saude, 440) }}
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">16) Equipamento especial?</span>
+        {{ fill(answers.equipamento_especial, 290) }}
+    </div>
+
+    <div class="section">
+        <span class="section-label">17) Exames complementares?</span>
+        {{ yes_no(answers.exames_complementares) }}
+    </div>
+
+    <div class="footer-text">
+        <strong>TERMO DE RESPONSABILIDADE</strong> — Declaro que as informações acima foram prestadas com a
+        estrita observância da boa-fé e que reconheço o profissional que realiza esse procedimento é um
+        diagnóstico preciso. Comprometo-me a seguir, rigorosamente, todos os cuidados prescritos e estou ciente
+        que as faltas sem justificativas das consultas são de minha responsabilidade.
+    </div>
+{% endblock %}

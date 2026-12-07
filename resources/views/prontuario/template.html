@@ -1,0 +1,546 @@
+{#-
+    The prontuário (`prontuario/template.blade.php`), printed by Chromium.
+    The footer bar is not in this page: Chromium repeats it from
+    `prontuario.footer`, rendered with the same data.
+
+    Data: patient (name, cpf, phone), professional (name with title,
+    registration, signature_data), generated_at, generated_on, anamnese (the
+    current anamnese's answers, or null), diseases, visits, and procedures
+    (title, category_label, date, price, description, face_marking, returns).
+-#}
+{%- macro yn(value) -%}
+    {%- if value == true -%}Sim{%- elif value == false -%}Não{%- else -%}—{%- endif -%}
+{%- endmacro -%}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        {% include "documents.page-geometry" %}
+
+        body {
+            font-family: 'DejaVu Sans', Arial, sans-serif;
+            font-size: 10px;
+            color: #1a1a1a;
+            background: #ffffff;
+        }
+
+        .watermark {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1000;
+        }
+
+        .watermark-text {
+            position: absolute;
+            top: 42%;
+            left: -10%;
+            width: 130%;
+            font-size: 62px;
+            font-weight: 900;
+            color: #C18080;
+            opacity: 0.04;
+            letter-spacing: 12px;
+            text-align: center;
+            text-transform: uppercase;
+            transform: rotate(-35deg);
+            white-space: nowrap;
+        }
+
+        .top-bar {
+            background: #2C2C2C;
+            height: 6px;
+            width: 100%;
+        }
+
+        /* ── Header ── */
+
+        .header {
+            display: table;
+            width: 100%;
+            margin-bottom: 18px;
+            padding-bottom: 14px;
+            border-bottom: 1.5px solid #E8DEDE;
+        }
+
+        .header-brand {
+            display: table-cell;
+            vertical-align: middle;
+            width: 50%;
+        }
+
+        .brand-name {
+            font-size: 17px;
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: #2C2C2C;
+            text-transform: uppercase;
+        }
+
+        .brand-name span { color: #C18080; }
+
+        .brand-tagline {
+            font-size: 7.5px;
+            color: #999;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+
+        .header-meta {
+            display: table-cell;
+            vertical-align: middle;
+            text-align: right;
+            width: 50%;
+        }
+
+        .header-meta-label {
+            font-size: 7px;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .header-meta-value {
+            font-size: 9.5px;
+            color: #555;
+            margin-top: 1px;
+        }
+
+        /* ── Doc title ── */
+
+        .doc-title {
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .doc-title h1 {
+            font-size: 14px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            color: #2C2C2C;
+        }
+
+        .doc-title h1 span { color: #8B0000; }
+
+        .doc-title p {
+            font-size: 8px;
+            color: #999;
+            letter-spacing: 0.5px;
+            margin-top: 3px;
+        }
+
+        /* ── Patient box ── */
+
+        .patient-box {
+            background: #FAF5F5;
+            border: 1px solid #E8DEDE;
+            border-left: 3px solid #C18080;
+            border-radius: 4px;
+            padding: 8px 12px;
+            margin-bottom: 16px;
+            display: table;
+            width: 100%;
+        }
+
+        .patient-box-cell {
+            display: table-cell;
+            vertical-align: middle;
+        }
+
+        .patient-box-cell + .patient-box-cell {
+            text-align: right;
+            width: 40%;
+        }
+
+        .patient-label {
+            font-size: 7px;
+            color: #C18080;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .patient-name {
+            font-size: 12px;
+            font-weight: 700;
+            color: #2C2C2C;
+            margin-top: 1px;
+        }
+
+        .patient-info {
+            font-size: 8.5px;
+            color: #666;
+            margin-top: 1px;
+        }
+
+        /* ── Section headings ── */
+
+        .section-heading {
+            background: #2C2C2C;
+            color: #fff;
+            font-size: 8px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            padding: 5px 10px;
+            border-radius: 3px;
+            margin-bottom: 10px;
+            margin-top: 16px;
+        }
+
+        .procedure-heading {
+            background: #FAF5F5;
+            border: 1px solid #E8DEDE;
+            border-left: 3px solid #C18080;
+            border-radius: 3px;
+            padding: 7px 10px;
+            margin-bottom: 8px;
+            margin-top: 14px;
+            display: table;
+            width: 100%;
+        }
+
+        .procedure-heading-cell {
+            display: table-cell;
+            vertical-align: middle;
+        }
+
+        .procedure-heading-cell + .procedure-heading-cell {
+            text-align: right;
+            width: 35%;
+        }
+
+        .procedure-title {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #2C2C2C;
+        }
+
+        .procedure-category {
+            font-size: 7.5px;
+            color: #C18080;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 1px;
+        }
+
+        .procedure-date {
+            font-size: 8.5px;
+            color: #777;
+        }
+
+        .procedure-price {
+            font-size: 8px;
+            color: #aaa;
+            margin-top: 2px;
+        }
+
+        /* ── Anamnese items ── */
+
+        .q-item {
+            margin-bottom: 6px;
+            line-height: 1.55;
+            color: #333;
+        }
+
+        .q-label {
+            font-weight: 700;
+            color: #2C2C2C;
+        }
+
+        /* ── Procedure content ── */
+
+        .proc-description {
+            background: #FAFAFA;
+            border: 1px solid #eee;
+            border-radius: 3px;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+            font-size: 10px;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .returns-heading {
+            font-size: 8px;
+            font-weight: 700;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 4px;
+        }
+
+        .return-item {
+            border-left: 2px solid #E8DEDE;
+            padding-left: 8px;
+            margin-bottom: 5px;
+            font-size: 9.5px;
+            color: #444;
+            line-height: 1.55;
+        }
+
+        .return-date {
+            font-weight: 700;
+            color: #2C2C2C;
+        }
+
+        /* ── Signature ── */
+
+        .signature-section {
+            margin-top: 24px;
+            padding-top: 16px;
+            border-top: 1px dashed #E0D4D4;
+            display: table;
+            width: 100%;
+        }
+
+        .signature-meta {
+            display: table-cell;
+            vertical-align: bottom;
+            font-size: 10px;
+            color: #444;
+            padding-bottom: 6px;
+        }
+
+        .signature-box {
+            display: table-cell;
+            text-align: center;
+            width: 50%;
+        }
+
+        .signature-img {
+            display: block;
+            margin: 0 auto 4px;
+            max-height: 60px;
+            max-width: 240px;
+        }
+
+        .signature-line {
+            border-top: 1.5px solid #2C2C2C;
+            width: 100%;
+            margin-bottom: 4px;
+        }
+
+        .signature-name {
+            font-size: 9.5px;
+            font-weight: 700;
+            color: #2C2C2C;
+        }
+
+        .signature-detail {
+            font-size: 8px;
+            color: #888;
+            margin-top: 1px;
+        }
+
+        /* ── Visits table ── */
+
+        .visits-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 8px;
+            font-size: 9px;
+        }
+
+        .visits-table th {
+            background: #F0E8E8;
+            color: #2C2C2C;
+            font-weight: 700;
+            padding: 4px 8px;
+            text-align: left;
+            font-size: 7.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .visits-table td {
+            padding: 4px 8px;
+            border-bottom: 1px solid #F5F0F0;
+            color: #444;
+        }
+
+        .visits-table tr:last-child td {
+            border-bottom: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="watermark">
+        <div class="watermark-text">PRONTUÁRIO</div>
+    </div>
+
+    <div class="top-bar"></div>
+
+    <div class="page">
+
+        <div class="header">
+            <div class="header-brand">
+                <div class="brand-name">VISO <span>Care</span></div>
+                <div class="brand-tagline">Gestão de Procedimentos Estéticos</div>
+            </div>
+            <div class="header-meta">
+                <div class="header-meta-label">Emitido em</div>
+                <div class="header-meta-value">{{ generated_at }}</div>
+                <div class="header-meta-label" style="margin-top:4px;">Profissional</div>
+                <div class="header-meta-value">{{ professional.name }}</div>
+                {% if professional.registration %}
+                    <div class="header-meta-label" style="margin-top:2px;">Registro profissional</div>
+                    <div class="header-meta-value">{{ professional.registration }}</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="doc-title">
+            <h1>Prontuário <span>do Paciente</span></h1>
+            <p>Documento gerado em {{ generated_on }}</p>
+        </div>
+
+        <div class="patient-box">
+            <div class="patient-box-cell">
+                <div class="patient-label">Paciente</div>
+                <div class="patient-name">{{ patient.name }}</div>
+                {% if patient.cpf %}
+                    <div class="patient-info">CPF: {{ patient.cpf }}</div>
+                {% endif %}
+                {% if patient.phone %}
+                    <div class="patient-info">Tel: {{ patient.phone }}</div>
+                {% endif %}
+            </div>
+            <div class="patient-box-cell">
+                <div class="patient-label">Procedimentos incluídos</div>
+                <div class="patient-name" style="font-size:14px;">{{ procedures|length }}</div>
+                <div class="patient-info">{{ 'procedimento' if procedures|length == 1 else 'procedimentos' }}</div>
+            </div>
+        </div>
+
+        {# ── ANAMNESE ── #}
+        {% if anamnese %}
+            {% set f = anamnese %}
+
+            <div class="section-heading">Anamnese — Questionário de Saúde</div>
+
+            {% if visits %}
+                <table class="visits-table" style="margin-bottom:10px;">
+                    <tr>
+                        {% for visit in visits %}<th>{{ visit.date }}</th>{% endfor %}
+                    </tr>
+                    <tr>
+                        {% for visit in visits %}<td>{{ visit.value }}</td>{% endfor %}
+                    </tr>
+                </table>
+            {% endif %}
+
+            <div class="q-item"><span class="q-label">1) Queixa principal:</span> {{ '—' if f.queixa_principal is none else f.queixa_principal }} &nbsp;&nbsp; <span class="q-label">Sob tratamento médico?</span> {{ yn(f.em_tratamento_medico) }}</div>
+            <div class="q-item"><span class="q-label">2) Bom estado de saúde?</span> {{ yn(f.bom_estado_saude) }}</div>
+            <div class="q-item">
+                <span class="q-label">3) Faz uso de medicamento?</span> {{ yn(f.usa_medicamento) }}
+                {% if f.usa_medicamento and f.qual_medicamento %} — {{ f.qual_medicamento }} {% endif %}
+            </div>
+            <div class="q-item">
+                <span class="q-label">4) Já tomou anestésico?</span> {{ yn(f.tomou_anestesico) }}
+                {% if f.tomou_anestesico %} &nbsp;&nbsp; <span class="q-label">Reação inesperada?</span> {{ yn(f.reacao_anestesico) }} {% endif %}
+            </div>
+            <div class="q-item">
+                <span class="q-label">5) Tem alguma alergia?</span> {{ yn(f.tem_alergia) }}
+                {% if f.tem_alergia and f.qual_alergia %} — {{ f.qual_alergia }} {% endif %}
+            </div>
+            <div class="q-item">
+                <span class="q-label">6) Remédio para temperatura na infância?</span> {{ yn(f.remedio_temperatura_crianca) }}
+                {% if f.remedio_temperatura_crianca and f.qual_remedio %} — {{ f.qual_remedio }} {% endif %}
+            </div>
+            <div class="q-item"><span class="q-label">7) Sangra muito ao se cortar ou extrair dente?</span> {{ yn(f.sangra_muito) }}</div>
+            <div class="q-item">
+                <span class="q-label">8) Dor no peito após esforço?</span> {{ yn(f.dor_no_peito) }} &nbsp;&nbsp;
+                <span class="q-label">Já fez cirurgia?</span> {{ yn(f.fez_cirurgia) }}
+            </div>
+            <div class="q-item"><span class="q-label">9) Usa marcapasso ou válvula cardíaca?</span> {{ yn(f.usa_marcapasso) }}</div>
+            <div class="q-item"><span class="q-label">10) Já teve ou tem sinusite?</span> {{ yn(f.sinusite) }}</div>
+            <div class="q-item">
+                <span class="q-label">11) Doenças:</span> {{ diseases or 'Nenhuma' }}
+                {% if f.doenca_familia %} &nbsp; <span class="q-label">Família:</span> {{ f.doenca_familia }} {% endif %}
+            </div>
+            <div class="q-item"><span class="q-label">12) Dor de cabeça/mandíbula/face?</span> {{ yn(f.dor_cabeca_mandibula) }}</div>
+            <div class="q-item"><span class="q-label">13) Dificuldade ou barulho ao abrir a boca?</span> {{ yn(f.dificuldade_abrir_boca) }}</div>
+            <div class="q-item"><span class="q-label">14) Grávida ou amamentando?</span> {{ yn(f.gravida_amamentando) }}</div>
+            {% if f.info_adicional_saude %}
+                <div class="q-item"><span class="q-label">15) Informação adicional:</span> {{ f.info_adicional_saude }}</div>
+            {% endif %}
+            {% if f.equipamento_especial %}
+                <div class="q-item"><span class="q-label">16) Equipamento especial:</span> {{ f.equipamento_especial }}</div>
+            {% endif %}
+            <div class="q-item"><span class="q-label">17) Exames complementares?</span> {{ yn(f.exames_complementares) }}</div>
+        {% endif %}
+
+        {# ── PROCEDURES ── #}
+        {% if procedures %}
+            <div class="section-heading">Procedimentos Realizados</div>
+
+            {% for procedure in procedures %}
+                <div class="procedure-heading">
+                    <div class="procedure-heading-cell">
+                        <div class="procedure-title">{{ procedure.title }}</div>
+                        <div class="procedure-category">{{ procedure.category_label }}</div>
+                    </div>
+                    <div class="procedure-heading-cell">
+                        <div class="procedure-date">{{ procedure.date }}</div>
+                        {% if procedure.price %}
+                            <div class="procedure-price">{{ procedure.price }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if procedure.description %}
+                    <div class="proc-description">{{ procedure.description }}</div>
+                {% endif %}
+
+                {% with face_marking = procedure.face_marking %}
+                    {% include "agreements.procedure.face-marking" %}
+                {% endwith %}
+
+                {% if procedure.returns %}
+                    <div style="margin-bottom: 10px;">
+                        <div class="returns-heading">Retornos ({{ procedure.returns|length }})</div>
+                        {% for visit in procedure.returns %}
+                            <div class="return-item">
+                                <span class="return-date">{{ visit.date }}</span>
+                                {% if visit.notes %} — {{ visit.notes }} {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+
+        {# ── PROFESSIONAL SIGNATURE ── #}
+        <div class="signature-section">
+            <div class="signature-meta">
+                {{ generated_on }}
+            </div>
+            <div class="signature-box">
+                {% if professional.signature_data %}
+                    <img class="signature-img" src="{{ professional.signature_data }}" alt="Assinatura profissional" />
+                {% else %}
+                    <div style="height: 60px;"></div>
+                {% endif %}
+                <div class="signature-line"></div>
+                <div class="signature-name">
+                    {{ professional.name }}
+                </div>
+                {% if professional.registration %}
+                    <div class="signature-detail">{{ professional.registration }}</div>
+                {% endif %}
+                <div class="signature-detail">Profissional Responsável</div>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>

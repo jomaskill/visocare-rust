@@ -1046,7 +1046,7 @@ async fn render(
 
 /// What every document view is handed: the patient, the professional who
 /// generated it, and the choices filled in.
-fn document_data(patient: &Patient, professional: &User, form_data: &Value) -> Value {
+pub fn document_data(patient: &Patient, professional: &User, form_data: &Value) -> Value {
     json!({
         "patient": {
             "id": patient.id,

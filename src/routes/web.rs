@@ -95,6 +95,16 @@ pub fn routes(route: &mut Router) {
         .get("/auth/google/callback", crate::http::handlers::google_oauth::store)
         .middleware(Throttle::per_minute(10).bucket("google-oauth"));
 
+    // Google posts here with no CSRF token; the channel token in its headers
+    // is what authenticates the ping.
+    route
+        .post(
+            "/webhooks/google-calendar",
+            crate::http::handlers::google_calendar_webhook::store,
+        )
+        .without_middleware::<laravel::http::middleware::PreventRequestForgery>()
+        .middleware(Throttle::per_minute(120).bucket("google-calendar-webhook"));
+
     route
         .get("/convite", crate::http::handlers::invite_registration::create)
         .middleware(laravel::http::middleware::ValidateSignature)
@@ -145,6 +155,14 @@ pub fn routes(route: &mut Router) {
             patients::contacts::destroy,
         );
         route.put("/patients/{patient}/follow-up", patients::follow_up::update);
+        route.get(
+            "/patients/{patient}/prontuario",
+            crate::http::handlers::patients::prontuario::create,
+        );
+        route.get(
+            "/patients/{patient}/prontuario/pdf",
+            crate::http::handlers::patients::prontuario::show,
+        );
         route.post("/patients/{patient}/archive", patients::archive::store);
         route.get(
             "/patients/{patient}/agreements/anamnese",
@@ -332,6 +350,7 @@ pub fn routes(route: &mut Router) {
         route.get("/treatment-plans", treatment_plans::index);
         route.get("/gallery", crate::http::handlers::gallery::index);
         route.get("/documents", crate::http::handlers::documents::index);
+        route.get("/print/{type}/{model_id}", crate::http::handlers::print::show);
         route.get("/agenda", crate::http::handlers::agenda::index);
         route.post(
             "/appointments/{appointment}/moves",
@@ -347,6 +366,14 @@ pub fn routes(route: &mut Router) {
             treatment_plans::copies::store,
         );
         route.get("/treatment-plans/{treatment_plan}/edit", treatment_plans::edit);
+        route.get(
+            "/treatment-plans/{treatment_plan}/pdf",
+            crate::http::handlers::treatment_plans::pdf::show,
+        );
+        route.post(
+            "/treatment-plans/{treatment_plan}/pdf",
+            crate::http::handlers::treatment_plans::pdf::store,
+        );
         route.post(
             "/treatment-plans/{treatment_plan}/link",
             crate::http::handlers::treatment_plans::links::store,

@@ -244,7 +244,7 @@ async fn render(
     laravel::resolve::<PdfRenderer>().await?.render(document, data).await
 }
 
-fn document_data(procedure: &Procedure, patient: &Patient, professional: &User) -> Value {
+pub fn document_data(procedure: &Procedure, patient: &Patient, professional: &User) -> Value {
     json!({
         "procedure": {
             "id": procedure.id,

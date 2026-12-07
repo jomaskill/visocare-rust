@@ -8,6 +8,7 @@
 //! only the client secret and the matching PKCE verifier could obtain.
 
 pub mod calendar;
+pub mod events;
 pub mod oauth;
 
 pub use calendar::CalendarError;

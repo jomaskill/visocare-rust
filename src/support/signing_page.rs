@@ -17,8 +17,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::models::{
-    GuardianRelationship, IdentityChallengeOutcome, Patient, PatientAgreement, PatientAgreementType, Procedure,
-    SignatureEvent, SignatureProvenance, SignerRole, SigningChannel, SigningLinkIssuance, User,
+    GuardianRelationship, IdentityChallengeOutcome, Patient, PatientAgreement, PatientAgreementType, PendingSignature,
+    Procedure, SignatureEvent, SignatureProvenance, SignerRole, SigningChannel, SigningLinkIssuance, User,
 };
 use crate::support::patient_agreements::{self, Guardian};
 use crate::support::signatures::evidence::{Signable, SignatureRequest};
@@ -62,11 +62,7 @@ impl SigningPageSettings {
 }
 
 /// A document the page can take a signature on, by the route's `type`
-/// segment. Types not ported yet answer `404`: the withdrawal term
-/// (`desistencia-interrupcao`) joins `ServiceContract` as another prepared
-/// draft, and the prepaid contract (`contrato-pagamento-antecipado`) is a
-/// prepared draft the professional co-signs, signed through
-/// `CoSigner::from_pending` and `sign_with_co_signer`.
+/// segment.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Document {
     ImageAuthorization,
@@ -75,6 +71,12 @@ pub enum Document {
     Procedure,
     /// The service contract the clinic prepared, addressed by the draft's id.
     ServiceContract,
+    /// The withdrawal / interruption term the clinic prepared, addressed by
+    /// the draft's id.
+    WithdrawalTerm,
+    /// The prepaid contract the clinic generated and the professional
+    /// already signed, addressed by the contract's id.
+    PrepaidContract,
 }
 
 impl Document {
@@ -84,6 +86,8 @@ impl Document {
             "anamnese" => Some(Self::Anamnese),
             "procedure" => Some(Self::Procedure),
             "contrato-prestacao-servicos" => Some(Self::ServiceContract),
+            "desistencia-interrupcao" => Some(Self::WithdrawalTerm),
+            "contrato-pagamento-antecipado" => Some(Self::PrepaidContract),
             _ => None,
         }
     }
@@ -94,6 +98,8 @@ impl Document {
             Self::Anamnese => "anamnese",
             Self::Procedure => "procedure",
             Self::ServiceContract => "contrato-prestacao-servicos",
+            Self::WithdrawalTerm => "desistencia-interrupcao",
+            Self::PrepaidContract => "contrato-pagamento-antecipado",
         }
     }
 
@@ -104,6 +110,8 @@ impl Document {
             Self::Anamnese => Some(PatientAgreementType::Anamnese),
             Self::Procedure => None,
             Self::ServiceContract => Some(PatientAgreementType::ContratoPrestacaoServicos),
+            Self::WithdrawalTerm => Some(PatientAgreementType::DesistenciaInterrupcao),
+            Self::PrepaidContract => Some(PatientAgreementType::ContratoPagamentoAntecipado),
         }
     }
 
@@ -114,7 +122,23 @@ impl Document {
             Self::Anamnese => "Assinar Anamnese",
             Self::Procedure => "Termo de Consentimento",
             Self::ServiceContract => "Contrato de Prestação de Serviços",
+            Self::WithdrawalTerm => "Desistência / Interrupção de Tratamento",
+            Self::PrepaidContract => "Contrato com Pagamento Antecipado",
         }
+    }
+
+    /// The line under the signature step's title, when the document itself
+    /// says nothing more specific.
+    pub fn hint(self) -> Option<&'static str> {
+        match self {
+            Self::PrepaidContract => Some("Leia todo o contrato antes de assinar"),
+            _ => None,
+        }
+    }
+
+    /// Whether the professional signs too, before the patient does.
+    pub fn is_co_signed(self) -> bool {
+        self == Self::PrepaidContract
     }
 
     /// Whether the signer answers something before the signature, rather
@@ -151,10 +175,13 @@ impl Subject {
                 let patient_id = procedure.patient_id;
                 (Self::Procedure(procedure), patient_id)
             }
-            Document::ServiceContract => {
+            Document::ServiceContract | Document::WithdrawalTerm | Document::PrepaidContract => {
+                let Some(kind) = document.kind() else {
+                    return Ok(None);
+                };
                 let draft = PatientAgreement::query()
                     .filter(PatientAgreement::id.eq(model_id))
-                    .filter(PatientAgreement::kind.eq(PatientAgreementType::ContratoPrestacaoServicos))
+                    .filter(PatientAgreement::kind.eq(kind))
                     .first()
                     .await?;
                 let Some(draft) = draft else {
@@ -182,6 +209,9 @@ pub enum LinkStatus {
     /// The clinic cancelled the link before it expired.
     Revoked,
     AlreadySigned,
+    /// A co-signed contract the professional has no signature waiting on, so
+    /// the patient alone cannot complete it.
+    ProfessionalSignatureMissing,
     Open,
 }
 
@@ -197,6 +227,9 @@ pub struct SigningLink {
     pub expires_at: Option<Timestamp>,
     pub issuance_id: Option<i64>,
     pub status: LinkStatus,
+    /// The professional's signature applied when a co-signed contract was
+    /// generated, waiting for the patient's.
+    pub professional_signature: Option<PendingSignature>,
 }
 
 /// Resolves a link: the document it points at, whether its issuance was
@@ -233,6 +266,7 @@ pub async fn open(
         expires_at,
         issuance_id: None,
         status: LinkStatus::Open,
+        professional_signature: None,
     };
 
     match issuance {
@@ -256,6 +290,19 @@ pub async fn open(
 
     if link.is_signed().await? {
         link.status = LinkStatus::AlreadySigned;
+
+        return Ok(link);
+    }
+
+    // A contract the professional never signed cannot be completed by the
+    // patient alone, so the page says so before asking them for anything.
+    if let (true, Subject::Draft(draft)) = (document.is_co_signed(), &link.subject) {
+        link.professional_signature =
+            patient_agreements::pending_professional_signature(draft, &link.professional).await?;
+
+        if link.professional_signature.is_none() {
+            link.status = LinkStatus::ProfessionalSignatureMissing;
+        }
     }
 
     Ok(link)
@@ -283,11 +330,17 @@ impl SigningLink {
             (Subject::Procedure(procedure), _) => {
                 Ok(procedure_agreements::preview(procedure, &self.patient, &self.professional)?.unwrap_or_default())
             }
-            (_, Some(kind)) => patient_agreements::preview(
+            // The image applied when the contract was generated, not whatever
+            // the account happens to hold today...
+            (_, Some(kind)) => patient_agreements::preview_with(
                 kind,
                 &self.patient,
                 &self.professional,
                 self.form_data(answers).as_ref().unwrap_or(&Value::Null),
+                match &self.professional_signature {
+                    Some(pending) => serde_json::json!({ "professional_signature": pending.signature_data }),
+                    None => Value::Null,
+                },
             ),
             (_, None) => Ok(String::new()),
         }
@@ -438,6 +491,7 @@ impl Completion {
 pub enum Step {
     Revoked,
     AlreadySigned,
+    ProfessionalSignatureMissing,
     Identity,
     BlockedMinor,
     Guardian,
@@ -452,6 +506,7 @@ pub fn step(link: &SigningLink, progress: &Progress) -> laravel::Result<Step> {
     match link.status {
         LinkStatus::Revoked => return Ok(Step::Revoked),
         LinkStatus::AlreadySigned => return Ok(Step::AlreadySigned),
+        LinkStatus::ProfessionalSignatureMissing => return Ok(Step::ProfessionalSignatureMissing),
         LinkStatus::Open => {}
     }
 
@@ -711,7 +766,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_ported_types_open() {
+    fn only_known_types_open() {
         assert_eq!(
             Document::from_segment("image-authorization"),
             Some(Document::ImageAuthorization)
@@ -722,8 +777,15 @@ mod tests {
             Document::from_segment("contrato-prestacao-servicos"),
             Some(Document::ServiceContract)
         );
-        assert_eq!(Document::from_segment("contrato-pagamento-antecipado"), None);
-        assert_eq!(Document::from_segment("desistencia-interrupcao"), None);
+        assert_eq!(
+            Document::from_segment("desistencia-interrupcao"),
+            Some(Document::WithdrawalTerm)
+        );
+        assert_eq!(
+            Document::from_segment("contrato-pagamento-antecipado"),
+            Some(Document::PrepaidContract)
+        );
+        assert_eq!(Document::from_segment("contrato-servicos"), None);
         assert_eq!(Document::ImageAuthorization.segment(), "image-authorization");
     }
 
@@ -734,6 +796,8 @@ mod tests {
             Document::Anamnese,
             Document::Procedure,
             Document::ServiceContract,
+            Document::WithdrawalTerm,
+            Document::PrepaidContract,
         ] {
             assert_eq!(Document::from_segment(document.segment()), Some(document));
         }

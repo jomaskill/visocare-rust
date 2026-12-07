@@ -77,6 +77,7 @@ pub async fn store(
         google_needs_review_at: None::<Timestamp>,
     })
     .await?;
+    crate::jobs::google_calendar::ExportAppointmentToGoogle::dispatch_for(&appointment).await?;
 
     inertia::flash("toast", moved_message(&appointment)?)?;
 

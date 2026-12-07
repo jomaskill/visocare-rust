@@ -96,7 +96,7 @@ pub async fn store(
     let starts_at = input.starts_at()?;
     let clash = overlapping(&user, &input, starts_at, None).await?;
 
-    create!(Appointment {
+    let appointment = create!(Appointment {
         user: &user,
         patient: &patient,
         scheduled_on: input.scheduled_on,
@@ -108,6 +108,7 @@ pub async fn store(
         google_sync_pending_at: laravel::now(),
     })
     .await?;
+    crate::jobs::google_calendar::ExportAppointmentToGoogle::dispatch_for(&appointment).await?;
 
     saved(clash)
 }
@@ -197,6 +198,7 @@ pub async fn update(
         google_needs_review_at: None::<Timestamp>,
     })
     .await?;
+    crate::jobs::google_calendar::ExportAppointmentToGoogle::dispatch_for(&appointment).await?;
 
     saved(clash)
 }
