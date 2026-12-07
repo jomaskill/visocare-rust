@@ -31,15 +31,6 @@ pub async fn purge_expired_patient_records(
         }
 
         let id = patient.id;
-
-        if erasure::has_google_calendar_events(&patient).await? {
-            console.line(format!(
-                "Paciente #{id} — mantido: tem eventos no Google Agenda, que este app ainda não apaga"
-            ));
-
-            continue;
-        }
-
         let until = ends_at.map_or_else(
             || "sem documentos assinados".to_owned(),
             |ends_at| ends_at.strftime("%d/%m/%Y").to_string(),

@@ -1,14 +1,18 @@
-use app::actions::erasure::{self, PatientHasGoogleCalendarEvents, PatientRecordsAreRetained};
+use app::actions::erasure::{self, PatientRecordsAreRetained};
+use app::jobs::google_calendar::DeleteGoogleEventsForErasedPatient;
 use app::models::{
-    Appointment, Patient, PatientAgreement, PatientAgreementType, PatientContact, PatientErasure, Procedure,
-    ProcedureAgreement, SignatureEvent, User,
+    Appointment, AppointmentRemoval, GoogleCalendarConnection, GoogleCalendarConnectionStatus, Patient,
+    PatientAgreement, PatientAgreementType, PatientContact, PatientErasure, Procedure, ProcedureAgreement,
+    SignatureEvent, User,
 };
 use app::support::retention;
 use app::support::storage::DOCUMENTS;
-use laravel::model::create;
-use laravel::storage;
+use laravel::http::Method;
+use laravel::http::client;
+use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
+use laravel::{queue, storage};
 
 fn at(moment: &str) -> Timestamp {
     moment.parse().expect("a valid timestamp")
@@ -154,31 +158,260 @@ async fn a_code_from_a_lawfully_erased_document_is_answered_honestly(app: Applic
     Ok(())
 }
 
-#[laravel::test]
-async fn purging_waits_while_google_calendar_events_are_left_to_delete(app: Application) -> laravel::Result<()> {
-    let user = User::factory().create().await?;
-    let patient = create!(Patient::factory().archived() { user: &user }).await?;
+const CALENDAR: &str = "cal-purge@group.calendar.google.com";
+const EVENTS_URL: &str =
+    "https://www.googleapis.com/calendar/v3/calendars/cal-purge%40group.calendar.google.com/events";
+
+fn google_configured() -> Application {
+    app::testing::configure()
+        .with_env("GOOGLE_CLIENT_ID", "test-client-id.apps.googleusercontent.com")
+        .with_env("GOOGLE_CLIENT_SECRET", "test-client-secret")
+        .create()
+}
+
+async fn connected(user: &User) -> laravel::Result<GoogleCalendarConnection> {
+    create!(GoogleCalendarConnection::factory() {
+        user_id: user.id,
+        google_calendar_id: CALENDAR,
+    })
+    .await
+}
+
+async fn exported(user: &User, patient: &Patient, event_id: &str) -> laravel::Result<Appointment> {
     create!(Appointment::factory() {
-        user: &user,
-        patient: &patient,
-        google_event_id: "visocare1v123",
+        user: user,
+        patient: patient,
+        google_calendar_id: CALENDAR,
+        google_event_id: event_id,
+    })
+    .await
+}
+
+async fn removed(user: &User, patient: &Patient, event_id: &str) -> laravel::Result<AppointmentRemoval> {
+    create!(AppointmentRemoval::factory() {
+        user_id: user.id,
+        patient: patient,
+        procedure_id: None::<i64>,
+        google_event_id: event_id,
+    })
+    .await
+}
+
+fn deletion(user: &User, event_ids: &[&str]) -> DeleteGoogleEventsForErasedPatient {
+    DeleteGoogleEventsForErasedPatient {
+        user_id: user.id,
+        calendar_id: CALENDAR.to_owned(),
+        event_ids: event_ids.iter().map(|id| (*id).to_owned()).collect(),
+    }
+}
+
+#[laravel::test]
+async fn purging_a_patient_with_exported_appointments_queues_their_google_deletion(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    connected(&user).await?;
+    let patient = create!(Patient::factory().challengeable().archived() { user: &user }).await?;
+    exported(&user, &patient, "event-1").await?;
+    exported(&user, &patient, "event-2").await?;
+    let other = create!(Patient::factory() { user: &user }).await?;
+    exported(&user, &other, "event-other").await?;
+    let queue = queue::fake();
+
+    erasure::purge(patient.clone(), None).await?;
+
+    app.assert_model_missing(&patient).await;
+    queue.assert_pushed_times::<DeleteGoogleEventsForErasedPatient>(1);
+    queue.assert_pushed_where::<DeleteGoogleEventsForErasedPatient>(|job| {
+        job.user_id == user.id && job.calendar_id == CALENDAR && job.event_ids == ["event-1", "event-2"]
+    });
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn purging_a_patient_with_no_exported_appointments_queues_nothing(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    connected(&user).await?;
+    let patient = create!(Patient::factory().challengeable().archived() { user: &user }).await?;
+    create!(Appointment::factory() { user: &user, patient: &patient }).await?;
+    let queue = queue::fake();
+
+    erasure::purge(patient, None).await?;
+
+    queue.assert_not_pushed::<DeleteGoogleEventsForErasedPatient>();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn purging_queues_the_event_of_an_appointment_already_removed(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    connected(&user).await?;
+    let patient = create!(Patient::factory().challengeable().archived() { user: &user }).await?;
+    removed(&user, &patient, "orphaned-removal-event").await?;
+    let queue = queue::fake();
+
+    erasure::purge(patient, None).await?;
+
+    queue.assert_pushed_where::<DeleteGoogleEventsForErasedPatient>(|job| {
+        job.user_id == user.id && job.calendar_id == CALENDAR && job.event_ids == ["orphaned-removal-event"]
+    });
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_removed_event_without_a_connection_queues_nothing(_app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let patient = create!(Patient::factory().challengeable().archived() { user: &user }).await?;
+    removed(&user, &patient, "orphaned-removal-event").await?;
+    let queue = queue::fake();
+
+    erasure::purge(patient, None).await?;
+
+    queue.assert_not_pushed::<DeleteGoogleEventsForErasedPatient>();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_deletion_job_deletes_each_event_at_google(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    connected(&user).await?;
+    let http = client::fake()
+        .with("calendar/v3/calendars/*/events/*", 204)
+        .prevent_stray_requests();
+
+    app.job(deletion(&user, &["event-1", "event-2"]))
+        .await
+        .assert_succeeded();
+
+    http.assert_sent_count(2);
+    for event_id in ["event-1", "event-2"] {
+        http.assert_sent(|request| {
+            request.method() == Method::DELETE
+                && request.url() == format!("{EVENTS_URL}/{event_id}")
+                && request.has_header("authorization", "Bearer access-token")
+        });
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn events_google_no_longer_has_count_as_deleted(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    connected(&user).await?;
+    let http = client::fake()
+        .with("calendar/v3/calendars/*/events/event-1", 404)
+        .with("calendar/v3/calendars/*/events/event-2", 410)
+        .prevent_stray_requests();
+
+    app.job(deletion(&user, &["event-1", "event-2"]))
+        .await
+        .assert_succeeded();
+
+    http.assert_sent_count(2);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_failed_deletion_fails_the_job_for_a_retry(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    connected(&user).await?;
+    let _http = client::fake()
+        .with("calendar/v3/calendars/*/events/*", 500)
+        .prevent_stray_requests();
+
+    app.job(deletion(&user, &["event-1"])).await.assert_failed();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_paused_connection_releases_the_deletion_for_an_hour(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    create!(GoogleCalendarConnection::factory() {
+        user_id: user.id,
+        google_calendar_id: CALENDAR,
+        status: GoogleCalendarConnectionStatus::Paused,
     })
     .await?;
+    let http = client::fake().prevent_stray_requests();
 
-    let error = erasure::purge(patient.clone(), None)
+    app.job(deletion(&user, &["event-1", "event-2"]))
         .await
-        .expect_err("events are still in Google");
+        .assert_released_after(1.hours());
 
-    assert!(error.is::<PatientHasGoogleCalendarEvents>());
-    app.assert_model_exists(&patient).await;
+    http.assert_nothing_sent();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn without_the_same_calendar_connected_there_is_nothing_to_delete(app: Application) -> laravel::Result<()> {
+    let disconnected = User::factory().create().await?;
+    let reconnected = User::factory().create().await?;
+    create!(GoogleCalendarConnection::factory() {
+        user_id: reconnected.id,
+        google_calendar_id: "cal-new@group.calendar.google.com",
+    })
+    .await?;
+    let http = client::fake().prevent_stray_requests();
+
+    app.job(deletion(&disconnected, &["event-1"])).await.assert_succeeded();
+    app.job(deletion(&reconnected, &["event-1"])).await.assert_succeeded();
+
+    http.assert_nothing_sent();
+
+    Ok(())
+}
+
+#[laravel::test(app = google_configured)]
+async fn revoked_access_pauses_the_connection_and_the_job_finishes(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let mut connection = connected(&user).await?;
+    update!(connection {
+        access_token_expires_at: laravel::now().minus(1.hours()).timestamp(),
+    })
+    .await?;
+    let http = client::fake()
+        .with(
+            "www.googleapis.com/oauth2/v4/token",
+            client::response().status(400).json(json!({ "error": "invalid_grant" })),
+        )
+        .prevent_stray_requests();
+
+    app.job(deletion(&user, &["event-1"])).await.assert_succeeded();
+
+    http.assert_not_sent(|request| request.url().contains("calendar/v3"));
+    assert_eq!(
+        GoogleCalendarConnection::find_or_fail(connection.id).await?.status,
+        GoogleCalendarConnectionStatus::Paused
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_purge_command_erases_patients_with_google_events_and_queues_their_deletion(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    connected(&user).await?;
+    let patient = create!(Patient::factory().archived() { user: &user }).await?;
+    exported(&user, &patient, "event-1").await?;
+    let queue = queue::fake();
 
     app.command("patients:purge-expired")
         .await
         .assert_successful()
-        .assert_output_contains(&format!("Paciente #{} — mantido", patient.id))
-        .assert_error_output_contains("0 registro(s) eliminados.");
+        .assert_error_output_contains("1 registro(s) eliminados.");
 
-    app.assert_model_exists(&patient).await;
+    app.assert_model_missing(&patient).await;
+    queue.assert_pushed_where::<DeleteGoogleEventsForErasedPatient>(|job| job.event_ids == ["event-1"]);
 
     Ok(())
 }

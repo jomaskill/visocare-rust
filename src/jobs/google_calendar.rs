@@ -8,7 +8,7 @@ use laravel::queue::{Attempt, IntoMiddleware, Next, Queueable, job, middleware};
 
 use crate::actions::{google_calendar_export, google_calendar_import, google_calendar_push};
 use crate::models::{Appointment, GoogleCalendarConnection, GoogleCalendarConnectionStatus};
-use crate::support::google::CalendarError;
+use crate::support::google::{CalendarError, calendar};
 
 /// Exports one appointment's change to Google.
 #[derive(Queueable)]
@@ -150,6 +150,59 @@ pub struct RenewGoogleCalendarChannels;
 impl RenewGoogleCalendarChannels {
     async fn handle(self) -> laravel::Result<()> {
         google_calendar_push::renew_expiring_channels().await.map(drop)
+    }
+}
+
+/// Deletes an erased patient's events from a professional's calendar. The
+/// ids are captured before the erasure, since the rows naming them are gone
+/// by the time this runs. A paused connection holds the deletion back until
+/// it is active again; a calendar the professional has since replaced, or
+/// no connection at all, leaves nothing to delete.
+#[derive(Queueable)]
+pub struct DeleteGoogleEventsForErasedPatient {
+    pub user_id: i64,
+    pub calendar_id: String,
+    pub event_ids: Vec<String>,
+}
+
+#[job(
+    name = "google-calendar.delete-erased-patient-events",
+    retry_for = 168.hours(),
+    backoff = [1.hours(), 6.hours(), 24.hours()],
+)]
+impl DeleteGoogleEventsForErasedPatient {
+    async fn handle(self, attempt: &Attempt) -> laravel::Result<()> {
+        let Some(mut connection) = GoogleCalendarConnection::query()
+            .filter(GoogleCalendarConnection::user_id.eq(self.user_id))
+            .first()
+            .await?
+        else {
+            return Ok(());
+        };
+
+        if !connection.is_active() {
+            attempt.release(1.hours());
+
+            return Ok(());
+        }
+
+        if connection.google_calendar_id.as_deref() != Some(self.calendar_id.as_str()) {
+            return Ok(());
+        }
+
+        report_revoked(self.delete_events(&mut connection).await)
+    }
+}
+
+impl DeleteGoogleEventsForErasedPatient {
+    async fn delete_events(&self, connection: &mut GoogleCalendarConnection) -> laravel::Result<()> {
+        let access_token = connection.fresh_access_token().await?;
+
+        for event_id in &self.event_ids {
+            calendar::delete_event(&access_token, &self.calendar_id, event_id).await?;
+        }
+
+        Ok(())
     }
 }
 

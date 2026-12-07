@@ -9,7 +9,10 @@
 use laravel::db::{self, Json};
 use laravel::model::create;
 
-use crate::models::{Appointment, AppointmentRemoval, Patient, PatientErasure, SignatureEvent, User};
+use crate::jobs::google_calendar::DeleteGoogleEventsForErasedPatient;
+use crate::models::{
+    Appointment, AppointmentRemoval, GoogleCalendarConnection, Patient, PatientErasure, SignatureEvent, User,
+};
 use crate::support::{retention, storage};
 
 /// Someone tried to destroy a record the clinic is still required to keep.
@@ -23,18 +26,10 @@ pub struct PatientRecordsAreRetained {
     pub until: String,
 }
 
-/// The patient has events exported to Google Calendar. The PHP purge queues
-/// their deletion; this app has no Google Calendar client yet, and erasing the
-/// rows first would lose the only record of which events to delete.
-#[derive(Debug, thiserror::Error)]
-#[error("O paciente #{patient_id} tem eventos no Google Agenda que precisam ser apagados antes.")]
-pub struct PatientHasGoogleCalendarEvents {
-    pub patient_id: i64,
-}
-
 /// Erases the patient, their signature evidence and the archived PDFs, and
 /// leaves a `PatientErasure` in their place. Everything else the patient owns
-/// goes with the row through the database's cascades.
+/// goes with the row through the database's cascades. The patient's events in
+/// Google Agenda are deleted by jobs queued once the erasure commits.
 pub async fn purge(patient: Patient, erased_by: Option<&User>) -> laravel::Result<PatientErasure> {
     let retention_ended_at = retention::ends_for(&patient).await?;
 
@@ -44,10 +39,6 @@ pub async fn purge(patient: Patient, erased_by: Option<&User>) -> laravel::Resul
             until: until.strftime("%d/%m/%Y").to_string(),
         }
         .into());
-    }
-
-    if has_google_calendar_events(&patient).await? {
-        return Err(PatientHasGoogleCalendarEvents { patient_id: patient.id }.into());
     }
 
     let events = SignatureEvent::query()
@@ -71,6 +62,9 @@ pub async fn purge(patient: Patient, erased_by: Option<&User>) -> laravel::Resul
         }
     }
 
+    let exported_events = exported_google_events(&patient).await?;
+    let removed_events = removed_google_events(&patient).await?;
+
     db::transaction(async |_| {
         let erasure = create!(PatientErasure {
             patient_id: patient.id,
@@ -89,23 +83,85 @@ pub async fn purge(patient: Patient, erased_by: Option<&User>) -> laravel::Resul
 
         Patient::query().filter(Patient::id.eq(patient.id)).delete().await?;
 
+        for deletion in exported_events {
+            deletion.dispatch().await?;
+        }
+
+        for (user_id, event_ids) in removed_events {
+            let calendar_id = GoogleCalendarConnection::query()
+                .filter(GoogleCalendarConnection::user_id.eq(user_id))
+                .first()
+                .await?
+                .and_then(|connection| connection.google_calendar_id);
+
+            if let Some(calendar_id) = calendar_id {
+                DeleteGoogleEventsForErasedPatient {
+                    user_id,
+                    calendar_id,
+                    event_ids,
+                }
+                .dispatch()
+                .await?;
+            }
+        }
+
         Ok(erasure)
     })
     .await
 }
 
-pub async fn has_google_calendar_events(patient: &Patient) -> laravel::Result<bool> {
-    let exported = Appointment::query()
+/// The patient's appointments exported to Google, one deletion per
+/// professional and calendar. Read before the rows that name them are gone.
+async fn exported_google_events(patient: &Patient) -> laravel::Result<Vec<DeleteGoogleEventsForErasedPatient>> {
+    let appointments = Appointment::query()
         .filter(Appointment::patient_id.eq(patient.id))
         .filter(Appointment::google_event_id.is_not_null())
-        .exists()
+        .order_by(Appointment::id)
+        .get()
         .await?;
 
-    let removed = AppointmentRemoval::query()
+    let mut deletions: Vec<DeleteGoogleEventsForErasedPatient> = Vec::new();
+
+    for appointment in appointments {
+        let calendar_id = appointment.google_calendar_id.unwrap_or_default();
+        let event_id = appointment.google_event_id.unwrap_or_default();
+
+        match deletions
+            .iter_mut()
+            .find(|deletion| deletion.user_id == appointment.user_id && deletion.calendar_id == calendar_id)
+        {
+            Some(deletion) => deletion.event_ids.push(event_id),
+            None => deletions.push(DeleteGoogleEventsForErasedPatient {
+                user_id: appointment.user_id,
+                calendar_id,
+                event_ids: vec![event_id],
+            }),
+        }
+    }
+
+    Ok(deletions)
+}
+
+/// The events of the patient's appointments already taken off the agenda,
+/// grouped by professional. A removal does not record its calendar.
+async fn removed_google_events(patient: &Patient) -> laravel::Result<Vec<(i64, Vec<String>)>> {
+    let removals = AppointmentRemoval::query()
         .filter(AppointmentRemoval::patient_id.eq(patient.id))
         .filter(AppointmentRemoval::google_event_id.is_not_null())
-        .exists()
+        .order_by(AppointmentRemoval::id)
+        .get()
         .await?;
 
-    Ok(exported || removed)
+    let mut removed: Vec<(i64, Vec<String>)> = Vec::new();
+
+    for removal in removals {
+        let event_id = removal.google_event_id.unwrap_or_default();
+
+        match removed.iter_mut().find(|(user_id, _)| *user_id == removal.user_id) {
+            Some((_, event_ids)) => event_ids.push(event_id),
+            None => removed.push((removal.user_id, vec![event_id])),
+        }
+    }
+
+    Ok(removed)
 }
