@@ -81,7 +81,17 @@ export interface StrokeMarker {
     width: number;
 }
 
-export type Marker = ServiceMarker | TextMarker | BadgeMarker | SegmentMarker | StrokeMarker;
+/**
+ * A procedure's old raster drawing, mounted as a full-frame base layer. The
+ * server keeps its bytes, so `src` is stripped before the list is sent back.
+ */
+export interface ImageMarker {
+    id: string;
+    type: 'image';
+    src?: string;
+}
+
+export type Marker = ServiceMarker | TextMarker | BadgeMarker | SegmentMarker | StrokeMarker | ImageMarker;
 
 export type DrawingMarker = SegmentMarker | StrokeMarker;
 
@@ -257,6 +267,8 @@ export function appendStrokePoint(points: [number, number][], point: Point): [nu
 
 export function translateMarker(marker: Marker, dx: number, dy: number): Marker {
     switch (marker.type) {
+        case 'image':
+            return marker;
         case 'line':
         case 'arrow':
         case 'ellipse':
@@ -328,6 +340,11 @@ export function formatQuantity(quantity: number) {
 /** Centavos from the BRL input's `1.234,56`. */
 export function parsePriceInput(value: string) {
     return Math.round(parseFloat(String(value).replace(/\./g, '').replace(',', '.')) * 100) || 0;
+}
+
+/** The list as it goes back to the server: an image is only its id, never its bytes. */
+export function serializeForWire(markers: Marker[]): Marker[] {
+    return markers.map((marker) => (marker.type === 'image' ? { id: marker.id, type: 'image' } : marker));
 }
 
 export function serviceTotal(markers: Marker[], phase?: number) {

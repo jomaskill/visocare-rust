@@ -8,7 +8,7 @@ use laravel::prelude::*;
 use laravel::time::civil;
 use laravel::validation::invalid;
 use serde::Serialize;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::actions::scheduling;
 use crate::http::handlers::patients;
@@ -18,7 +18,7 @@ use crate::models::{
     ProcedurePhoto, User,
 };
 use crate::support::returns::ReturnIntervals;
-use crate::support::{dates, legal_time, money, storage};
+use crate::support::{dates, face_markers, legal_time, money, storage};
 
 /// The new-procedure form: its details step and the photos step.
 #[laravel::input]
@@ -54,6 +54,9 @@ pub struct NewProcedure {
     )]
     pub photos: Option<Vec<UploadedFile>>,
     pub labels: Option<Vec<PhotoLabel>>,
+    /// The marking pad's objects as JSON text, since the form also carries files.
+    #[validate(json)]
+    pub markers: Option<String>,
     /// The visit this procedure was performed at, when recorded from the agenda.
     pub appointment_id: Option<i64>,
 }
@@ -103,6 +106,7 @@ pub fn form(
             })),
             categories => ProcedureCategory::ALL.map(|category| json!({ "value": category, "label": category.label() })),
             paymentMethods => PaymentMethod::ALL.map(|method| json!({ "value": method, "label": method.label() })),
+            inks => face_markers::INK_COLORS,
             expectedReturn => inertia::optional(async move || expected_return(user.id, preview).await),
         },
     ))
@@ -139,6 +143,8 @@ pub async fn store(
         .filter(|title| !title.is_empty())
         .unwrap_or_else(|| input.category.label().to_string());
 
+    let markers = input.markers.as_deref().map(|text| marking(text, None, &[]));
+
     let procedure = db::transaction(async |_| {
         let procedure = create!(Procedure {
             patient: &patient,
@@ -149,6 +155,7 @@ pub async fn store(
             payment_method: input.payment_method,
             paid_at: input.paid.then(laravel::now),
             procedure_date: input.procedure_date,
+            markers: markers,
         })
         .await?;
 
@@ -209,6 +216,9 @@ pub struct ProcedureChanges {
     )]
     pub photos: Option<Vec<UploadedFile>>,
     pub labels: Option<Vec<PhotoLabel>>,
+    /// The marking pad's objects as JSON text, since the form also carries files.
+    #[validate(json)]
+    pub markers: Option<String>,
 }
 
 /// A stored photo as the edit page lists it, oldest first.
@@ -228,6 +238,8 @@ pub async fn edit(
     laravel::abort_unless(patient.is_active_for(&user) && procedure.patient_id == patient.id, 404)?;
 
     head::merge(Head::new().title("Editar Procedimento").hidden_from_robots());
+
+    let markers = editor_markers(&procedure);
 
     let mut photos = Vec::new();
 
@@ -258,8 +270,10 @@ pub async fn edit(
                 description => procedure.description.unwrap_or_default(),
             },
             photos,
+            markers,
             categories => ProcedureCategory::ALL.map(|category| json!({ "value": category, "label": category.label() })),
             paymentMethods => PaymentMethod::ALL.map(|method| json!({ "value": method, "label": method.label() })),
+            inks => face_markers::INK_COLORS,
         },
     ))
 }
@@ -286,6 +300,14 @@ pub async fn update(
         true => Some(procedure.paid_at.unwrap_or_else(|| laravel::now().timestamp())),
         false => None,
     };
+    let markers = match input.markers.as_deref() {
+        Some(text) => Some(marking(
+            text,
+            procedure.face_drawing_data.as_deref(),
+            &stored_markers(&procedure),
+        )),
+        None => procedure.markers.clone(),
+    };
 
     update!(procedure {
         title: title,
@@ -295,6 +317,7 @@ pub async fn update(
         payment_method: input.payment_method,
         paid_at: paid_at,
         procedure_date: input.procedure_date,
+        markers: markers,
     })
     .await?;
 
@@ -305,6 +328,73 @@ pub async fn update(
     inertia::flash("toast", "Procedimento atualizado!")?;
 
     Ok(redirect!(patients::show, &patient))
+}
+
+/// What the pad mounts: the stored objects, or until there are any, the
+/// procedure's old raster drawing as a single image object. Never both.
+fn editor_markers(procedure: &Procedure) -> Value {
+    if let Some(markers) = &procedure.markers {
+        return markers.clone();
+    }
+
+    match procedure.face_drawing_data.as_deref() {
+        Some(src) if !src.trim().is_empty() => json!([face_markers::legacy_image(src)]),
+        _ => json!([]),
+    }
+}
+
+fn stored_markers(procedure: &Procedure) -> Vec<Value> {
+    procedure
+        .markers
+        .as_ref()
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default()
+}
+
+/// The PHP app's `SaveProcedureMarking`. The pad never sends an image's
+/// bytes back, so an `image` object keeps only bytes the server already
+/// has: the old raster under the legacy id, or an image stored on the
+/// procedure under the same id. Any other image is dropped.
+fn marking(text: &str, legacy: Option<&str>, stored: &[Value]) -> Value {
+    let objects = match serde_json::from_str::<Value>(text) {
+        Ok(Value::Array(objects)) => objects,
+        _ => Vec::new(),
+    };
+
+    let resolved: Vec<_> = objects
+        .into_iter()
+        .filter(Value::is_object)
+        .filter_map(|object| match object["type"] == "image" {
+            true => image_with_server_bytes(&id_text(&object["id"]), legacy, stored),
+            false => Some(object),
+        })
+        .collect();
+
+    Value::Array(face_markers::normalize(&resolved))
+}
+
+fn image_with_server_bytes(id: &str, legacy: Option<&str>, stored: &[Value]) -> Option<Value> {
+    if id == face_markers::LEGACY_IMAGE_ID
+        && let Some(src) = legacy.filter(|src| !src.trim().is_empty())
+    {
+        return Some(face_markers::legacy_image(src));
+    }
+
+    stored
+        .iter()
+        .find(|existing| existing["type"] == "image" && id_text(&existing["id"]) == id)
+        .map(|existing| json!({ "id": id, "type": "image", "src": existing["src"].as_str().unwrap_or_default() }))
+}
+
+/// PHP's `(string)` of an id as the browser sends it.
+fn id_text(id: &Value) -> String {
+    match id {
+        Value::String(text) => text.clone(),
+        Value::Number(number) => number.to_string(),
+        Value::Bool(true) => "1".to_string(),
+        _ => String::new(),
+    }
 }
 
 /// The price column holds a 32-bit count of cents.

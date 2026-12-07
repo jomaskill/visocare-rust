@@ -23,6 +23,7 @@ import {
     defaultLabelPosition,
     type DrawingMarker,
     formatCurrency,
+    type ImageMarker,
     formatQuantity,
     generateId,
     hasLabelOffset,
@@ -61,9 +62,14 @@ interface Props {
     onChange: (markers: Marker[]) => void;
     defaultBackgroundUrl: string;
     /** The patient's photo, offered as the other background once chosen. */
-    photoUrl: string | null;
-    catalog: CatalogItem[];
-    phaseColors: Record<number, string>;
+    photoUrl?: string | null;
+    /**
+     * The plan's service tool, its sheets, the "Fundo" switcher and the
+     * budget summary. A procedure's pad has none of them.
+     */
+    services?: boolean;
+    catalog?: CatalogItem[];
+    phaseColors?: Record<number, string>;
     textColors: string[];
     inks: string[];
 }
@@ -112,16 +118,18 @@ const inputClasses =
     'w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm focus:border-[#C18080] focus:ring-1 focus:ring-[#C18080] focus:outline-none';
 
 /**
- * The plan's facial marking pad: the Livewire `face-marking-pad` with its
- * nine tools, the service sheets and the "Resumo do orçamento" totals.
+ * The Livewire `face-marking-pad` both plans and procedures mount. On a plan
+ * it carries the service tool, its sheets and the "Resumo do orçamento"
+ * totals; on a procedure only the drawing tools.
  */
 export function FaceMarkingPad({
     markers,
     onChange,
     defaultBackgroundUrl,
-    photoUrl,
-    catalog,
-    phaseColors,
+    photoUrl = null,
+    services: withServices = true,
+    catalog = [],
+    phaseColors = {},
     textColors,
     inks,
 }: Props) {
@@ -147,7 +155,8 @@ export function FaceMarkingPad({
 
     const backgroundUrl = showPhoto && photoUrl ? photoUrl : defaultBackgroundUrl;
     const selected = markers.find((marker) => marker.id === selectedId) ?? null;
-    const services = markers.filter((marker): marker is ServiceMarker => marker.type === 'service');
+    const services = withServices ? markers.filter((marker): marker is ServiceMarker => marker.type === 'service') : [];
+    const legacyImage = markers.find((marker): marker is ImageMarker => marker.type === 'image') ?? null;
     const badges = badgeNumbers(markers);
     const hint = hintFor(tool);
     const formTotal = Number(serviceForm.quantity || 0) * parsePriceInput(serviceForm.unitPrice);
@@ -242,7 +251,7 @@ export function FaceMarkingPad({
     }
 
     function restyleSelected(patch: Partial<Style>) {
-        if (!selected || selected.type === 'badge' || selected.type === 'service') {
+        if (!selected || selected.type === 'badge' || selected.type === 'service' || selected.type === 'image') {
             return;
         }
 
@@ -535,21 +544,23 @@ export function FaceMarkingPad({
                 </div>
 
                 <div className="inline-flex max-w-full snap-x snap-mandatory gap-0.5 overflow-x-auto rounded-xl bg-zinc-100 p-0.5">
-                    {tools.map(({ tool: option, icon: Icon }) => (
-                        <button
-                            key={option}
-                            type="button"
-                            aria-label={toolLabels[option]}
-                            aria-pressed={tool === option}
-                            onClick={() => selectTool(option)}
-                            className={cn(
-                                'flex size-10 shrink-0 snap-start items-center justify-center rounded-lg transition-colors',
-                                tool === option ? 'bg-[#C18080] text-white' : 'text-zinc-400',
-                            )}
-                        >
-                            <Icon aria-hidden="true" className="size-4" />
-                        </button>
-                    ))}
+                    {tools
+                        .filter(({ tool: option }) => withServices || option !== 'service')
+                        .map(({ tool: option, icon: Icon }) => (
+                            <button
+                                key={option}
+                                type="button"
+                                aria-label={toolLabels[option]}
+                                aria-pressed={tool === option}
+                                onClick={() => selectTool(option)}
+                                className={cn(
+                                    'flex size-10 shrink-0 snap-start items-center justify-center rounded-lg transition-colors',
+                                    tool === option ? 'bg-[#C18080] text-white' : 'text-zinc-400',
+                                )}
+                            >
+                                <Icon aria-hidden="true" className="size-4" />
+                            </button>
+                        ))}
                 </div>
 
                 <div className="space-y-2">
@@ -727,17 +738,19 @@ export function FaceMarkingPad({
                     )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs text-zinc-500">Fundo:</span>
-                    <BackgroundChoice active={!showPhoto || !photoUrl} onPick={() => setShowPhoto(false)}>
-                        Modelo padrão
-                    </BackgroundChoice>
-                    {photoUrl && (
-                        <BackgroundChoice active={showPhoto} onPick={() => setShowPhoto(true)}>
-                            Foto do paciente
+                {withServices && (
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs text-zinc-500">Fundo:</span>
+                        <BackgroundChoice active={!showPhoto || !photoUrl} onPick={() => setShowPhoto(false)}>
+                            Modelo padrão
                         </BackgroundChoice>
-                    )}
-                </div>
+                        {photoUrl && (
+                            <BackgroundChoice active={showPhoto} onPick={() => setShowPhoto(true)}>
+                                Foto do paciente
+                            </BackgroundChoice>
+                        )}
+                    </div>
+                )}
             </div>
 
             <div
@@ -783,6 +796,22 @@ export function FaceMarkingPad({
                             Não foi possível carregar a foto de fundo.
                         </p>
                     </div>
+                )}
+
+                {legacyImage?.src && (
+                    <img
+                        src={legacyImage.src}
+                        onClick={(event) => {
+                            event.stopPropagation();
+                            setSelectedId(legacyImage.id);
+                        }}
+                        alt=""
+                        style={{ zIndex: 0 }}
+                        className={cn(
+                            'absolute inset-0 size-full cursor-pointer object-cover',
+                            selectedId === legacyImage.id && 'ring-4 ring-[#C18080] ring-inset',
+                        )}
+                    />
                 )}
 
                 {drawings.map((marker) => (

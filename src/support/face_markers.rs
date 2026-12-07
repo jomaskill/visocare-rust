@@ -48,6 +48,16 @@ pub fn text_colors() -> Vec<&'static str> {
 /// The procedure pad's free-hand inks, which are deliberately not the phase palette.
 pub const INK_COLORS: [&str; 4] = ["#1a1a1a", DEFAULT_COLOR, "#4a90d9", "#27ae60"];
 
+/// The id a procedure's old `face_drawing_data` raster carries once it is
+/// wrapped as an `image` object.
+pub const LEGACY_IMAGE_ID: &str = "legacy-face-drawing";
+
+/// A procedure's old raster drawing as the single full-frame `image` object
+/// the pad mounts underneath everything else.
+pub fn legacy_image(src: &str) -> Value {
+    json!({ "id": LEGACY_IMAGE_ID, "type": "image", "src": src })
+}
+
 /// Turns a raw marker list into the objects a renderer draws: coordinates
 /// clamped, colours validated, widths whitelisted, unknown types dropped and
 /// the badge and overall caps applied.
@@ -504,7 +514,17 @@ fn leading_number(text: &str) -> f64 {
 mod tests {
     use serde_json::json;
 
-    use super::{default_label_position, normalize, total, valid_hex_color};
+    use super::{LEGACY_IMAGE_ID, default_label_position, legacy_image, normalize, total, valid_hex_color};
+
+    #[test]
+    fn a_legacy_raster_is_wrapped_as_the_one_image_object() {
+        let src = "data:image/png;base64,iVBORw0KGgo=";
+
+        assert_eq!(
+            normalize(&[legacy_image(src)]),
+            vec![json!({ "id": LEGACY_IMAGE_ID, "type": "image", "src": src })]
+        );
+    }
 
     #[test]
     fn a_service_marker_is_priced_and_gets_a_label_position() {
