@@ -89,6 +89,23 @@ pub async fn store(input: ValidRequest<JoinWaitlist>) -> laravel::Result<Redirec
     Ok(Redirect::to("/#lista-de-espera"))
 }
 
+/// Sends a waitlist form whose CSRF token expired back to the form with a
+/// notice, instead of the bare `419` page every other route keeps. The
+/// visitor's typed fields survive in the page's form state...
+pub fn expired_form(response: Response, _error: &laravel::Error, request: &Request) -> Response {
+    if response.status() != 419 || !request.route_is(store) {
+        return response;
+    }
+
+    Redirect::to("/#lista-de-espera")
+        .status(303)
+        .with_errors(laravel::validation::InvalidInput::new().with(
+            "waitlist",
+            "A página ficou aberta por muito tempo. Confira os dados e envie de novo.",
+        ))
+        .into_response()
+}
+
 /// The encrypted timestamp the landing page renders into the form's `t` field.
 pub fn form_token() -> laravel::Result<String> {
     crypt::encrypt_string(&laravel::now().timestamp().as_second().to_string())
