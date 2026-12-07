@@ -1,0 +1,78 @@
+import { Link } from '@inertiajs/react';
+import { CalendarIcon } from 'lucide-react';
+
+import { AppointmentCard, type AppointmentCardData } from '@/components/scheduling/appointment-card';
+import type { AppointmentFormTarget } from '@/components/scheduling/appointment-form';
+import { returnColor, type ReturnEntry } from '@/components/scheduling/calendar-block';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
+
+export interface DayDetailData {
+    date: string;
+    /** `Quinta, 17/09` or `Amanhã, 17/09`. */
+    heading: string;
+    appointments: AppointmentCardData[];
+    returns: ReturnEntry[];
+}
+
+/**
+ * The calendar's "+N mais" modal (`Dashboard::openDayDetail`): every visit
+ * of the day as a full card with its actions, then the returns expected
+ * that day with a shortcut to book them.
+ */
+export function DayDetail({
+    detail,
+    open,
+    onClose,
+    onBook,
+}: {
+    detail: DayDetailData | null;
+    open: boolean;
+    onClose: () => void;
+    onBook: (target: AppointmentFormTarget) => void;
+}) {
+    return (
+        <Dialog open={open && detail !== null} onOpenChange={(next) => !next && onClose()}>
+            <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-md space-y-4 overflow-y-auto rounded-2xl p-4 sm:p-6">
+                <DialogTitle className="pe-10 font-serif text-lg font-semibold text-charcoal">
+                    {detail?.heading}
+                </DialogTitle>
+
+                <div className="space-y-2">
+                    {detail?.appointments.map((appointment) => (
+                        <AppointmentCard key={appointment.id} appointment={appointment} context="calendar" />
+                    ))}
+
+                    {detail?.returns.map((item) => (
+                        <div key={`${item.patientId}-${item.category}`} className="flex items-stretch gap-1">
+                            <Link
+                                href={`/patients/${item.patientId}`}
+                                className={cn(
+                                    'flex min-w-0 flex-1 items-center gap-2 rounded-xl px-3 py-2',
+                                    returnColor(item.category),
+                                )}
+                            >
+                                <span className="flex-1 truncate text-sm font-semibold">{item.patientName}</span>
+                                <span className="shrink-0 text-xs opacity-75">{item.categoryLabel}</span>
+                            </Link>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    onBook({
+                                        patient: { id: item.patientId, name: item.patientName },
+                                        category: item.category,
+                                        visitType: 'retorno',
+                                    })
+                                }
+                                aria-label="Agendar retorno"
+                                className="inline-flex size-8 shrink-0 items-center justify-center self-center rounded-lg text-[#C18080] transition-colors hover:bg-[#FAF5F5] active:scale-95"
+                            >
+                                <CalendarIcon className="size-4" />
+                            </button>
+                        </div>
+                    ))}
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+}

@@ -7,17 +7,32 @@ use laravel::prelude::*;
 use laravel::time::civil;
 use serde::Serialize;
 
+use crate::http::handlers::dashboard::{self, Card};
 use crate::models::{Appointment, Patient, ProcedureCategory, User};
 use crate::support::returns::ReturnProjection;
 use crate::support::scheduling::{self, CalendarPeriod, CalendarView, Placement, TimedItem};
 
 /// The PHP page keeps the offset in Livewire state; here it rides in the
-/// URL next to the view, and is clamped like the arrows clamp it.
+/// URL next to the view, and is clamped like the arrows clamp it. The open
+/// day detail rides along as `detalhe`, so a card action that redirects
+/// back finds it still open.
 #[laravel::query]
 pub struct AgendaPeriod {
     pub view: Option<CalendarView>,
     #[default]
     pub offset: i32,
+    pub detalhe: Option<String>,
+}
+
+/// Everything on one day, as the "+N mais" modal lists it: full cards for
+/// the visits, then the returns projected for that day in the period shown.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DayDetail {
+    date: civil::Date,
+    heading: String,
+    appointments: Vec<Card>,
+    returns: Vec<CalendarEntry>,
 }
 
 #[derive(Serialize)]
@@ -79,6 +94,20 @@ pub async fn index(
         .await?;
     appointments.sort_by_key(|appointment| (appointment.starts_at, appointment.id));
 
+    let day_detail = match filters.detalhe.as_deref().and_then(dashboard::detail_day) {
+        Some(day) => Some(DayDetail {
+            date: day,
+            heading: scheduling::day_heading(day, today),
+            appointments: dashboard::day_cards(&user, day, today).await?,
+            returns: returns
+                .iter()
+                .filter(|projection| projection.expected_return == day)
+                .map(return_entry)
+                .collect(),
+        }),
+        None => None,
+    };
+
     let is_empty = appointments.is_empty() && returns.is_empty();
     let total_returns = returns.len();
 
@@ -89,16 +118,11 @@ pub async fn index(
         entries_by_day.entry(appointment.scheduled_on).or_default().push(entry);
     }
 
-    for projection in returns {
+    for projection in &returns {
         entries_by_day
             .entry(projection.expected_return)
             .or_default()
-            .push(CalendarEntry::Return {
-                patient_id: projection.patient_id,
-                patient_name: projection.patient_name,
-                category: projection.category,
-                category_label: projection.category.label(),
-            });
+            .push(return_entry(projection));
     }
 
     let weeks: Vec<Vec<CalendarDay>> = period
@@ -144,6 +168,8 @@ pub async fn index(
             weeks,
             nowMinute => now_minute,
             initialScrollMinute => scheduling::initial_scroll_minute(now_minute),
+            today,
+            dayDetail => day_detail,
         },
     ))
 }
@@ -161,6 +187,15 @@ fn appointment_entry(appointment: &Appointment) -> laravel::Result<CalendarEntry
         placement: None,
         draggable: appointment.outcome.is_none(),
     })
+}
+
+fn return_entry(projection: &ReturnProjection) -> CalendarEntry {
+    CalendarEntry::Return {
+        patient_id: projection.patient_id,
+        patient_name: projection.patient_name.clone(),
+        category: projection.category,
+        category_label: projection.category.label(),
+    }
 }
 
 /// Gives each timed appointment of the day its spot on the week grid.
