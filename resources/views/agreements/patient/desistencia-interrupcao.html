@@ -1,0 +1,92 @@
+{% extends agreement_layout %}
+
+{# Contrato de adesão: corpo doze, art. 54, § 3º, do CDC. #}
+{% set contract_typography = true %}
+
+{% block doc_title %}
+    {% set term = form_data or {} %}
+    {% if term.tipo|default('desistencia') == 'desistencia' %}
+        <h1>Termo de Desistência de Tratamento e <span style="color:#8B2020">Devolução dos Honorários</span></h1>
+    {% else %}
+        <h1>Termo de <span style="color:#8B2020">Interrupção</span> de Tratamento Estético</h1>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    {% set term = form_data or {} %}
+    {% macro filled(value, blank) %}{% if value is defined and value is not none %}{{ value }}{% else %}{{ blank }}{% endif %}{% endmacro %}
+
+    {% if term.tipo|default('desistencia') == 'desistencia' %}
+
+        <div class="intro">
+            Eu, <strong>{{ patient.name }}</strong>{% if patient.cpf %}, portador(a) do RG/CPF nº {{ patient.cpf }},{% else %},{% endif %}
+            declaro para os devidos fins que estou desistindo do tratamento proposto pelo(a)
+            <strong>{{ generated_by.name if generated_by else '________________________________' }}</strong>
+            por motivos estritamente pessoais, recebendo, neste ato, a devolução dos honorários pagos
+            antecipadamente, no valor de
+            <strong>R$ {{ filled(term.valor_devolucao, '_____________') }}</strong>
+            através de
+            <strong>{{ filled(term.via_devolucao, '________________________________') }}</strong>.
+        </div>
+
+        <div class="section">
+            Tratamento: <strong>{{ filled(term.tratamento, '________________________________') }}</strong>
+        </div>
+
+        <div class="section" style="display:table;width:100%;margin-top:24px;">
+            <div style="display:table-cell;width:50%;padding-right:12px;">
+                <div style="border-bottom:1px solid #555;margin-bottom:4px;">&nbsp;</div>
+                <div style="font-size:8.5px;color:#666;">Paciente</div>
+                <div style="border-bottom:1px solid #aaa;margin-top:12px;margin-bottom:4px;">&nbsp;</div>
+                <div style="font-size:8.5px;color:#666;">RG nº</div>
+            </div>
+            <div style="display:table-cell;width:50%;padding-left:12px;">
+                <div style="border-bottom:1px solid #555;margin-bottom:4px;">&nbsp;</div>
+                <div style="font-size:8.5px;color:#666;">Profissional</div>
+                <div style="border-bottom:1px solid #aaa;margin-top:12px;margin-bottom:4px;">&nbsp;</div>
+                <div style="font-size:8.5px;color:#666;">RG nº</div>
+            </div>
+        </div>
+
+    {% else %}
+
+        <div class="intro">
+            Eu, <strong>{{ patient.name }}</strong>{% if patient.cpf %}, profissão inscrita no CPF nº {{ patient.cpf }},{% else %},{% endif %}
+            em consonância com o disposto no Artigo 3º Inciso V do Código de Ética, venho por meio deste,
+            renunciar ao atendimento de Vossa Senhoria, considerando prejudicado o bom relacionamento e o pleno
+            desempenho profissional ao tratamento proposto em:
+            <br><br>
+            <strong>Tratamento: {{ filled(term.tratamento, '________________________________') }}</strong>
+        </div>
+
+        <div class="section">
+            Sendo assim solicito a Vossa Senhoria que se dirija aos profissionais abaixo relacionados ou ao
+            profissional de sua confiança, a fim de proceder à continuidade de seu tratamento, ficando este
+            consultório à disposição do profissional sucessor para esclarecimentos quanto ao tratamento realizado
+            e documentações existentes e necessárias ao regular prosseguimento do caso clínico.
+        </div>
+
+        <div class="section">
+            Esclareço que a não continuidade no tratamento poderá acarretar prejuízos aos seus resultados, tais
+            como de forma que esta profissional se isenta de quaisquer responsabilidades:
+            <span style="display:inline-block;min-width:200px;border-bottom:1px solid #aaa;">&nbsp;</span>
+        </div>
+
+        <div class="section" style="display:table;width:100%;margin-top:24px;">
+            <div style="display:table-cell;width:50%;padding-right:12px;">
+                <div style="border-bottom:1px solid #555;margin-bottom:4px;">&nbsp;</div>
+                <div style="font-size:8.5px;color:#666;">Paciente</div>
+                <div style="border-bottom:1px solid #aaa;margin-top:12px;margin-bottom:4px;">&nbsp;</div>
+                <div style="font-size:8.5px;color:#666;">RG nº</div>
+            </div>
+            <div style="display:table-cell;width:50%;padding-left:12px;">
+                <div style="border-bottom:1px solid #555;margin-bottom:4px;">&nbsp;</div>
+                <div style="font-size:8.5px;color:#666;">Profissional</div>
+                <div style="border-bottom:1px solid #aaa;margin-top:12px;margin-bottom:4px;">&nbsp;</div>
+                <div style="font-size:8.5px;color:#666;">RG nº</div>
+            </div>
+        </div>
+
+    {% endif %}
+
+{% endblock %}
