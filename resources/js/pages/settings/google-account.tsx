@@ -108,15 +108,21 @@ export function SuccessCallout({ children }: { children: ReactNode }) {
 export function ConnectLink({
     href,
     passwordConfirmed,
+    className,
     children,
 }: {
     href: string;
     passwordConfirmed: boolean;
+    /** Replaces the primary look, for a link styled like its surroundings. */
+    className?: string;
     children: ReactNode;
 }) {
     const [open, setOpen] = useState(false);
-    const { data, setData, post, processing, errors, reset } = useForm({ password: '' });
+    const { data, setData, post, processing, errors, reset } = useForm({
+        password: '',
+    });
     const linkClass =
+        className ??
         'inline-block rounded-xl bg-deep-rose px-6 py-2.5 text-sm font-medium text-white transition-all active:scale-95';
 
     if (passwordConfirmed) {
@@ -140,7 +146,13 @@ export function ConnectLink({
 
     return (
         <>
-            <PrimaryButton onClick={() => setOpen(true)}>{children}</PrimaryButton>
+            {className ? (
+                <button type="button" onClick={() => setOpen(true)} className={className}>
+                    {children}
+                </button>
+            ) : (
+                <PrimaryButton onClick={() => setOpen(true)}>{children}</PrimaryButton>
+            )}
 
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent className="max-w-md">

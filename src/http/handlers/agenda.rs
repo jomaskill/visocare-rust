@@ -8,6 +8,7 @@ use laravel::time::civil;
 use serde::Serialize;
 
 use crate::http::handlers::dashboard::{self, Card, SlotCard};
+use crate::http::handlers::settings::google_calendar;
 use crate::models::{Appointment, Patient, ProcedureCategory, UnlinkedGoogleSlot, User};
 use crate::support::returns::ReturnProjection;
 use crate::support::scheduling::{self, CalendarPeriod, CalendarView, Placement, TimedItem};
@@ -88,6 +89,7 @@ enum CalendarEntry {
 pub async fn index(
     Authenticated(user): Authenticated<User>,
     Query(filters): Query<AgendaPeriod>,
+    session: Session,
 ) -> laravel::Result<Page> {
     head::merge(Head::new().title("Agenda").hidden_from_robots());
 
@@ -195,6 +197,7 @@ pub async fn index(
             initialScrollMinute => scheduling::initial_scroll_minute(now_minute),
             today,
             dayDetail => day_detail,
+            googleCalendar => google_calendar::connect_banner(&user, &session).await?,
         },
     ))
 }

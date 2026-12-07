@@ -7,6 +7,7 @@ import {
     type AppointmentFormTarget,
     openAppointmentForEditing,
 } from '@/components/scheduling/appointment-form';
+import type { GoogleCalendarBannerState } from '@/components/scheduling/google-calendar-banner';
 import { LinkGoogleSlotForm, type UnlinkedSlot } from '@/components/scheduling/link-google-slot-form';
 import { TodayAgenda, type AgendaDay } from '@/components/scheduling/today-agenda';
 import { TomorrowList, type NextAgendaDay } from '@/components/scheduling/tomorrow-list';
@@ -19,9 +20,10 @@ interface Props {
     today: string;
     pending: PendingCounts;
     opportunities: Opportunities;
+    googleCalendar: GoogleCalendarBannerState;
 }
 
-export default function Dashboard({ agenda, nextDay, today, pending, opportunities }: Props) {
+export default function Dashboard({ agenda, nextDay, today, pending, opportunities, googleCalendar }: Props) {
     const [booking, setBooking] = useState<AppointmentFormTarget | null>(null);
     const [linking, setLinking] = useState<UnlinkedSlot | null>(null);
     const editAppointment = (appointmentId: number) => void openAppointmentForEditing(appointmentId, setBooking);
@@ -29,7 +31,12 @@ export default function Dashboard({ agenda, nextDay, today, pending, opportuniti
     return (
         <AppLayout current="painel">
             <div className="mx-auto max-w-4xl space-y-5 pb-6" data-tour-page="dashboard">
-                <TodayAgenda agenda={agenda} onEdit={editAppointment} onLinkSlot={setLinking} />
+                <TodayAgenda
+                    agenda={agenda}
+                    googleCalendar={googleCalendar}
+                    onEdit={editAppointment}
+                    onLinkSlot={setLinking}
+                />
 
                 <PendingPanel pending={pending} />
 
