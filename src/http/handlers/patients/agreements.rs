@@ -11,6 +11,7 @@ use serde_json::Value;
 use crate::models::{
     Patient, PatientAgreement, PatientAgreementType, Procedure, ProcedureAgreement, ProcedureCategory, User,
 };
+use crate::support::signing_links::{self, ActiveLinks, RowShare};
 use crate::support::{dates, legal_time, storage};
 
 pub mod image_authorization;
@@ -28,14 +29,28 @@ pub async fn index(Authenticated(user): Authenticated<User>, patient: Patient) -
         .get()
         .await?;
 
+    // A link issued yesterday stays copyable today: losing the message it was
+    // pasted into should not put a second link into circulation.
+    let links = ActiveLinks::of(&[patient.id]).await?;
+
     let patient_terms = vec![
-        document(&patient, &agreements, PatientAgreementType::Anamnese)?,
-        document(&patient, &agreements, PatientAgreementType::ImageAuthorization)?,
+        document(&patient, &agreements, PatientAgreementType::Anamnese, &links)?,
+        document(&patient, &agreements, PatientAgreementType::ImageAuthorization, &links)?,
     ];
 
     let clinic_contracts = vec![
-        document(&patient, &agreements, PatientAgreementType::ContratoPrestacaoServicos)?,
-        document(&patient, &agreements, PatientAgreementType::DesistenciaInterrupcao)?,
+        document(
+            &patient,
+            &agreements,
+            PatientAgreementType::ContratoPrestacaoServicos,
+            &links,
+        )?,
+        document(
+            &patient,
+            &agreements,
+            PatientAgreementType::DesistenciaInterrupcao,
+            &links,
+        )?,
     ];
 
     Ok(inertia::render(
@@ -44,11 +59,13 @@ pub async fn index(Authenticated(user): Authenticated<User>, patient: Patient) -
             patient => props! {
                 id => patient.id,
                 name => patient.name.clone(),
+                phone => patient.phone.clone(),
             },
+            canShareLinks => signing_links::links_allowed_for(&patient),
             patientTerms => patient_terms,
-            procedures => procedure_terms(&patient).await?,
+            procedures => procedure_terms(&patient, &links).await?,
             clinicContracts => clinic_contracts,
-            prepaidContracts => prepaid_contracts(&patient, &agreements)?,
+            prepaidContracts => prepaid_contracts(&patient, &agreements, &links)?,
             superseded => superseded(&patient, &agreements)?,
         },
     ))
@@ -99,6 +116,7 @@ struct Document {
     print_url: String,
     /// Where to prepare a contract that has no draft to sign yet.
     fill_href: Option<String>,
+    share: Option<RowShare>,
 }
 
 #[derive(Serialize)]
@@ -113,6 +131,7 @@ struct ProcedureTerm {
     status: &'static str,
     note: String,
     print_url: String,
+    share: Option<RowShare>,
 }
 
 #[derive(Serialize)]
@@ -133,6 +152,7 @@ struct PrepaidContract {
     signed: bool,
     status: &'static str,
     print_url: String,
+    share: Option<RowShare>,
 }
 
 #[derive(Serialize)]
@@ -148,6 +168,7 @@ fn document(
     patient: &Patient,
     agreements: &[PatientAgreement],
     kind: PatientAgreementType,
+    links: &ActiveLinks,
 ) -> laravel::Result<Document> {
     let current = agreements
         .iter()
@@ -166,6 +187,17 @@ fn document(
         _ => None,
     };
 
+    // A clinic contract's link opens the one draft the clinic prepared; the
+    // patient's own terms are reached through the patient.
+    let shared_id = if kind.requires_clinic_draft() {
+        prepared_draft(agreements, kind).map(|draft| draft.id)
+    } else {
+        Some(patient.id)
+    };
+    let share = shared_id
+        .filter(|_| signed_on.is_none())
+        .map(|id| links.share(patient.id, kind.print_type(), id, share_label(kind)));
+
     Ok(Document {
         kind,
         title: kind.label(),
@@ -178,6 +210,7 @@ fn document(
         },
         print_url: format!("/print/{}/{}", kind.print_type(), patient.id),
         fill_href,
+        share,
     })
 }
 
@@ -193,7 +226,7 @@ fn prepared_draft(agreements: &[PatientAgreement], kind: PatientAgreementType) -
 }
 
 /// `Other` has no consent term, so it has no row here.
-async fn procedure_terms(patient: &Patient) -> laravel::Result<Vec<ProcedureTerm>> {
+async fn procedure_terms(patient: &Patient, links: &ActiveLinks) -> laravel::Result<Vec<ProcedureTerm>> {
     let procedures: Vec<Procedure> = patient
         .procedures()
         .filter(Procedure::category.ne(ProcedureCategory::Other))
@@ -230,11 +263,19 @@ async fn procedure_terms(patient: &Patient) -> laravel::Result<Vec<ProcedureTerm
                 href: format!("/procedures/{}/agreement", procedure.id),
                 signed: signed_on.is_some(),
                 status: if signed_on.is_some() { "Assinado" } else { "Pendente" },
-                note: match signed_on {
+                note: match &signed_on {
                     Some(day) => format!("{performed} · Assinado em {day}"),
                     None => performed,
                 },
                 print_url: format!("/print/procedure/{}", procedure.id),
+                share: signed_on.is_none().then(|| {
+                    links.share(
+                        patient.id,
+                        "procedure",
+                        procedure.id,
+                        format!("Termo de Consentimento — {}", procedure.category.label()),
+                    )
+                }),
                 title: procedure.title,
             })
         })
@@ -244,7 +285,11 @@ async fn procedure_terms(patient: &Patient) -> laravel::Result<Vec<ProcedureTerm
 /// A patient may hold several prepaid contracts, one per procedure being paid
 /// off. Unsigned drafts first, as Postgres sorts a null `signed_at` when
 /// descending.
-fn prepaid_contracts(patient: &Patient, agreements: &[PatientAgreement]) -> laravel::Result<PrepaidSection> {
+fn prepaid_contracts(
+    patient: &Patient,
+    agreements: &[PatientAgreement],
+    links: &ActiveLinks,
+) -> laravel::Result<PrepaidSection> {
     let mut contracts: Vec<&PatientAgreement> = agreements
         .iter()
         .filter(|agreement| {
@@ -268,7 +313,7 @@ fn prepaid_contracts(patient: &Patient, agreements: &[PatientAgreement]) -> lara
 
     let rows = contracts
         .into_iter()
-        .map(|contract| prepaid_row(patient, contract))
+        .map(|contract| prepaid_row(patient, contract, links))
         .collect::<laravel::Result<Vec<_>>>()?;
 
     Ok(PrepaidSection {
@@ -279,7 +324,11 @@ fn prepaid_contracts(patient: &Patient, agreements: &[PatientAgreement]) -> lara
     })
 }
 
-fn prepaid_row(patient: &Patient, contract: &PatientAgreement) -> laravel::Result<PrepaidContract> {
+fn prepaid_row(
+    patient: &Patient,
+    contract: &PatientAgreement,
+    links: &ActiveLinks,
+) -> laravel::Result<PrepaidContract> {
     let field = |key: &str| contract.form_data.as_ref().and_then(|data| data.get(key));
 
     let procedure = field("procedimento")
@@ -318,7 +367,20 @@ fn prepaid_row(patient: &Patient, contract: &PatientAgreement) -> laravel::Resul
             "/print/contrato-pagamento-antecipado/{}?agreement={}",
             patient.id, contract.id
         ),
+        share: contract.signed_at.is_none().then(|| {
+            let kind = PatientAgreementType::ContratoPagamentoAntecipado;
+
+            links.share(patient.id, kind.print_type(), contract.id, kind.label())
+        }),
     })
+}
+
+/// The document's name as the patient reads it in the WhatsApp message.
+fn share_label(kind: PatientAgreementType) -> &'static str {
+    match kind {
+        PatientAgreementType::DesistenciaInterrupcao => "Termo de Desistência / Interrupção",
+        other => other.label(),
+    }
 }
 
 /// Versions a later signature replaced stay on record and stay printable.

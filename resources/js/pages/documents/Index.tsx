@@ -11,11 +11,13 @@ import {
     Printer,
     Search,
     Trash2,
+    TriangleAlert,
     type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { EmptyState } from '@/components/empty-state';
+import { SigningLinkShare } from '@/components/signing-link-share';
 import AppLayout from '@/layouts/app';
 import { cn } from '@/lib/utils';
 
@@ -35,6 +37,15 @@ interface Row {
     printTitle: string;
     statusLabel: string;
     deleteUrl: string | null;
+    share: Share | null;
+}
+
+/** A pending document's share icons; never the link itself. */
+interface Share {
+    documentType: string;
+    modelId: number;
+    label: string;
+    issuance: string | null;
 }
 
 interface Card {
@@ -51,6 +62,8 @@ interface Card {
     statusLabel: string;
     isTourAnchor: boolean;
     isOpen: boolean;
+    canShareLinks: boolean;
+    patientPhone: string | null;
 }
 
 interface Props {
@@ -217,12 +230,23 @@ function PatientCard({ card }: { card: Card }) {
                 </span>
             </summary>
 
+            {!card.canShareLinks && card.isPending && (
+                // Said once per card: every row below would otherwise need it.
+                <p
+                    role="note"
+                    className="flex items-start gap-1.5 border-t border-zinc-50 bg-amber-50/60 px-4 py-2 text-[11px] text-amber-800 sm:px-5"
+                >
+                    <TriangleAlert aria-hidden="true" className="mt-px size-3.5 shrink-0 text-amber-600" />
+                    Complete o CPF e a data de nascimento do paciente para poder enviar um link de assinatura.
+                </p>
+            )}
+
             <div
                 className="divide-y divide-zinc-50 border-t border-zinc-50"
                 data-tour={card.isTourAnchor ? 'documents-rows' : undefined}
             >
                 {card.documents.map((row) => (
-                    <DocumentRow key={row.key} row={row} />
+                    <DocumentRow key={row.key} row={row} card={card} />
                 ))}
             </div>
 
@@ -255,7 +279,7 @@ function PatientCard({ card }: { card: Card }) {
     );
 }
 
-function DocumentRow({ row }: { row: Row }) {
+function DocumentRow({ row, card }: { row: Row; card: Card }) {
     const Icon = rowIcons[row.icon];
 
     const content = (
@@ -308,7 +332,6 @@ function DocumentRow({ row }: { row: Row }) {
                 <div className="flex min-w-0 flex-1 items-center gap-3">{content}</div>
             )}
 
-            {/* The copy and WhatsApp share icons arrive with the signing links. */}
             <div className="flex shrink-0 flex-nowrap items-center gap-0.5 sm:gap-1.5">
                 {row.deleteUrl && (
                     <button
@@ -320,6 +343,19 @@ function DocumentRow({ row }: { row: Row }) {
                     >
                         <Trash2 aria-hidden="true" className="size-4" />
                     </button>
+                )}
+
+                {row.share && (
+                    <SigningLinkShare
+                        scope="documents"
+                        patientId={card.id}
+                        documentType={row.share.documentType}
+                        modelId={row.share.modelId}
+                        label={row.share.label}
+                        issuance={row.share.issuance}
+                        canShare={card.canShareLinks}
+                        patientPhone={card.patientPhone}
+                    />
                 )}
 
                 <a

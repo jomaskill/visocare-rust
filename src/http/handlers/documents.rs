@@ -11,6 +11,7 @@ use serde_json::Value;
 use crate::models::{
     Patient, PatientAgreement, PatientAgreementType, Procedure, ProcedureAgreement, ProcedureCategory, User,
 };
+use crate::support::signing_links::{self, ActiveLinks, RowShare};
 use crate::support::{dates, legal_time};
 
 /// The three procedure categories that carry a term the patient has to sign.
@@ -54,6 +55,10 @@ struct Card {
     /// skips a step whose target is hidden, so that card renders open.
     is_tour_anchor: bool,
     is_open: bool,
+    /// False while the cadastro cannot support a challenge; every row on the
+    /// card shares it, so the page says why once.
+    can_share_links: bool,
+    patient_phone: Option<String>,
 }
 
 #[derive(Clone, Copy, Serialize)]
@@ -83,6 +88,8 @@ struct Row {
     status_label: &'static str,
     /// Only a prepaid contract nobody has signed can be thrown away.
     delete_url: Option<String>,
+    /// Copy and WhatsApp, on a document still waiting for its signature.
+    share: Option<RowShare>,
 }
 
 /// Every patient of the professional with the documents they owe, the ones
@@ -154,6 +161,10 @@ async fn cards(user: &User, search: Option<&str>) -> laravel::Result<Vec<Card>> 
         .get()
         .await?;
 
+    // Keyed by the patients listed above, never by who issued the link: a
+    // link is reachable here because the patient is the professional's.
+    let links = ActiveLinks::of(&patient_ids).await?;
+
     patients
         .iter()
         .map(|patient| {
@@ -166,7 +177,7 @@ async fn cards(user: &User, search: Option<&str>) -> laravel::Result<Vec<Card>> 
                 .filter(|procedure| procedure.patient_id == patient.id)
                 .collect();
 
-            card(patient, &agreements, &procedures, &procedure_agreements)
+            card(patient, &agreements, &procedures, &procedure_agreements, &links)
         })
         .collect()
 }
@@ -176,10 +187,11 @@ fn card(
     agreements: &[&PatientAgreement],
     procedures: &[&Procedure],
     procedure_agreements: &[ProcedureAgreement],
+    links: &ActiveLinks,
 ) -> laravel::Result<Card> {
     let mut rows = vec![
-        term_row(patient, agreements, PatientAgreementType::Anamnese)?,
-        term_row(patient, agreements, PatientAgreementType::ImageAuthorization)?,
+        term_row(patient, agreements, PatientAgreementType::Anamnese, links)?,
+        term_row(patient, agreements, PatientAgreementType::ImageAuthorization, links)?,
     ];
 
     let mut contracts: Vec<&PatientAgreement> = agreements
@@ -198,7 +210,7 @@ fn card(
     });
 
     for contract in contracts {
-        rows.push(prepaid_contract_row(patient, contract)?);
+        rows.push(prepaid_contract_row(patient, contract, links)?);
     }
 
     for procedure in procedures {
@@ -207,7 +219,7 @@ fn card(
             .filter(|agreement| agreement.procedure_id == procedure.id)
             .max_by_key(|agreement| (agreement.version, agreement.id));
 
-        rows.push(procedure_row(procedure, agreement)?);
+        rows.push(procedure_row(procedure, agreement, links)?);
     }
 
     rows.sort_by_key(|row| !row.is_pending);
@@ -225,7 +237,7 @@ fn card(
             .map(|first| first.to_uppercase().collect())
             .unwrap_or_default(),
         prontuario_url: format!("/patients/{}/prontuario", patient.id),
-        new_contract_url: form_path(patient, PatientAgreementType::ContratoPagamentoAntecipado),
+        new_contract_url: PatientAgreementType::ContratoPagamentoAntecipado.form_path(patient.id),
         blank_contract_url: format!("/print/contrato-pagamento-antecipado/{}?blank=1", patient.id),
         documents: rows,
         pending_count,
@@ -233,6 +245,8 @@ fn card(
         status_label: status_label(pending_count),
         is_tour_anchor: false,
         is_open: false,
+        can_share_links: signing_links::links_allowed_for(patient),
+        patient_phone: patient.phone.clone(),
     })
 }
 
@@ -245,7 +259,12 @@ fn status_label(pending_count: usize) -> String {
 }
 
 /// The anamnese and the image authorization: the terms every patient fills in.
-fn term_row(patient: &Patient, agreements: &[&PatientAgreement], kind: PatientAgreementType) -> laravel::Result<Row> {
+fn term_row(
+    patient: &Patient,
+    agreements: &[&PatientAgreement],
+    kind: PatientAgreementType,
+    links: &ActiveLinks,
+) -> laravel::Result<Row> {
     let signed_at = agreements
         .iter()
         .filter(|agreement| agreement.kind == kind)
@@ -255,28 +274,29 @@ fn term_row(patient: &Patient, agreements: &[&PatientAgreement], kind: PatientAg
     let signed = signed_at.is_some();
 
     Ok(Row {
-        key: print_type(kind).to_string(),
+        key: kind.print_type().to_string(),
         icon: if kind == PatientAgreementType::Anamnese {
             RowIcon::Anamnese
         } else {
             RowIcon::ImageAuthorization
         },
-        title: label(kind).to_string(),
+        title: kind.label().to_string(),
         badge: None,
         meta: match signed_at {
             Some(moment) => format!("Assinada em {}", written(moment)?),
             None => "Toque para preencher".to_string(),
         },
         is_pending: !signed,
-        href: Some(form_path(patient, kind)),
-        print_url: format!("/print/{}/{}", print_type(kind), patient.id),
+        href: Some(kind.form_path(patient.id)),
+        print_url: format!("/print/{}/{}", kind.print_type(), patient.id),
         print_title: print_title(signed),
         status_label: if signed { "Assinada" } else { "Pendente" },
         delete_url: None,
+        share: (!signed).then(|| links.share(patient.id, kind.print_type(), patient.id, kind.label())),
     })
 }
 
-fn prepaid_contract_row(patient: &Patient, contract: &PatientAgreement) -> laravel::Result<Row> {
+fn prepaid_contract_row(patient: &Patient, contract: &PatientAgreement, links: &ActiveLinks) -> laravel::Result<Row> {
     let field = |key: &str| contract.form_data.as_ref().and_then(|data| data.get(key));
     let signed = contract.signed_at.is_some();
 
@@ -298,12 +318,13 @@ fn prepaid_contract_row(patient: &Patient, contract: &PatientAgreement) -> larav
         meta.push_str(&format!(" · Assinado em {}", written(moment)?));
     }
 
+    let title = field("procedimento")
+        .and_then(text)
+        .unwrap_or_else(|| "Procedimento não informado".to_string());
+
     Ok(Row {
         key: format!("contrato-{}", contract.id),
         icon: RowIcon::Contract,
-        title: field("procedimento")
-            .and_then(text)
-            .unwrap_or_else(|| "Procedimento não informado".to_string()),
         badge: None,
         meta,
         is_pending: !signed,
@@ -315,10 +336,23 @@ fn prepaid_contract_row(patient: &Patient, contract: &PatientAgreement) -> larav
         print_title: "Imprimir este contrato",
         status_label: if signed { "Assinado" } else { "Pendente" },
         delete_url: (!signed).then(|| format!("/patients/{}/agreements/{}", patient.id, contract.id)),
+        share: (!signed).then(|| {
+            links.share(
+                patient.id,
+                PatientAgreementType::ContratoPagamentoAntecipado.print_type(),
+                contract.id,
+                title.clone(),
+            )
+        }),
+        title,
     })
 }
 
-fn procedure_row(procedure: &Procedure, agreement: Option<&ProcedureAgreement>) -> laravel::Result<Row> {
+fn procedure_row(
+    procedure: &Procedure,
+    agreement: Option<&ProcedureAgreement>,
+    links: &ActiveLinks,
+) -> laravel::Result<Row> {
     let signed_at = agreement.and_then(|agreement| agreement.signed_at);
     let signed = signed_at.is_some();
 
@@ -337,6 +371,7 @@ fn procedure_row(procedure: &Procedure, agreement: Option<&ProcedureAgreement>) 
         print_title: print_title(signed),
         status_label: if signed { "Assinado" } else { "Pendente" },
         delete_url: None,
+        share: (!signed).then(|| links.share(procedure.patient_id, "procedure", procedure.id, procedure.title.clone())),
     })
 }
 
@@ -346,38 +381,6 @@ fn print_title(signed: bool) -> &'static str {
     } else {
         "Imprimir documento em branco"
     }
-}
-
-// The same wording and paths as the agreements hub. They move onto
-// `PatientAgreementType` with the image-authorization port; until both land,
-// the copies keep this page from touching the hub's file.
-fn label(kind: PatientAgreementType) -> &'static str {
-    match kind {
-        PatientAgreementType::ImageAuthorization => "Autorização de Uso de Imagem",
-        PatientAgreementType::Anamnese => "Anamnese",
-        PatientAgreementType::ContratoPrestacaoServicos => "Contrato de Prestação de Serviços",
-        PatientAgreementType::ContratoPagamentoAntecipado => "Contrato com Pagamento Antecipado",
-        PatientAgreementType::DesistenciaInterrupcao => "Desistência / Interrupção de Tratamento",
-    }
-}
-
-fn print_type(kind: PatientAgreementType) -> &'static str {
-    match kind {
-        PatientAgreementType::ImageAuthorization => "image-authorization",
-        PatientAgreementType::Anamnese => "anamnese",
-        PatientAgreementType::ContratoPrestacaoServicos => "contrato-prestacao-servicos",
-        PatientAgreementType::ContratoPagamentoAntecipado => "contrato-pagamento-antecipado",
-        PatientAgreementType::DesistenciaInterrupcao => "desistencia-interrupcao",
-    }
-}
-
-fn form_path(patient: &Patient, kind: PatientAgreementType) -> String {
-    let form = match kind {
-        PatientAgreementType::ContratoPrestacaoServicos => "contrato-servicos",
-        other => print_type(other),
-    };
-
-    format!("/patients/{}/agreements/{form}", patient.id)
 }
 
 fn text(value: &Value) -> Option<String> {
