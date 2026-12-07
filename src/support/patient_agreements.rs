@@ -5,23 +5,30 @@
 //! on-screen preview, and the signing itself. Signing archives the rendered
 //! PDF, records the evidence and versions the row rather than overwriting it,
 //! so a superseded signature stays on record and stays printable.
+//!
+//! The contracts add the clinic's side: the CONTRATANTE must be identified by
+//! CPF and address, and the clinic may prepare the document as an unsigned
+//! draft and send the patient a link to sign that very draft.
 
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::time::{Timestamp, civil};
 use laravel::validation::invalid;
+use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::models::{
     GuardianRelationship, IdentityChallengeOutcome, IdentityDocumentType, Patient, PatientAgreement,
     PatientAgreementType, SignatureEvent, SignerRole, SigningChannel, User,
 };
+use crate::rules::Cpf;
+use crate::support::address::Uf;
 use crate::support::pdf::PdfRenderer;
 use crate::support::signatures::archiver::{self, Seal};
 use crate::support::signatures::evidence::{self, Signable, SignatureRequest};
 use crate::support::signatures::{electronic_means_terms, professional_terms, terms_text};
-use crate::support::signing_links::Origin;
+use crate::support::signing_links::{self, Origin, ShareLink, SigningLinkSettings};
 use crate::support::{dates, identity, legal_time, storage};
 
 /// The layout a document is written on while the clinic fills it in.
@@ -146,6 +153,176 @@ pub async fn remember_guardian(patient: &mut Patient, guardian: &Guardian) -> la
         guardian_relationship: Some(guardian.relationship),
     })
     .await?;
+
+    Ok(())
+}
+
+/// The CPF and domicile a contract identifies the CONTRATANTE by, filled in
+/// on the contract page itself. The birth date rides along because the
+/// shared fields show it, and a link can only challenge a patient who has
+/// one; it stays optional, as most records predate it.
+#[laravel::input]
+#[validate(authenticated)]
+pub struct ContractIdentity {
+    #[validate(required.message("Informe o CPF do paciente."), max_length(14), Cpf)]
+    pub cpf: String,
+    #[validate(
+        date.message("Informe uma data de nascimento válida."),
+        before_today.message("A data de nascimento deve ser anterior a hoje."),
+    )]
+    pub birth_date: Option<civil::Date>,
+    #[validate(required.message("Informe o CEP."), max_length(9))]
+    pub cep: String,
+    #[validate(required.message("Informe o logradouro."), max_length(255))]
+    pub logradouro: String,
+    #[validate(required.message("Informe o número."), max_length(20))]
+    pub numero: String,
+    #[validate(max_length(100))]
+    pub complemento: Option<String>,
+    #[validate(required.message("Informe o bairro."), max_length(100))]
+    pub bairro: String,
+    #[validate(required.message("Informe a cidade."), max_length(100))]
+    pub cidade: String,
+    #[validate(required.message("Informe a UF."), invalid = "Selecione uma UF válida.")]
+    pub uf: Uf,
+}
+
+/// A summary of the draft a contract page is holding, and the live link that
+/// points at it.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PreparedDraft {
+    pub id: i64,
+    pub form_data: Option<Value>,
+    /// The live issuance's ulid; the URL itself is only handed out on a tap.
+    pub issuance: Option<String>,
+}
+
+/// The contract identifies the CONTRATANTE by CPF and domicile, so it can
+/// neither be prepared nor signed while either is missing.
+pub fn guard_contract_data(patient: &Patient) -> laravel::Result<()> {
+    if !patient.has_contract_data() {
+        invalid!(patient_identity => "Preencha o CPF e o endereço do paciente antes de continuar.");
+    }
+
+    Ok(())
+}
+
+pub async fn save_identity(patient: &mut Patient, details: ContractIdentity) -> laravel::Result<()> {
+    if details.birth_date.is_some_and(|born| born < civil::date(1900, 1, 1)) {
+        invalid!(birth_date => "Informe uma data de nascimento válida.");
+    }
+
+    update!(patient {
+        cpf: Some(details.cpf),
+        birth_date: details.birth_date,
+        cep: Some(details.cep),
+        logradouro: Some(details.logradouro),
+        numero: Some(details.numero),
+        complemento: details.complemento.filter(|complemento| !complemento.is_empty()),
+        bairro: Some(details.bairro),
+        cidade: Some(details.cidade),
+        uf: Some(details.uf.code()),
+    })
+    .await
+}
+
+/// The unsigned document the clinic prepared for a single-copy contract.
+pub async fn prepared_draft(
+    patient: &Patient,
+    kind: PatientAgreementType,
+) -> laravel::Result<Option<PatientAgreement>> {
+    PatientAgreement::query()
+        .filter(PatientAgreement::patient_id.eq(patient.id))
+        .filter(PatientAgreement::kind.eq(kind))
+        .filter(PatientAgreement::signed_at.is_null())
+        .filter(PatientAgreement::superseded_at.is_null())
+        .order_by(PatientAgreement::id.desc())
+        .first()
+        .await
+}
+
+/// The prepared draft as a contract page shows it, with its live link.
+pub async fn prepared_draft_props(
+    patient: &Patient,
+    kind: PatientAgreementType,
+) -> laravel::Result<Option<PreparedDraft>> {
+    let Some(draft) = prepared_draft(patient, kind).await? else {
+        return Ok(None);
+    };
+
+    let issuance = signing_links::latest_active(patient.id, kind.print_type(), draft.id)
+        .await?
+        .map(|issuance| issuance.ulid.to_string());
+
+    Ok(Some(PreparedDraft {
+        id: draft.id,
+        form_data: draft.form_data,
+        issuance,
+    }))
+}
+
+/// Saves the contract as the clinic filled it in. The same unsigned row is
+/// rewritten on repeat, so editing before anyone signs never leaves a trail
+/// of half-finished contracts. A draft prepared over a signed contract is its
+/// next version, and replaces it once signed.
+pub async fn prepare_draft(
+    patient: &Patient,
+    kind: PatientAgreementType,
+    form_data: Value,
+) -> laravel::Result<PatientAgreement> {
+    if let Some(mut draft) = prepared_draft(patient, kind).await? {
+        update!(draft {
+            form_data: Some(form_data)
+        })
+        .await?;
+
+        return Ok(draft);
+    }
+
+    let version = match PatientAgreement::current(patient, kind).await? {
+        Some(signed) => signed.version + 1,
+        None => 1,
+    };
+
+    create!(PatientAgreement {
+        patient_id: patient.id,
+        kind: kind,
+        version: version,
+        form_data: Some(form_data),
+    })
+    .await
+}
+
+/// Prepares the contract and hands back the link to it, so the patient reads
+/// and signs on their own device what the clinic filled in, and nothing
+/// else: a leaked link cannot alter a single figure. The live link is reused
+/// rather than minting a second one.
+pub async fn prepare_for_remote_signing(
+    professional: &User,
+    patient: &Patient,
+    kind: PatientAgreementType,
+    form_data: Value,
+    origin: &Origin,
+) -> laravel::Result<(PatientAgreement, ShareLink)> {
+    guard_challengeable(patient)?;
+
+    let draft = prepare_draft(patient, kind, form_data).await?;
+    let link = signing_links::issue_or_reuse(professional, patient, kind.print_type(), draft.id, origin).await?;
+
+    Ok((draft, link))
+}
+
+/// A patient the clinic cannot challenge would be taken at their word, so the
+/// link would prove only that somebody held it.
+fn guard_challengeable(patient: &Patient) -> laravel::Result<()> {
+    let required = laravel::config()
+        .section::<SigningLinkSettings>()
+        .require_challenge_data;
+
+    if required && !patient.can_be_challenged() {
+        invalid!(patient_identity => "Preencha o CPF e a data de nascimento do paciente para enviar um link de assinatura.");
+    }
 
     Ok(())
 }
@@ -277,6 +454,28 @@ pub async fn sign(signature: AgreementSignature<'_>) -> laravel::Result<PatientA
                 (agreement, supersedes)
             }
             Some(mut draft) => {
+                let supersedes = match signed_sibling(&draft).await? {
+                    Some(mut previous) => {
+                        let supersedes = signer_event(&previous).await?;
+
+                        update!(previous {
+                            superseded_at: Some(signed_at),
+                            superseded_by_id: Some(draft.id),
+                        })
+                        .await?;
+
+                        if draft.version <= previous.version {
+                            update!(draft {
+                                version: previous.version + 1
+                            })
+                            .await?;
+                        }
+
+                        supersedes
+                    }
+                    None => None,
+                };
+
                 update!(draft {
                     signature_data: Some(request.signature_data_uri.clone()),
                     signed_at: Some(signed_at),
@@ -294,7 +493,7 @@ pub async fn sign(signature: AgreementSignature<'_>) -> laravel::Result<PatientA
                     .await?;
                 }
 
-                (draft, None)
+                (draft, supersedes)
             }
             None => (
                 create_version(&request, kind, &archive, form_data.clone(), signed_at, 1).await?,
@@ -375,6 +574,26 @@ async fn signer_event(agreement: &PatientAgreement) -> laravel::Result<Option<Si
         .await
 }
 
+/// The signed version a draft of a single-copy document takes over from: a
+/// clinic that prepares a new via of a signed contract replaces that contract
+/// once the draft is signed.
+async fn signed_sibling(draft: &PatientAgreement) -> laravel::Result<Option<PatientAgreement>> {
+    if draft.kind.allows_multiple() {
+        return Ok(None);
+    }
+
+    PatientAgreement::query()
+        .filter(PatientAgreement::patient_id.eq(draft.patient_id))
+        .filter(PatientAgreement::kind.eq(draft.kind))
+        .filter(PatientAgreement::id.ne(draft.id))
+        .filter(PatientAgreement::signed_at.is_not_null())
+        .filter(PatientAgreement::superseded_at.is_null())
+        .order_by(PatientAgreement::version.desc())
+        .order_by(PatientAgreement::id.desc())
+        .first()
+        .await
+}
+
 /// Renders the signed document once. Its bytes are what gets hashed and
 /// archived, so the printed verification code and audit trail are drawn
 /// before the render.
@@ -413,6 +632,7 @@ fn document_data(patient: &Patient, professional: &User, form_data: &Value) -> V
             "id": patient.id,
             "name": patient.name,
             "cpf": patient.cpf,
+            "address": patient.full_address(),
         },
         "generated_by": {
             "name": professional.name,

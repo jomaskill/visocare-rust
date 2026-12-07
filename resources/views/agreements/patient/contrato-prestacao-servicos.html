@@ -1,0 +1,142 @@
+{% extends agreement_layout %}
+
+{# Contrato de adesão: corpo doze, art. 54, § 3º, do CDC. #}
+{% set contract_typography = true %}
+
+{% block doc_title %}
+    <h1>Contrato de Prestação de <span style="color:#8B2020">Serviços Estéticos</span></h1>
+    <h2>Contrato de Prestação de Serviços</h2>
+{% endblock %}
+
+{% block content %}
+    {% set figures = form_data or {} %}
+    {% macro filled(value, blank) %}{% if value is defined and value is not none %}{{ value }}{% else %}{{ blank }}{% endif %}{% endmacro %}
+
+    <div class="intro">
+        Pelo presente instrumento particular de contrato de prestação de serviços para realização de procedimento
+        estético e, na melhor forma de direito, de um lado:
+        <br><br>
+        <strong>PACIENTE:</strong> {{ patient.name }}{% if patient.cpf %}, CPF nº {{ patient.cpf }}{% endif %}{% if patient.address %}, residente e domiciliado(a) em {{ patient.address }}{% endif %},
+        doravante denominado(a) <strong>CONTRATANTE</strong>, e de outro lado:
+        <br><br>
+        <strong>PROFISSIONAL:</strong> {{ generated_by.name if generated_by else '___________________________________' }},
+        doravante denominado(a) <strong>CONTRATADO(A)</strong>, resolvem de comum acordo celebrar o presente
+        Contrato para a Prestação de Serviços de Estética.
+    </div>
+
+    <div class="section">
+        <span class="section-label">DO OBJETO DO CONTRATO:</span>
+        <div class="sub-item">
+            <span class="section-label">CLÁUSULA 1ª:</span> O presente instrumento tem por objeto a prestação de
+            serviços pela CONTRATADA(O) relativa(o) à realização plena e segura do(s) procedimento(s) abaixo
+            contratado(s):
+            <br>
+            Procedimentos: <strong>{{ filled(figures.procedimentos, '________________________________') }}</strong>
+            <br>
+            Número de sessões: <strong>{{ filled(figures.num_sessoes, '______') }}</strong>
+        </div>
+        <div class="sub-item">
+            <span class="section-label">CLÁUSULA 2ª:</span> O paciente CONTRATANTE tem ciência de que o
+            CONTRATADO(A) será claro, didático e transparente no que se refere ao procedimento a ser realizado,
+            informando o(A) CONTRATANTE de forma clara, sobre o(s) mesmo(s) a ser(em) realizado(s), riscos,
+            desconfortos, ideias alternativas, entre outras situações que possam gerar modificações no cenário.
+            Tais informações estão pormenorizadamente determinadas no Termo de Consentimento Informado e
+            Esclarecido, bem como o mesmo se encontra em paralelo a este instrumento contratual. Além disso,
+            que o(s) procedimento(s) gerará(ão) os resultados alinhados às condições fisiológicas, anatômicas
+            e orgânicas do paciente.
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">DOS CUSTOS:</span>
+        <div class="sub-item">
+            As partes ajustam que o valor cobrado corresponde aos custos dos materiais utilizados, bem como dos
+            serviços prestados e a mão de obra, totalizando o valor de
+            <strong>R$ {{ filled(figures.valor_total, '___________') }}</strong>,
+            o qual será quitado da seguinte forma:
+            <strong>{{ filled(figures.forma_pagamento, '________________________________') }}</strong>.
+        </div>
+        <div class="sub-item">
+            <span class="section-label">Parágrafo 1º:</span> A realização de tratamentos não previstos no caput
+            da Cláusula 1ª e que tenham se tornado imprescindíveis ao procedimento e expectativa do(a)
+            CONTRATANTE serão cobrados à parte pelo(a) CONTRATADO(A), de acordo com o valor praticado na
+            ocasião.
+        </div>
+        <div class="sub-item">
+            <span class="section-label">Parágrafo 2º:</span> O não pagamento das parcelas do tratamento nos
+            respectivos vencimentos acarretará a incidência de multa moratória no percentual de 2% (dois por
+            cento) sobre o valor em atraso, bem como juros de mora de 1% (um por cento) ao mês ou fração, sem
+            prejuízo das demais penalidades contratuais cabíveis, bem como desta cláusula que prevê um adicional
+            de 20% sobre o valor em atraso.
+        </div>
+        <div class="sub-item">
+            <span class="section-label">Parágrafo 3º:</span> Caso o contratante tenha optado pelo pacote, este
+            terá validade de um ano a partir da assinatura do presente contrato, devendo todas as sessões serem
+            realizadas neste período, sob pena do tratamento ser considerado completamente realizado, sem direito
+            a ressarcimento.
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">OBRIGAÇÕES DO(A) PACIENTE CONTRATANTE:</span>
+        <div class="sub-item">
+            a. Comparecer sua posição de responsável pelo não tratamento e seguir rigorosamente todas as
+            orientações do profissional; b. Manter atualizado o cadastro na CONTRATADA; c. Honrar com o
+            pagamento dos honorários profissionais conforme acordado; d. Informar ao CONTRATADO(A), antes de
+            qualquer procedimento, a respeito de seu histórico em relação à sensibilidade e alergias;
+            e. Comparecer pontualmente às consultas agendadas, buscando desmarcá-las apenas em casos justificados
+            com antecedência mínima de 48 horas; f. Comparecer às consultas pré e pós-procedimento sem demora;
+            g. Acatar todas as recomendações e prescrições; h. Nunca manipular as áreas tratadas sem orientação;
+            i. Manter consultas periódicas para continuidade do tratamento; j. Nos casos em que os serviços
+            forem integralmente prestados ou, se parcialmente prestados, superaram os honorários já pagos, o
+            paciente fica ciente que deverá arcar com os custos remanescentes dos procedimentos que foram
+            realizados e não adimplidos, sob pena de cobranças extrajudiciais e judiciais, se necessário.
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">OBRIGAÇÕES DO(A) CONTRATADO(A):</span>
+        <div class="sub-item">
+            a. Executar o tratamento indicado em ambiente de trabalho seguro ao paciente, observando os padrões
+            de higiene e sanitários em geral aplicáveis ao caso; b. Realizar os serviços com melhor técnica,
+            observando sempre o zelo, a prudência e a honestidade; c. Informar o CONTRATANTE a cada procedimento
+            realizado; d. Esclarecer previamente o CONTRATANTE, diante das vantagens, desvantagens, riscos,
+            complicações e valores; e. Observar todos os preceitos éticos contidos no Código de Ética da
+            profissão, além de todas as outras legislações aplicáveis; f. Resguardar a privacidade do
+            CONTRATANTE durante todo o tratamento, bem como após, mantendo seu prontuário e todas as informações
+            e dados sensíveis (Lei Geral de Proteção de Dados); g. Dar assistência necessária ao Contratante
+            durante o período de pós-procedimento, até sua completa recuperação.
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">DA RESCISÃO CONTRATUAL:</span>
+        <div class="sub-item">
+            <span class="section-label">Cláusula 7ª:</span> Além das hipóteses legais, o presente instrumento
+            poderá ser rescindido pelas partes, uma vez verificada a ocorrência de qualquer cláusula ou condição
+            pactuada. Em caso da rescisão antecipada do contrato motivada pelo(a) paciente CONTRATANTE, este(a)
+            ficará responsável por todas as perdas e danos ocasionados e provocados à parte prejudicada.
+            Parágrafo Primeiro: A parte que promover a rescisão do contrato permanecerá responsável por todas as
+            perdas e danos. Parágrafo Segundo: Se ocorrer a rescisão por conveniência do(a) CONTRATANTE antes
+            do tratamento, ou seja, não finalize todas as sessões, haverá cobrança de multa de 30% (trinta por
+            cento) sobre o valor proporcional ao serviço já não realizados.
+        </div>
+    </div>
+
+    <div class="section">
+        <span class="section-label">DO TÉRMINO E DO FORO:</span>
+        <div class="sub-item">
+            <span class="section-label">Cláusula 9ª:</span> Ao(a) CONTRATANTE na conclusão dos trabalhos
+            assinará o termo final de entrega, dando por encerrada a conclusão dos trabalhos por parte do(a)
+            CONTRATADO(A).
+            <span class="section-label">Cláusula 10ª:</span> As partes elegem, para dirimir quaisquer dívidas
+            a respeito do presente contrato, o foro da Comarca de XXX. E, por estarem justas e contentes,
+            firmam o presente contrato em 02(duas) vias de igual teor e forma.
+        </div>
+    </div>
+
+    <div class="footer-text">
+        <strong>ANEXAR TERMO DE CONSENTIMENTO DO(S) PROCEDIMENTO(S)</strong>
+    </div>
+
+{% endblock %}
