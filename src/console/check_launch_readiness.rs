@@ -6,7 +6,9 @@ use laravel::config::filesystems::DiskConfig;
 use laravel::console::{Console, command};
 
 use crate::config::proxies::TrustedProxies;
+use crate::support::browser_rendering::CloudflareSettings;
 use crate::support::chromium::{self, ChromiumSettings};
+use crate::support::pdf::{Engine, PdfSettings};
 use crate::support::privacy;
 use crate::support::signing_links::SigningLinkSettings;
 use crate::support::signing_page::SigningPageSettings;
@@ -38,8 +40,14 @@ pub async fn check_launch_readiness(console: &mut Console) -> u8 {
     let config = laravel::config();
     let chromium = chromium_binary(&config);
 
-    if let Some(path) = chromium.as_deref().filter(|path| path.is_file()) {
-        console.line(format!("Chromium para os PDFs: {}", path.display()));
+    match config.section::<PdfSettings>().engine() {
+        Ok(Engine::Cloudflare) => console.line("PDFs pelo Cloudflare Browser Rendering."),
+        Ok(Engine::Chromium) => {
+            if let Some(path) = chromium.as_deref().filter(|path| path.is_file()) {
+                console.line(format!("Chromium para os PDFs: {}", path.display()));
+            }
+        }
+        Err(_) => {}
     }
 
     let problems = problems(&config, chromium.as_deref());
@@ -61,7 +69,11 @@ fn problems(config: &Config, chromium: Option<&Path>) -> Vec<String> {
     let mut problems = privacy_placeholders(&PRIVACY_FACTS);
     problems.extend(manifest(config));
     problems.extend(og_image(config));
-    problems.extend(chromium_problem(chromium));
+    problems.extend(pdf_engine(
+        config.section::<PdfSettings>(),
+        config.section::<CloudflareSettings>(),
+        chromium,
+    ));
     problems.extend(signature_settings(config));
 
     if config.app.env.is_production() {
@@ -119,6 +131,31 @@ fn og_image(config: &Config) -> Option<String> {
 /// The binary a print would launch. Only located, never started.
 fn chromium_binary(config: &Config) -> Option<PathBuf> {
     chromium::executable(config.section::<ChromiumSettings>())
+}
+
+/// Chromium must be on the host unless Cloudflare prints, and then its
+/// account and token must be set instead.
+fn pdf_engine(pdf: &PdfSettings, cloudflare: &CloudflareSettings, chromium: Option<&Path>) -> Option<String> {
+    match pdf.engine() {
+        Ok(Engine::Chromium) => chromium_problem(chromium),
+        Ok(Engine::Cloudflare) => cloudflare_problem(cloudflare),
+        Err(_) => Some(format!(
+            "PDF_RENDERER ({}) não é chromium nem cloudflare; nenhum PDF assinado será gerado.",
+            pdf.renderer
+        )),
+    }
+}
+
+fn cloudflare_problem(cloudflare: &CloudflareSettings) -> Option<String> {
+    let missing = cloudflare.missing();
+
+    (!missing.is_empty()).then(|| {
+        format!(
+            "PDF_RENDERER=cloudflare, mas {} não está definido; nenhum PDF assinado será gerado. \
+             O token precisa da permissão Browser Rendering - Edit.",
+            missing.join(" e ")
+        )
+    })
 }
 
 fn chromium_problem(chromium: Option<&Path>) -> Option<String> {
@@ -282,6 +319,58 @@ mod tests {
         assert_eq!(trusted_proxies("cloudflare"), None);
         assert!(trusted_proxies(" * ").is_some_and(|problem| problem.starts_with("TRUSTED_PROXIES=*")));
         assert!(trusted_proxies("").is_some_and(|problem| problem.starts_with("TRUSTED_PROXIES está vazio")));
+    }
+
+    fn renderer(name: &str) -> PdfSettings {
+        PdfSettings {
+            renderer: name.to_owned(),
+        }
+    }
+
+    fn cloudflare(account_id: Option<&str>, api_token: Option<&str>) -> CloudflareSettings {
+        CloudflareSettings {
+            account_id: account_id.map(str::to_owned),
+            api_token: api_token.map(str::to_owned),
+        }
+    }
+
+    #[test]
+    fn cloudflare_needs_its_credentials_and_no_chromium() {
+        let configured = cloudflare(Some("abc123"), Some("token"));
+
+        assert_eq!(pdf_engine(&renderer("cloudflare"), &configured, None), None);
+
+        let problem = pdf_engine(&renderer("cloudflare"), &cloudflare(Some("abc123"), None), None).unwrap();
+        assert!(problem.starts_with("PDF_RENDERER=cloudflare, mas CLOUDFLARE_API_TOKEN não está definido"));
+        assert!(problem.contains("Browser Rendering - Edit"));
+
+        let problem = pdf_engine(&renderer("cloudflare"), &cloudflare(None, None), None).unwrap();
+        assert!(problem.contains("CLOUDFLARE_ACCOUNT_ID e CLOUDFLARE_API_TOKEN"));
+    }
+
+    #[test]
+    fn chromium_is_still_required_when_it_prints() {
+        let configured = cloudflare(Some("abc123"), Some("token"));
+
+        assert!(
+            pdf_engine(&renderer("chromium"), &configured, None)
+                .is_some_and(|problem| problem.starts_with("nenhum Chromium ou Chrome foi encontrado"))
+        );
+        assert!(
+            pdf_engine(
+                &renderer("chromium"),
+                &configured,
+                Some(Path::new("/nonexistent/chromium"))
+            )
+            .is_some_and(|problem| problem.contains("/nonexistent/chromium"))
+        );
+    }
+
+    #[test]
+    fn an_unknown_renderer_is_a_problem() {
+        let problem = pdf_engine(&renderer("gotenberg"), &cloudflare(None, None), None).unwrap();
+
+        assert!(problem.starts_with("PDF_RENDERER (gotenberg) não é chromium nem cloudflare"));
     }
 
     #[test]

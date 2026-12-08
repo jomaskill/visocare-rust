@@ -1,8 +1,11 @@
 //! Where a document view becomes PDF bytes.
 //!
-//! The view is rendered on the layout its data names (`agreement_layout`),
-//! and `agreements.footer` is rendered with the same data as the footer
-//! Chromium repeats on every page (`docs/spikes/F4-pdf-rendering.md`). A
+//! [`html_to_pdf`] prints on the engine `PDF_RENDERER` names: a local
+//! headless Chromium (`chromium`, the default) or Cloudflare Browser
+//! Rendering (`cloudflare`) where the host cannot run one. The view is
+//! rendered on the layout its data names (`agreement_layout`), and
+//! `agreements.footer` is rendered with the same data as the footer the
+//! browser repeats on every page (`docs/spikes/F4-pdf-rendering.md`). A
 //! browser that cannot be launched or fails to print surfaces as
 //! [`PdfRendererUnavailable`], so signing stops before any row or object is written:
 //! a signature must never be archived over anything but the PDF the signer is
@@ -11,13 +14,53 @@
 
 use std::sync::Mutex;
 
+use laravel::config::Section;
 use laravel::container::singleton;
 use laravel::prelude::*;
 use serde_json::Value;
 
+use crate::support::browser_rendering;
 use crate::support::chromium::{self, PrintOptions};
 
 const FOOTER: &str = "agreements.footer";
+
+/// Which engine prints.
+#[derive(Debug, Clone, Section)]
+pub struct PdfSettings {
+    /// `chromium` (a local browser) or `cloudflare` (Browser Rendering).
+    #[env("PDF_RENDERER", default = "chromium")]
+    pub renderer: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Engine {
+    Chromium,
+    Cloudflare,
+}
+
+#[derive(Debug, thiserror::Error)]
+#[error("PDF_RENDERER ({0}) is neither chromium nor cloudflare.")]
+pub struct UnknownRenderer(pub String);
+
+impl PdfSettings {
+    pub fn engine(&self) -> Result<Engine, UnknownRenderer> {
+        match self.renderer.trim().to_ascii_lowercase().as_str() {
+            "" | "chromium" => Ok(Engine::Chromium),
+            "cloudflare" => Ok(Engine::Cloudflare),
+            _ => Err(UnknownRenderer(self.renderer.clone())),
+        }
+    }
+}
+
+/// Prints `html` to PDF bytes on the configured engine.
+pub async fn html_to_pdf(html: &str, options: &PrintOptions) -> laravel::Result<Vec<u8>> {
+    let engine = laravel::config().section::<PdfSettings>().engine()?;
+
+    match engine {
+        Engine::Chromium => chromium::html_to_pdf(html, options).await,
+        Engine::Cloudflare => browser_rendering::html_to_pdf(html, options).await,
+    }
+}
 
 pub struct PdfRenderer {
     fake: Option<Mutex<Vec<RenderedDocument>>>,
@@ -30,7 +73,7 @@ pub struct RenderedDocument {
     pub data: Value,
 }
 
-/// Chromium could not print the document. The cause is logged; the signer
+/// The engine could not print the document. The cause is logged; the signer
 /// is only told the PDF could not be generated.
 #[derive(Debug, thiserror::Error)]
 #[error("The PDF for [{view}] could not be printed.")]
@@ -56,7 +99,7 @@ impl PdfRenderer {
             let body = view(view_name, data.clone()).render()?.into_string();
             let footer = view(FOOTER, data).render()?.into_string();
 
-            return chromium::html_to_pdf(&body, &PrintOptions::document(footer))
+            return html_to_pdf(&body, &PrintOptions::document(footer))
                 .await
                 .map_err(|error| {
                     tracing::error!(%error, view = view_name, "could not print a document to PDF");
@@ -87,5 +130,24 @@ impl PdfRenderer {
             .as_ref()
             .and_then(|rendered| rendered.lock().ok().map(|rendered| rendered.clone()))
             .unwrap_or_default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn renderer(name: &str) -> PdfSettings {
+        PdfSettings {
+            renderer: name.to_owned(),
+        }
+    }
+
+    #[test]
+    fn chromium_prints_unless_cloudflare_is_asked_for() {
+        assert_eq!(renderer("chromium").engine().unwrap(), Engine::Chromium);
+        assert_eq!(renderer("").engine().unwrap(), Engine::Chromium);
+        assert_eq!(renderer(" Cloudflare ").engine().unwrap(), Engine::Cloudflare);
+        assert!(renderer("gotenberg").engine().is_err());
     }
 }

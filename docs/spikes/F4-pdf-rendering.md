@@ -288,3 +288,17 @@ What happened:
   documented by Laravel Cloud; risk 1 above stands until a preview
   environment runs `which chromium chromium-browser google-chrome` and
   prints one document.
+
+## 8. Production renders on Cloudflare (2026-12-08)
+
+Laravel Cloud's image lacks Chromium's system libraries, so the browser does
+not launch there, and the user chose Cloudflare Browser Rendering for
+production; this supersedes the deployment advice in §4.6 and the open risk
+in §7. `PDF_RENDERER` picks the engine (`src/support/pdf.rs`,
+`html_to_pdf`): `chromium` (default, local, dev and tests) or `cloudflare`
+(`src/support/browser_rendering.rs`), which posts the same HTML, inlined
+fonts and `printToPDF` parameters to `/browser-rendering/pdf` with
+`CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (Browser Rendering - Edit).
+JavaScript is off, every `http(s)`/`ws(s)`/`ftp`/`file` request is rejected
+and `cacheTTL=0` keeps Cloudflare from caching the documents.
+`landing:check-launch` checks the credentials instead of a Chromium binary.

@@ -611,7 +611,7 @@ fn template(html: &str) -> String {
 
 /// Puts the font faces first in the document's `<head>`, so its own styles
 /// still override them.
-fn with_fonts(html: &str) -> String {
+pub(crate) fn with_fonts(html: &str) -> String {
     let style = format!("<style>{}</style>", *DOCUMENT_FONTS);
     let at = after_tag(html, "head").or_else(|| after_tag(html, "html")).unwrap_or(0);
 

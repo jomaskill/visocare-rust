@@ -9,8 +9,8 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 
 use crate::models::{Patient, PatientAgreement, PatientAgreementType, Procedure, ProcedureCategory, User};
-use crate::support::chromium::{self, PrintOptions};
-use crate::support::{dates, legal_time, procedure_agreements};
+use crate::support::chromium::PrintOptions;
+use crate::support::{dates, legal_time, pdf, procedure_agreements};
 
 /// Every answer the document prints, as the anamnese stores them.
 const QUESTIONS: [&str; 23] = [
@@ -118,7 +118,7 @@ pub async fn show(
 
     let generated_at = laravel::now().timestamp();
     let document = document(&patient, &selection.procedures, &user, generated_at).await?;
-    let pdf = chromium::html_to_pdf(&document.body, &PrintOptions::document(document.footer)).await?;
+    let pdf = pdf::html_to_pdf(&document.body, &PrintOptions::document(document.footer)).await?;
 
     let filename = format!(
         "prontuario_{}_{}.pdf",
