@@ -7,9 +7,9 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::models::{TreatmentPlan, User};
-use crate::support::chromium::{self, PrintOptions};
+use crate::support::chromium::PrintOptions;
 use crate::support::money::brl;
-use crate::support::{dates, face_markers, legal_time};
+use crate::support::{dates, face_markers, legal_time, pdf};
 
 mod visual;
 
@@ -65,7 +65,7 @@ pub async fn store(
 async fn print(plan: &TreatmentPlan, professional: &User, markers: &[Value], total: i64) -> laravel::Result<Vec<u8>> {
     let pages = pages(plan, professional, markers, total).await?;
 
-    chromium::html_to_pdf(&pages.body, &PrintOptions::document(pages.footer)).await
+    pdf::html_to_pdf(&pages.body, &PrintOptions::document(pages.footer)).await
 }
 
 /// The document and the footer Chromium repeats on every page.

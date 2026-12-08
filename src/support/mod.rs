@@ -1,4 +1,5 @@
 pub mod address;
+pub mod browser_rendering;
 pub mod cep;
 pub mod chromium;
 pub mod dates;
