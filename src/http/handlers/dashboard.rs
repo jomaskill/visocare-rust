@@ -6,6 +6,7 @@ use laravel::prelude::*;
 use laravel::time::{Timestamp, civil};
 use serde::Serialize;
 
+use crate::http::handlers::settings::google_calendar;
 use crate::models::{
     Appointment, AppointmentOutcome, Patient, TreatmentPlan, TreatmentPlanStatus, UnlinkedGoogleSlot, User,
 };
@@ -175,7 +176,11 @@ pub(crate) struct Card {
 }
 
 #[laravel::auth::page(home)]
-pub async fn show(Authenticated(user): Authenticated<User>, Query(day): Query<AgendaDay>) -> laravel::Result<Page> {
+pub async fn show(
+    Authenticated(user): Authenticated<User>,
+    Query(day): Query<AgendaDay>,
+    session: Session,
+) -> laravel::Result<Page> {
     head::merge(Head::new().title("Início").hidden_from_robots());
 
     let now = laravel::now().in_tz(TIMEZONE)?;
@@ -223,6 +228,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, Query(day): Query<Ag
             today,
             pending => pending(&user, today).await?,
             opportunities => opportunities(&user, today).await?,
+            googleCalendar => google_calendar::sync_banner(&user, &session).await?,
         },
     ))
 }

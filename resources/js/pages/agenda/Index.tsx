@@ -13,6 +13,7 @@ import { CalendarBlock, EntryBlock, draggableAttributes, entryKey } from '@/comp
 import type { AppointmentEntry, CalendarDay, SlotEntry } from '@/components/scheduling/calendar-block';
 import { DragGhost, draggableClasses, dropActiveClasses, useCalendarDrag } from '@/components/scheduling/calendar-drag';
 import type { MoveAppointment } from '@/components/scheduling/calendar-drag';
+import { GoogleCalendarBanner, type GoogleCalendarBannerState } from '@/components/scheduling/google-calendar-banner';
 import { LinkGoogleSlotForm, type UnlinkedSlot } from '@/components/scheduling/link-google-slot-form';
 import { DayHeader, PIXELS_PER_MINUTE, WeekTimeGrid } from '@/components/scheduling/week-time-grid';
 import AppLayout from '@/layouts/app';
@@ -33,6 +34,7 @@ interface Props {
     today: string;
     /** The day whose "+N mais" is open, from `?detalhe=`. */
     dayDetail: DayDetailData | null;
+    googleCalendar: GoogleCalendarBannerState;
 }
 
 const MONTH_VISIBLE_ENTRIES = 3;
@@ -54,6 +56,7 @@ export default function Index({
     initialScrollMinute,
     today,
     dayDetail,
+    googleCalendar,
 }: Props) {
     const [booking, setBooking] = useState<AppointmentFormTarget | null>(null);
     const [linking, setLinking] = useState<UnlinkedSlot | null>(null);
@@ -92,7 +95,10 @@ export default function Index({
     });
 
     const visit = (nextView: CalendarView, nextOffset: number) =>
-        router.get('/agenda', query(nextView, nextOffset), { preserveScroll: true, replace: true });
+        router.get('/agenda', query(nextView, nextOffset), {
+            preserveScroll: true,
+            replace: true,
+        });
 
     const showDay = (day: CalendarDay) =>
         router.get('/agenda', query(view, offset, day.date), {
@@ -136,6 +142,8 @@ export default function Index({
                 <div className="flex items-center justify-between gap-3 px-1">
                     <h1 className="font-serif text-2xl font-semibold text-charcoal">Agenda</h1>
                 </div>
+
+                <GoogleCalendarBanner state={googleCalendar} />
 
                 <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
                     <div

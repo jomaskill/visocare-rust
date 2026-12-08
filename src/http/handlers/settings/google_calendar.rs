@@ -4,6 +4,7 @@
 use laravel::auth::Authenticated;
 use laravel::inertia::{self, Inertia, ValidationErrors};
 use laravel::prelude::*;
+use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::actions::google_calendar::{self, Disconnected};
@@ -25,6 +26,54 @@ pub async fn props(user: &User, session: &Session) -> laravel::Result<Value> {
             "synced": connection.is_synced(),
         })),
     }))
+}
+
+/// A Google Agenda warning shown above the scheduling pages.
+#[derive(Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Banner {
+    Paused,
+    CalendarDeleted,
+    Connect,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BannerProps {
+    banner: Option<Banner>,
+    can_connect: bool,
+    password_confirmed: bool,
+}
+
+/// Início warns while sync is paused or the "VisoCare" calendar was deleted
+/// at Google, offering the fix only while Google is configured.
+pub async fn sync_banner(user: &User, session: &Session) -> laravel::Result<BannerProps> {
+    let banner = GoogleCalendarConnection::for_user(user)
+        .await?
+        .and_then(|connection| match connection.status {
+            GoogleCalendarConnectionStatus::Paused => Some(Banner::Paused),
+            GoogleCalendarConnectionStatus::CalendarDeleted => Some(Banner::CalendarDeleted),
+            GoogleCalendarConnectionStatus::Active => None,
+        });
+
+    Ok(banner_props(banner, session))
+}
+
+/// The calendar prompts a professional who never connected, while Google is
+/// configured.
+pub async fn connect_banner(user: &User, session: &Session) -> laravel::Result<BannerProps> {
+    let banner = (oauth::is_configured() && GoogleCalendarConnection::for_user(user).await?.is_none())
+        .then_some(Banner::Connect);
+
+    Ok(banner_props(banner, session))
+}
+
+fn banner_props(banner: Option<Banner>, session: &Session) -> BannerProps {
+    BannerProps {
+        banner,
+        can_connect: oauth::is_configured(),
+        password_confirmed: two_factor::password_recently_confirmed(session),
+    }
 }
 
 /// Sends the professional to Google's consent screen, hinting the account
