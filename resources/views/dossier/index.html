@@ -1,0 +1,108 @@
+{#-
+    The dossier's index: opens on any computer with nothing else at hand, so
+    it carries its own styles and links to the files beside it.
+
+    Data: patient (name, cpf), professional (name, registration),
+    generated_at, prontuario, documents, unarchived, photos.
+-#}
+{%- macro file(item) -%}
+    {%- if item.sha256 -%}
+        <a href="{{ item.name }}">{{ item.title }}</a>
+        <div class="hash">SHA-256: {{ item.sha256 }}</div>
+    {%- else -%}
+        {{ item.title }}
+        <p class="problem">Arquivo não encontrado no armazenamento. Não está neste dossiê.</p>
+    {%- endif -%}
+{%- endmacro -%}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dossiê de {{ patient.name }}</title>
+    <style>
+        body { max-width: 800px; margin: 0 auto; padding: 32px 20px; font: 15px/1.5 Arial, sans-serif; color: #2c2c2c; }
+        h1 { margin: 0; font-size: 24px; }
+        h2 { margin: 36px 0 8px; padding-bottom: 6px; border-bottom: 1px solid #e8dede; font-size: 18px; }
+        h3 { margin: 0; font-size: 15px; }
+        a { color: #8f4f4f; }
+        p { margin: 6px 0; }
+        ul { margin: 0; padding: 0; list-style: none; }
+        li { padding: 12px 0; border-bottom: 1px solid #f1eaea; break-inside: avoid; }
+        dl { display: grid; grid-template-columns: 170px 1fr; gap: 2px 12px; margin: 10px 0 0; font-size: 13px; }
+        dt { color: #6b6b6b; }
+        dd { margin: 0; overflow-wrap: anywhere; }
+        .hash { font: 12px/1.5 monospace; color: #6b6b6b; overflow-wrap: anywhere; }
+        .ok { color: #2f6b45; }
+        .problem { color: #a32020; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>Dossiê de {{ patient.name }}</h1>
+    <p>
+        {% if patient.cpf %}CPF {{ patient.cpf }}<br>{% endif %}
+        Profissional: {{ professional.name }}{% if professional.registration %} · {{ professional.registration }}{% endif %}<br>
+        Gerado em {{ generated_at }}
+    </p>
+    <p>
+        O código SHA-256 identifica o conteúdo exato de cada arquivo. Qualquer alteração no arquivo muda o código.
+        Contém dados de saúde: compartilhe somente com quem precisa.
+    </p>
+
+    <h2>Prontuário</h2>
+    <p>{{ file(prontuario) }}</p>
+
+    <h2>Documentos assinados</h2>
+    {% if documents or unarchived %}
+        <ul>
+            {% for document in documents %}
+                <li>
+                    <h3>{{ file(document) }}</h3>
+                    {% if document.intact == true %}
+                        <p class="ok">Igual ao arquivo registrado na assinatura.</p>
+                    {% elif document.intact == false %}
+                        <p class="problem">Diferente do arquivo registrado na assinatura.</p>
+                        <div class="hash">SHA-256 na assinatura: {{ document.expected_sha256 }}</div>
+                    {% elif document.sha256 %}
+                        <p>Sem código registrado na assinatura para comparar.</p>
+                    {% endif %}
+                    {% for signature in document.signatures %}
+                        <dl>
+                            <dt>{{ signature.role }}</dt><dd>{{ signature.name }}</dd>
+                            {% if signature.cpf %}<dt>CPF</dt><dd>{{ signature.cpf }}</dd>{% endif %}
+                            {% if signature.registry %}<dt>Registro</dt><dd>{{ signature.registry }}</dd>{% endif %}
+                            {% if signature.represented %}<dt>Assinou por</dt><dd>{{ signature.represented }}</dd>{% endif %}
+                            <dt>Assinado em</dt><dd>{{ signature.signed_at }}<br>{{ signature.signed_at_utc }}</dd>
+                            <dt>Meio</dt><dd>{{ signature.channel }}</dd>
+                            <dt>Identificação</dt><dd>{{ signature.identity }}</dd>
+                            {% if signature.ip_address %}<dt>Endereço IP</dt><dd>{{ signature.ip_address }}</dd>{% endif %}
+                            {% if signature.user_agent %}<dt>Dispositivo</dt><dd>{{ signature.user_agent }}</dd>{% endif %}
+                            <dt>Verificação</dt><dd>{{ signature.code }}<br><a href="{{ signature.url }}">{{ signature.url }}</a></dd>
+                        </dl>
+                    {% endfor %}
+                </li>
+            {% endfor %}
+            {% for document in unarchived %}
+                <li>
+                    <h3>{{ document.title }}</h3>
+                    <p>Assinado em {{ document.signed_at }}.</p>
+                    <p class="problem">O PDF original não foi arquivado na época. Não está neste dossiê.</p>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>Nenhum documento assinado.</p>
+    {% endif %}
+
+    <h2>Fotos</h2>
+    {% if photos %}
+        <ul>
+            {% for photo in photos %}
+                <li>{{ file(photo) }}</li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>Nenhuma foto.</p>
+    {% endif %}
+</body>
+</html>

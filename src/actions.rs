@@ -1,3 +1,4 @@
+pub mod dossier;
 pub mod erasure;
 pub mod face_drawing_migration;
 pub mod google_accounts;

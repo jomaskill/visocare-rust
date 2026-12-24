@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { ArrowLeft, Download, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 
+import { DossierCard } from '@/components/patients/dossier-card';
 import AppLayout from '@/layouts/app';
 import { cn } from '@/lib/utils';
 
@@ -215,6 +216,8 @@ export default function Prontuario({ patient, procedures, hasAnamnese, hasSignat
                     <Download aria-hidden="true" className="-mt-0.5 mr-1.5 inline size-4" />
                     Gerar e Baixar Prontuário
                 </button>
+
+                <DossierCard patientId={patient.id} />
             </div>
         </AppLayout>
     );

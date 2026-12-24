@@ -172,6 +172,10 @@ pub fn routes(route: &mut Router) {
             "/patients/{patient}/prontuario/pdf",
             crate::http::handlers::patients::prontuario::show,
         );
+        route.get(
+            "/patients/{patient}/dossier",
+            crate::http::handlers::patients::dossier::show,
+        );
         route.post("/patients/{patient}/archive", patients::archive::store);
         route.post("/patients/{patient}/result-page", patients::result_page::store);
         route.put("/patients/{patient}/result-page", patients::result_page::update);
