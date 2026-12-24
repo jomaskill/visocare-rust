@@ -5,6 +5,7 @@ use laravel::prelude::*;
 use serde::Serialize;
 
 use crate::http::handlers::patients::{GalleryPhoto, gallery};
+use crate::http::handlers::procedure_products::{self, ProductEntry};
 use crate::models::{
     Appointment, Patient, PhotoLabel, Procedure, ProcedureCategory, ProcedurePhoto, ResultPage, ResultPageBlocker,
     ReturnRequest, User,
@@ -104,6 +105,7 @@ struct ProcedureEntry {
     name: &'static str,
     date: String,
     photos: Vec<GalleryPhoto>,
+    products: Vec<ProductEntry>,
 }
 
 #[derive(Serialize)]
@@ -154,6 +156,7 @@ async fn record(patient: &Patient) -> laravel::Result<Record> {
     let performed = patient
         .procedures()
         .with(Procedure::photos)
+        .with(Procedure::products)
         .order_by(Procedure::procedure_date.desc())
         .order_by(Procedure::id.desc())
         .get()
@@ -174,6 +177,7 @@ async fn record(patient: &Patient) -> laravel::Result<Record> {
             name: name_of(procedure.category),
             date: dates::spelled_out(procedure.procedure_date),
             photos: gallery(photos).await?,
+            products: procedure_products::entries(&procedure.products),
         });
     }
 

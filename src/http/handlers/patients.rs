@@ -10,6 +10,7 @@ use laravel::validation::invalid;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
+use crate::http::handlers::procedure_products;
 use crate::http::handlers::{dashboard, procedure_returns};
 use crate::models::{
     Appointment, Patient, PatientAgreement, PatientAgreementType, PatientContact, PatientFollowUpStatus, PhotoLabel,
@@ -238,6 +239,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, patient: Patient) ->
         .procedures()
         .with(Procedure::photos)
         .with(Procedure::returns)
+        .with(Procedure::products)
         .order_by(Procedure::procedure_date.desc())
         .order_by(Procedure::id.desc())
         .get()
@@ -347,6 +349,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, patient: Patient) ->
                 contactOn => patient.follow_up_contact_on.map(|day| day.to_string()).unwrap_or_default(),
                 statuses => PatientFollowUpStatus::ALL.map(|status| json!({ "value": status.value(), "label": status.label() })),
             },
+            recentProducts => procedure_products::recent(&user).await?,
             resultPage => result_page::props(&patient).await?,
             today => today.to_string(),
         },
@@ -449,6 +452,7 @@ struct TimelineEntry {
     photos: Vec<PhotoCount>,
     gallery: Vec<GalleryPhoto>,
     returns: Vec<procedure_returns::ReturnEntry>,
+    products: Vec<procedure_products::ProductEntry>,
 }
 
 #[derive(Serialize)]
@@ -513,6 +517,7 @@ async fn timeline_entry(mut procedure: Procedure) -> laravel::Result<TimelineEnt
         description: procedure.description,
         title: procedure.title,
         returns: procedure_returns::entries(&procedure.returns),
+        products: procedure_products::entries(&procedure.products),
         photos,
         gallery,
     })

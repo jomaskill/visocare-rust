@@ -25,6 +25,7 @@ import { FollowUpPanel, type FollowUp } from '@/components/patients/follow-up-pa
 import { PatientDialog, type PatientDetails } from '@/components/patients/patient-dialog';
 import { PhotoUpload, type PhotoLabel } from '@/components/patients/photo-upload';
 import { comparisonPair, PhotoComparison, PhotoGallery, type GalleryPhoto } from '@/components/patients/photo-viewer';
+import { ProcedureProducts, type ProductEntry } from '@/components/patients/procedure-products';
 import { ProcedureReturns, type ReturnEntry } from '@/components/patients/procedure-returns';
 import { ResultPageDialog, type ResultPage } from '@/components/patients/result-page-dialog';
 import { AppointmentCard, type AppointmentCardData } from '@/components/scheduling/appointment-card';
@@ -69,6 +70,7 @@ interface Procedure {
     photos: { label: PhotoLabel; name: string; count: number }[];
     gallery: GalleryPhoto[];
     returns: ReturnEntry[];
+    products: ProductEntry[];
 }
 
 interface TreatmentPlan {
@@ -106,6 +108,7 @@ interface Props {
     retentionEndsAt: string | null;
     contacts: ContactEntry[];
     followUp: FollowUp;
+    recentProducts: ProductEntry[];
     resultPage: ResultPage;
     today: string;
 }
@@ -147,6 +150,7 @@ export default function Show({
     retentionEndsAt,
     contacts,
     followUp,
+    recentProducts,
     resultPage,
     today,
 }: Props) {
@@ -408,6 +412,7 @@ export default function Show({
                                 key={procedure.id}
                                 patientId={patient.id}
                                 procedure={procedure}
+                                recentProducts={recentProducts}
                                 today={today}
                                 uploading={uploadingTo === procedure.id}
                                 onUpload={(open) => setUploadingTo(open ? procedure.id : null)}
@@ -551,6 +556,7 @@ function MissingItemLink({
 function TimelineEntry({
     patientId,
     procedure,
+    recentProducts,
     today,
     uploading,
     onUpload,
@@ -559,6 +565,7 @@ function TimelineEntry({
 }: {
     patientId: number;
     procedure: Procedure;
+    recentProducts: ProductEntry[];
     today: string;
     uploading: boolean;
     onUpload: (open: boolean) => void;
@@ -712,6 +719,13 @@ function TimelineEntry({
                     </button>
                 </div>
             )}
+
+            <ProcedureProducts
+                patientId={patientId}
+                procedureId={procedure.id}
+                products={procedure.products}
+                recent={recentProducts}
+            />
 
             <ProcedureReturns
                 patientId={patientId}

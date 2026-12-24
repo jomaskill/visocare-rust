@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use laravel::time::{Timestamp, civil};
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Patient, ProcedurePhoto, ProcedureReturn};
+use crate::models::{Patient, ProcedurePhoto, ProcedureProduct, ProcedureReturn};
 use crate::support::money::brl;
 
 /// One aesthetic procedure performed on a patient.
@@ -30,6 +30,8 @@ pub struct Procedure {
     pub photos: HasMany<ProcedurePhoto>,
     #[has_many]
     pub returns: HasMany<ProcedureReturn>,
+    #[has_many]
+    pub products: HasMany<ProcedureProduct>,
 }
 
 impl Procedure {
