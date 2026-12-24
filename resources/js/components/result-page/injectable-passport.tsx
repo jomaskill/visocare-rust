@@ -29,7 +29,7 @@ export function InjectablePassport({ procedures }: { procedures: ProcedureResult
                 Mostre a outro profissional antes de um novo procedimento.
             </p>
 
-            <ul className="divide-y divide-zinc-100 rounded-2xl border border-zinc-100 bg-white px-5 shadow-sm print:border-0 print:px-0 print:shadow-none">
+            <ul className="divide-y divide-zinc-100 rounded-2xl border border-zinc-100 bg-white px-5 shadow-sm print:shadow-none">
                 {treated.map((procedure) => (
                     <li key={procedure.id} className="space-y-3 py-4 break-inside-avoid">
                         <p className="text-sm font-semibold text-zinc-800">
