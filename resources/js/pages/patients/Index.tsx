@@ -110,6 +110,9 @@ export default function Index({ patients, filters, followUpStatuses, today }: Pr
                             {archived ? 'Pacientes arquivados' : 'Pacientes'}
                         </h1>
                         <p className="mt-0.5 text-sm text-zinc-400">Gerencie seus pacientes</p>
+                        <Link href="/lots" className="text-xs font-medium text-[#A15F5F] hover:underline">
+                            Rastrear lote
+                        </Link>
                     </div>
                     <button
                         type="button"

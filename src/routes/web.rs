@@ -386,6 +386,19 @@ pub fn routes(route: &mut Router) {
             "/patients/{patient}/procedures/{procedure}/returns/{procedure_return}",
             crate::http::handlers::procedure_returns::destroy,
         );
+        route.post(
+            "/patients/{patient}/procedures/{procedure}/products",
+            crate::http::handlers::procedure_products::store,
+        );
+        route.put(
+            "/patients/{patient}/procedures/{procedure}/products/{procedure_product}",
+            crate::http::handlers::procedure_products::update,
+        );
+        route.delete(
+            "/patients/{patient}/procedures/{procedure}/products/{procedure_product}",
+            crate::http::handlers::procedure_products::destroy,
+        );
+        route.get("/lots", crate::http::handlers::lots::index);
         route.get(
             "/patients/{patient}/agreements",
             crate::http::handlers::patients::agreements::index,

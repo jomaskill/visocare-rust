@@ -8,6 +8,7 @@ use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
+use crate::http::handlers::procedure_products;
 use crate::models::{Patient, PatientAgreement, PatientAgreementType, Procedure, ProcedureCategory, User};
 use crate::support::chromium::PrintOptions;
 use crate::support::{dates, legal_time, pdf, procedure_agreements};
@@ -144,6 +145,7 @@ pub async fn document(
         .filter(Procedure::patient_id.eq(patient.id))
         .filter(Procedure::id.is_in(procedure_ids.to_vec()))
         .with(Procedure::returns)
+        .with(Procedure::products)
         .order_by(Procedure::procedure_date.asc())
         .order_by(Procedure::id.asc())
         .get()
@@ -203,6 +205,7 @@ fn procedure_entry(procedure: &Procedure) -> Value {
         "price": procedure.price.filter(|cents| *cents != 0).and(procedure.formatted_price()),
         "description": procedure.description.as_deref().filter(|text| !text.is_empty()),
         "face_marking": procedure_agreements::marking(procedure),
+        "products": procedure_products::entries(&procedure.products),
         "returns": returns
             .into_iter()
             .map(|visit| json!({

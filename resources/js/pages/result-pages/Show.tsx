@@ -3,6 +3,7 @@ import { Info } from 'lucide-react';
 import { StatusCard } from '@/components/public-signing/status-card';
 import { IdentityForm } from '@/components/result-page/identity-form';
 import { ExpectedReturnItem, type ExpectedReturn } from '@/components/result-page/expected-return';
+import { InjectablePassport } from '@/components/result-page/injectable-passport';
 import { ProcedureResultCard, type ProcedureResult } from '@/components/result-page/procedure-result';
 import PublicPageLayout from '@/layouts/public-page';
 
@@ -45,7 +46,7 @@ export default function Show({ step, token, professional, record }: Props) {
                         </header>
 
                         {record.returns.length > 0 && (
-                            <section aria-labelledby="retornos" className="space-y-3">
+                            <section aria-labelledby="retornos" className="space-y-3 print:hidden">
                                 <h2 id="retornos" className="font-serif text-lg font-semibold text-[#2C2C2C]">
                                     Retorno previsto
                                 </h2>
@@ -57,7 +58,9 @@ export default function Show({ step, token, professional, record }: Props) {
                             </section>
                         )}
 
-                        <section aria-labelledby="procedimentos" className="space-y-3">
+                        <InjectablePassport procedures={record.procedures} />
+
+                        <section aria-labelledby="procedimentos" className="space-y-3 print:hidden">
                             <h2 id="procedimentos" className="font-serif text-lg font-semibold text-[#2C2C2C]">
                                 Procedimentos
                             </h2>

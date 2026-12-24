@@ -2,12 +2,14 @@ import { ArrowLeftRight, Images } from 'lucide-react';
 import { useState } from 'react';
 
 import { comparisonPair, PhotoComparison, PhotoGallery, type GalleryPhoto } from '@/components/patients/photo-viewer';
+import type { ProductEntry } from '@/components/patients/procedure-products';
 
 export interface ProcedureResult {
     id: number;
     name: string;
     date: string;
     photos: GalleryPhoto[];
+    products: ProductEntry[];
 }
 
 const actionClasses =

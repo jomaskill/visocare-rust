@@ -6,7 +6,8 @@
     Data: patient (name, cpf, phone), professional (name with title,
     registration, signature_data), generated_at, generated_on, anamnese (the
     current anamnese's answers, or null), diseases, visits, and procedures
-    (title, category_label, date, price, description, face_marking, returns).
+    (title, category_label, date, price, description, face_marking,
+    products, returns).
 -#}
 {%- macro yn(value) -%}
     {%- if value == true -%}Sim{%- elif value == false -%}Não{%- else -%}—{%- endif -%}
@@ -503,6 +504,20 @@
                 {% with face_marking = procedure.face_marking %}
                     {% include "agreements.procedure.face-marking" %}
                 {% endwith %}
+
+                {% if procedure.products %}
+                    <div style="margin-bottom: 10px;">
+                        <div class="returns-heading">Produtos utilizados</div>
+                        {% for product in procedure.products %}
+                            <div class="return-item">
+                                <span class="return-date">{{ product.name }}</span>
+                                {% if product.manufacturer %} ({{ product.manufacturer }}) {% endif %}
+                                — lote {{ product.lot }}{% if product.expiryLabel %}, validade {{ product.expiryLabel }}{% endif %}
+                                — {{ product.amount }}{% if product.region %}, {{ product.region }}{% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
 
                 {% if procedure.returns %}
                     <div style="margin-bottom: 10px;">
