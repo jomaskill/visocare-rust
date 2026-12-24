@@ -17,6 +17,18 @@ fn png(width: u32, height: u32) -> Vec<u8> {
     bytes.into_inner()
 }
 
+/// Checks the path is `prefix`, a random suffix and the extension.
+fn assert_photo_path(path: &str, prefix: &str) {
+    let suffix = path
+        .strip_prefix(prefix)
+        .and_then(|rest| rest.strip_prefix('_'))
+        .and_then(|rest| rest.strip_suffix(".jpg"))
+        .unwrap_or_else(|| panic!("{path} should be {prefix}_<suffix>.jpg"));
+
+    assert_eq!(suffix.len(), 8);
+    assert!(suffix.chars().all(|character| character.is_ascii_alphanumeric()));
+}
+
 fn at(moment: &str) -> Timestamp {
     moment.parse().expect("a valid timestamp")
 }
@@ -37,9 +49,9 @@ async fn a_photo_is_shrunk_to_a_jpeg_in_the_php_folder_layout(_app: Application)
     )
     .await?;
 
-    assert_eq!(
-        stored.storage_path,
-        "user_dra-ana/patients/jose-silva/procedures/Followup15D_Proc_42/retorno_15d_20260310_130509.jpg",
+    assert_photo_path(
+        &stored.storage_path,
+        "user_dra-ana/patients/jose-silva/procedures/Followup15D_Proc_42/retorno_15d_20260310_130509",
     );
     assert!(!stored.storage_url.is_empty());
 
@@ -53,7 +65,7 @@ async fn a_photo_is_shrunk_to_a_jpeg_in_the_php_folder_layout(_app: Application)
     assert!(
         storage::photo_link(&stored.storage_path)
             .await?
-            .contains("retorno_15d_20260310_130509.jpg")
+            .contains("retorno_15d_20260310_130509_")
     );
 
     storage::delete_photo(&stored.storage_path).await?;
@@ -79,10 +91,10 @@ async fn small_photos_keep_their_size_and_missing_slugs_fall_back_to_ids(_app: A
     )
     .await?;
 
-    assert_eq!(
-        stored.storage_path,
-        format!(
-            "user_{}/patients/patient_{}/procedures/Before_Proc_7/antes_20260102_030405.jpg",
+    assert_photo_path(
+        &stored.storage_path,
+        &format!(
+            "user_{}/patients/patient_{}/procedures/Before_Proc_7/antes_20260102_030405",
             user.id, patient.id
         ),
     );
