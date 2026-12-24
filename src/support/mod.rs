@@ -24,3 +24,4 @@ pub mod storage;
 pub mod two_factor;
 pub mod ulid;
 pub mod whatsapp;
+pub mod zip;

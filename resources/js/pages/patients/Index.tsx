@@ -303,6 +303,18 @@ function PatientCard({
                 </div>
             </PatientSummary>
 
+            {archived && (
+                <div className="border-t border-zinc-50 px-4 py-2">
+                    <a
+                        href={`/patients/${patient.id}/dossier`}
+                        className={`${quickAction} bg-zinc-50 text-zinc-600 hover:bg-zinc-100`}
+                    >
+                        <FileText aria-hidden="true" className="size-3" />
+                        Baixar dossiê
+                    </a>
+                </div>
+            )}
+
             {!archived && (
                 <div className="flex flex-wrap gap-1.5 border-t border-zinc-50 px-4 py-2">
                     <button

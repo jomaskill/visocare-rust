@@ -23,6 +23,7 @@ use crate::support::{dates, legal_time, procedure_agreements, retention, schedul
 pub mod agreements;
 pub mod archive;
 pub mod contacts;
+pub mod dossier;
 pub mod follow_up;
 pub mod photos;
 pub mod procedures;
