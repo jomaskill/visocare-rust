@@ -1,58 +1,3 @@
-export function Assinatura() {
-    return (
-        <div className="flex flex-col gap-3 p-3 text-[0.8rem]">
-            <div className="flex items-center justify-between">
-                <p className="font-bold text-ink">VisoCare</p>
-                <p className="text-ink-muted">Verificação de assinatura</p>
-            </div>
-
-            <div className="inline-flex items-center gap-1.5 self-start rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700 ring-1 ring-emerald-200">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M12 2 4 6v6c0 5 3.4 8.4 8 10 4.6-1.6 8-5 8-10V6l-8-4Z" />
-                    <path d="m9 12 2 2 4-4" />
-                </svg>
-                <span className="font-semibold">Documento íntegro</span>
-            </div>
-
-            <div className="rounded-2xl bg-white p-3 ring-1 ring-ink/5">
-                <p className="mb-2 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-muted">Documento</p>
-                <dl className="space-y-1">
-                    <Row term="Tipo" value="Termo de consentimento" />
-                    <Row term="Procedimento" value="Toxina botulínica" />
-                    <Row term="Assinado em" value="08/09/2026 14:32 (America/Sao_Paulo)" />
-                    <Row term="Profissional responsável" value="Marina Duarte — CRO MG-069427" />
-                </dl>
-            </div>
-
-            <div className="rounded-2xl bg-white p-3 ring-1 ring-ink/5">
-                <p className="mb-2 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-muted">Signatário</p>
-                <dl className="space-y-1">
-                    <Row term="Nome" value="Ana C. C." />
-                    <Row term="CPF" value="529.***.***-25" mono />
-                    <Row term="Identidade" value="Conferida em consultório" />
-                </dl>
-            </div>
-
-            <div className="rounded-2xl bg-white p-3 ring-1 ring-ink/5">
-                <p className="mb-2 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-muted">
-                    Código de verificação
-                </p>
-                <p className="font-mono tabular-nums tracking-wider text-ink">7K3M-Q9RT-2XWP</p>
-                <p className="mt-1 font-mono text-[0.7rem] text-ink-muted">/verificar/7K3M-Q9RT-2XWP</p>
-            </div>
-        </div>
-    );
-}
-
-function Row({ term, value, mono = false }: { term: string; value: string; mono?: boolean }) {
-    return (
-        <div className="flex justify-between gap-2">
-            <dt className="text-ink-muted">{term}</dt>
-            <dd className={`text-right text-ink ${mono ? 'font-mono' : 'font-medium'}`}>{value}</dd>
-        </div>
-    );
-}
-
 export function Prontuario() {
     return (
         <div className="space-y-3 p-4 text-[0.8rem] text-ink">
@@ -64,19 +9,13 @@ export function Prontuario() {
                     <p className="font-mono text-ink-muted">529.***.***-25</p>
                 </div>
 
-                <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-full bg-ivory-deep px-2 py-0.5 text-[0.65rem] font-medium text-ink-muted">
-                        Anamnese
-                    </span>
-                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[0.65rem] font-medium text-emerald-700">
-                        Assinada
-                    </span>
-                    <span className="rounded-full bg-ivory-deep px-2 py-0.5 text-[0.65rem] font-medium text-ink-muted">
-                        Autorização de Uso de Imagem
-                    </span>
-                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[0.65rem] font-medium text-emerald-700">
-                        Assinada
-                    </span>
+                <div className="mt-3 space-y-2">
+                    <DocumentRow name="Anamnese" status="Assinada" tone="bg-emerald-100 text-emerald-700" />
+                    <DocumentRow
+                        name="Autorização de Uso de Imagem"
+                        status="Assinada"
+                        tone="bg-emerald-100 text-emerald-700"
+                    />
                 </div>
             </div>
 
@@ -91,7 +30,7 @@ export function Prontuario() {
                         <li key={date} className="flex items-center justify-between gap-2">
                             <span className="text-ink-muted">{date}</span>
                             <span className="font-medium text-ink">{procedure}</span>
-                            <span className="text-ink-muted">{photos}</span>
+                            <span className="whitespace-nowrap text-ink-muted">{photos}</span>
                         </li>
                     ))}
                 </ul>
