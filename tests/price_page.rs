@@ -177,7 +177,7 @@ async fn a_request_waits_on_the_dashboard_until_the_person_is_registered(app: Ap
             .assert_redirect();
     }
 
-    app.get("/dashboard")
+    app.get("/inicio")
         .acting_as(&user)
         .await
         .assert_inertia()
@@ -198,7 +198,7 @@ async fn a_request_waits_on_the_dashboard_until_the_person_is_registered(app: Ap
     let contact = PatientContact::query().first_or_fail().await?;
     assert!(contact.body.contains("Tenho medo de agulha"));
 
-    app.get("/dashboard")
+    app.get("/inicio")
         .acting_as(&user)
         .await
         .assert_inertia()
