@@ -80,6 +80,12 @@ impl User {
             .then(|| council.formatted_registration(registration))
     }
 
+    /// Dentists may not advertise prices (Código de Ética Odontológica, art.
+    /// 44), and without a council on file nobody can tell who is one.
+    pub fn may_advertise_prices(&self) -> bool {
+        self.council.is_some_and(|council| council != ProfessionalCouncil::Cro)
+    }
+
     /// Beta testers keep the beta plan; everyone else gets their highest plan
     /// role, or the free plan when they hold none.
     pub async fn subscription_plan(&self) -> laravel::Result<SubscriptionPlan> {

@@ -7,6 +7,7 @@ import type { AppointmentFormTarget } from '@/components/scheduling/appointment-
 import { cn } from '@/lib/utils';
 
 import { AcceptedQuoteList, type AcceptedQuote } from './accepted-quote-list';
+import { EvaluationRequestList, type EvaluationRequest } from './evaluation-request-list';
 import { ReturnRequestList, type ReturnRequest } from './return-request-list';
 
 export interface PendingCounts {
@@ -20,15 +21,18 @@ export function PendingPanel({
     pending,
     returnRequests,
     acceptedQuotes,
+    evaluationRequests,
     onBook,
 }: {
     pending: PendingCounts;
     returnRequests: ReturnRequest[];
     acceptedQuotes: AcceptedQuote[];
+    evaluationRequests: EvaluationRequest[];
     onBook: (target: AppointmentFormTarget) => void;
 }) {
     const allClear =
-        returnRequests.length + acceptedQuotes.length === 0 && Object.values(pending).every((count) => count === 0);
+        returnRequests.length + acceptedQuotes.length + evaluationRequests.length === 0 &&
+        Object.values(pending).every((count) => count === 0);
 
     return (
         <section
@@ -46,6 +50,7 @@ export function PendingPanel({
             </div>
 
             <AcceptedQuoteList quotes={acceptedQuotes} onBook={onBook} />
+            <EvaluationRequestList requests={evaluationRequests} />
             <ReturnRequestList requests={returnRequests} onBook={onBook} />
 
             <div

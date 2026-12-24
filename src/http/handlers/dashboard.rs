@@ -7,6 +7,7 @@ use laravel::time::{Timestamp, civil};
 use serde::Serialize;
 
 use crate::http::handlers::accepted_quotes;
+use crate::http::handlers::evaluation_requests;
 use crate::http::handlers::return_requests;
 use crate::http::handlers::settings::google_calendar;
 use crate::models::{
@@ -230,6 +231,7 @@ pub async fn show(
             today,
             pending => pending(&user, today).await?,
             acceptedQuotes => accepted_quotes::waiting(&user).await?,
+            evaluationRequests => evaluation_requests::waiting(&user).await?,
             returnRequests => return_requests::waiting(&user, today).await?,
             opportunities => opportunities(&user, today).await?,
             googleCalendar => google_calendar::sync_banner(&user, &session).await?,

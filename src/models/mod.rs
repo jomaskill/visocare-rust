@@ -1,6 +1,7 @@
 mod appointment;
 mod appointment_removal;
 mod bug_report;
+mod evaluation_request;
 mod google_calendar_connection;
 mod invitation;
 mod lead;
@@ -10,6 +11,7 @@ mod patient_agreement;
 mod patient_contact;
 mod patient_erasure;
 mod pending_signature;
+mod price_page;
 mod procedure;
 mod procedure_agreement;
 mod procedure_photo;
@@ -28,6 +30,7 @@ mod user_return_interval;
 pub use appointment::{Appointment, AppointmentFactory, AppointmentOrigin, AppointmentOutcome, AppointmentVisitType};
 pub use appointment_removal::{AppointmentRemoval, AppointmentRemovalFactory, AppointmentRemovalReason};
 pub use bug_report::{BugReport, BugReportFactory};
+pub use evaluation_request::{EvaluationRequest, EvaluationRequestFactory};
 pub use google_calendar_connection::{
     GoogleCalendarConnection, GoogleCalendarConnectionFactory, GoogleCalendarConnectionStatus,
 };
@@ -39,6 +42,7 @@ pub use patient_agreement::{PatientAgreement, PatientAgreementFactory, PatientAg
 pub use patient_contact::{PatientContact, PatientContactFactory};
 pub use patient_erasure::{PatientErasure, PatientErasureFactory};
 pub use pending_signature::{PendingSignature, PendingSignatureFactory};
+pub use price_page::{PricePage, PricePageFactory, claims_a_price};
 pub use procedure::{PaymentMethod, Procedure, ProcedureCategory, ProcedureFactory};
 pub use procedure_agreement::{ProcedureAgreement, ProcedureAgreementFactory};
 pub use procedure_photo::{PhotoLabel, ProcedurePhoto, ProcedurePhotoFactory};

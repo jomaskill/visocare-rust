@@ -43,6 +43,14 @@ pub fn routes(route: &mut Router) {
         )
         .middleware(Throttle::per_minute(30).bucket("quote"));
 
+    route.get("/quanto-custa/{slug}", crate::http::handlers::price_page::show);
+    route
+        .post(
+            "/quanto-custa/{slug}/avaliacao",
+            crate::http::handlers::price_page::evaluation_requests::store,
+        )
+        .middleware(Throttle::per_minute(10).bucket("evaluation-request"));
+
     route
         .get("/meu-resultado/{token}", crate::http::handlers::result_page::show)
         .middleware(Throttle::per_minute(30).bucket("result-page"));
@@ -334,6 +342,14 @@ pub fn routes(route: &mut Router) {
             crate::http::handlers::scheduling::whatsapp_openings::store,
         );
         route.post("/appointments", crate::http::handlers::scheduling::appointments::store);
+        route.post(
+            "/evaluation-requests/{evaluation_request}/patient",
+            crate::http::handlers::evaluation_requests::patient::store,
+        );
+        route.delete(
+            "/evaluation-requests/{evaluation_request}",
+            crate::http::handlers::evaluation_requests::destroy,
+        );
         route.delete(
             "/accepted-quotes/{treatment_plan_answer}",
             crate::http::handlers::accepted_quotes::destroy,
@@ -459,6 +475,8 @@ pub fn routes(route: &mut Router) {
         );
         route.put("/settings/password", settings::password::update);
         route.delete("/settings/account", settings::account::destroy);
+        route.get("/settings/price-page", settings::price_page::show);
+        route.put("/settings/price-page", settings::price_page::update);
         route.get("/settings/catalog", settings::catalog::index);
         route.post("/settings/catalog", settings::catalog::store);
         route.put("/settings/catalog/{service_catalog_item}", settings::catalog::update);

@@ -6,6 +6,7 @@ pub mod google_calendar;
 pub mod google_calendar_recreation;
 pub mod password;
 pub mod password_confirmation;
+pub mod price_page;
 pub mod profile;
 pub mod return_intervals;
 pub mod signature;
