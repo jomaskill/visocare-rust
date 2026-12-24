@@ -1,10 +1,10 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // A professional's linked Google account, keyed by Google's permanent `sub`,
 // never by e-mail. `provider_email` is informational and only set when Google
 // marked it verified. The unique indexes hold one professional per Google
 // account and one Google account per professional.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     if tx.schema().has_table("oauth_identities").await? {
         return Ok(());
     }

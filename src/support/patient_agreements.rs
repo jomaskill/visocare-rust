@@ -15,7 +15,6 @@
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::str as strings;
 use laravel::time::{Timestamp, civil};
 use laravel::validation::invalid;
 use serde::Serialize;
@@ -32,6 +31,7 @@ use crate::support::signatures::archiver::{self, Seal};
 use crate::support::signatures::evidence::{self, Signable, SignatureRequest};
 use crate::support::signatures::{self, content_hash, electronic_means_terms, professional_terms, terms_text};
 use crate::support::signing_links::{self, Origin, ShareLink, SigningLinkSettings};
+use crate::support::ulid::Ulid;
 use crate::support::{dates, identity, legal_time, storage};
 
 /// The layout a document is written on while the clinic fills it in.
@@ -682,7 +682,7 @@ async fn apply_professional_signature(
         .and_then(|version| terms_text(professional_terms::KEY, version));
 
     create!(PendingSignature {
-        ulid: strings::ulid(),
+        ulid: Ulid::generate(),
         signable_type: Signable::PATIENT_AGREEMENT,
         signable_id: contract.id,
         user_id: professional.id,

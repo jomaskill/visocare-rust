@@ -16,7 +16,6 @@
 //! do not exist, which is a hole in the evidence.
 
 use laravel::storage;
-use laravel::str::{self, Ulid};
 use laravel::time::Timestamp;
 use laravel::url;
 use serde::Serialize;
@@ -25,6 +24,7 @@ use sha2::{Digest, Sha256};
 use super::{TEMPLATE_VERSION, qr_code, verification_code};
 use crate::models::{Patient, SignatureEvent, User};
 use crate::support::storage as documents;
+use crate::support::ulid::Ulid;
 
 /// Archived documents larger than this are refused when read back.
 const MAX_DOCUMENT_BYTES: u64 = 64 * 1024 * 1024;
@@ -74,7 +74,7 @@ pub struct DocumentArchiveFailed {
 impl Seal {
     pub async fn new() -> laravel::Result<Self> {
         Ok(Self {
-            ulid: str::ulid(),
+            ulid: Ulid::generate(),
             verification_code: verification_code::generate().await?,
         })
     }

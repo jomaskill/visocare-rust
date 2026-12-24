@@ -1,10 +1,10 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // Production keeps sessions in Redis rather than in this table. The Livewire
 // app's `sessions` table cannot be shared: it stores `last_activity` as a unix
 // integer and holds PHP-serialized payloads, so the table is created here only
 // for local work and tests, and skipped wherever one already exists...
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     if tx.schema().has_table("sessions").await? {
         return Ok(());
     }

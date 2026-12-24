@@ -1,11 +1,11 @@
 use laravel::db::Condition;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
-use laravel::str::{self, Ulid};
 use laravel::time::Timestamp;
 use serde_json::Value;
 
 use crate::models::{ProfessionalCouncil, SignerRole, User};
 use crate::support::signatures::{self, archiver, content_hash, professional_terms};
+use crate::support::ulid::Ulid;
 
 /// A signature applied to a document that is not finished yet.
 ///
@@ -85,7 +85,7 @@ impl PendingSignatureFactory {
         let signature = "data:image/png;base64,YXNzaW5hdHVyYS1kby1wcm9maXNzaW9uYWw=";
 
         create!(PendingSignature {
-            ulid: str::ulid(),
+            ulid: Ulid::generate(),
             signable_type: r"App\Models\PatientAgreement",
             signable_id: fake.number(1..=99_999),
             user: User::factory(),

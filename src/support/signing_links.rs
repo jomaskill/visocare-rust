@@ -12,7 +12,6 @@ use std::collections::HashMap;
 use laravel::config::Section;
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::str::{self, Ulid};
 use laravel::time::Timestamp;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -21,6 +20,7 @@ use crate::models::{
     LinkDeliveryChannel, Patient, PatientAgreement, PatientAgreementType, Procedure, ProcedureAgreement,
     SigningLinkIssuance, User,
 };
+use crate::support::ulid::Ulid;
 
 /// How long a freshly issued link stays open.
 pub const LIFETIME_DAYS: i64 = 7;
@@ -138,7 +138,7 @@ pub async fn issue(
 
         let Some(mut issuance) = SigningLinkIssuance::for_fingerprint(&link_fingerprint).await? else {
             let issuance = create!(SigningLinkIssuance {
-                ulid: str::ulid(),
+                ulid: Ulid::generate(),
                 issued_by_user_id: issuer.id,
                 patient_id: patient.id,
                 document_type,
@@ -244,7 +244,7 @@ pub async fn latest_active(
 /// professional's patients. A foreign or unknown ulid answers `None` rather
 /// than confirming that it exists.
 pub async fn owned_issuance(user: &User, ulid: &str) -> laravel::Result<Option<(SigningLinkIssuance, Patient)>> {
-    let Ok(ulid) = Ulid::from_string(ulid) else {
+    let Ok(ulid) = ulid.parse::<Ulid>() else {
         return Ok(None);
     };
 

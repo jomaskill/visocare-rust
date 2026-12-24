@@ -1,4 +1,4 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // The evidence trail behind every electronic signature, one row per signature
 // event: a contract signed by the patient and countersigned by the
@@ -10,7 +10,7 @@ use laravel::db::AnyTransaction;
 // `signature_event_id` points back here. Production declares that constraint
 // once both tables exist; a create-only migration cannot, so the column is
 // created here without it.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     if tx.schema().has_table("signature_events").await? {
         return Ok(());
     }

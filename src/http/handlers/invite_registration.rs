@@ -269,10 +269,9 @@ async fn invited_lead(user: &User, invitation_id: Option<i64>) -> laravel::Resul
 
 fn is_deadlock(error: &laravel::Error) -> bool {
     error
-        .downcast_ref::<db::sqlx::Error>()
-        .and_then(db::sqlx::Error::as_database_error)
-        .and_then(|error| error.code())
-        .is_some_and(|code| matches!(code.as_ref(), "40001" | "40P01"))
+        .downcast_ref::<db::DatabaseError>()
+        .and_then(db::DatabaseError::as_server_error)
+        .is_some_and(|error| matches!(error.code.as_deref(), Some("40001" | "40P01")))
 }
 
 #[cfg(test)]

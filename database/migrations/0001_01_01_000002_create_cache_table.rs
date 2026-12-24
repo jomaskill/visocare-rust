@@ -1,10 +1,10 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // Spelled out instead of `laravel::cache::tables!()` so existing tables can be
 // skipped. Production caches in Redis: the Livewire app's `cache` table stores
 // `expiration` as a unix integer where this framework stores a timestamp, so
 // the two cannot share it...
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     if !tx.schema().has_table("cache").await? {
         tx.schema()
             .create("cache", |table| {

@@ -184,10 +184,11 @@ async fn an_expired_waitlist_form_goes_back_to_the_form_with_a_notice(app: Appli
 }
 
 #[laravel::test]
-async fn other_routes_keep_the_page_expired_error(app: Application) {
+async fn other_routes_keep_the_token_mismatch_error(app: Application) {
     app.post("/login")
         .header("sec-fetch-site", "cross-site")
         .form([("email", "ana@exemplo.com.br"), ("password", "secret")])
         .await
-        .assert_status(419);
+        .assert_forbidden()
+        .assert_header("x-csrf-error", "token-mismatch");
 }

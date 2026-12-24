@@ -1,11 +1,11 @@
 use laravel::http::Download;
 use laravel::prelude::*;
 use laravel::storage;
-use laravel::str::Ulid;
 use sha2::{Digest, Sha256};
 
 use crate::models::{SignatureEvent, SignatureProvenance, SignerRole, SigningChannel};
 use crate::support::signatures::archiver;
+use crate::support::ulid::Ulid;
 
 /// Archived documents larger than this are refused when read back.
 const MAX_DOCUMENT_BYTES: u64 = 64 * 1024 * 1024;

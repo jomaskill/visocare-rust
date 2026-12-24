@@ -1,4 +1,4 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // This application is a port, and production is the Livewire app's database,
 // where `users` already carries every column below. So the table is created
@@ -9,7 +9,7 @@ use laravel::db::AnyTransaction;
 // `disabled_at`, `beta_tester_at`, `google_auto_link_blocked_at`,
 // `app_tour_completed_at`) are created all the same, so a local database
 // answers queries the way production does as each surface is ported...
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     if tx.schema().has_table("users").await? {
         return Ok(());
     }

@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // Spatie's `roles` table as the PHP app created it without teams. Subscription
 // plans (`plan_free`, `plan_pro`) and the admin flag are rows here...
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     if tx.schema().has_table("roles").await? {
         return Ok(());
     }

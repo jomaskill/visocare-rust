@@ -1,4 +1,4 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // The beta waitlist the Livewire app already collects, created whole: the
 // invitation and registration columns come with it even though only the
@@ -9,7 +9,7 @@ use laravel::db::AnyTransaction;
 // puts the burden of proving a lawful consent on the controller, so the moment
 // of consent, the wording version shown, and the request context are captured
 // once and never rewritten...
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     if tx.schema().has_table("leads").await? {
         return Ok(());
     }

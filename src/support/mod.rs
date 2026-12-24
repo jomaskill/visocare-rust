@@ -22,4 +22,5 @@ pub mod signing_page;
 pub mod smtp;
 pub mod storage;
 pub mod two_factor;
+pub mod ulid;
 pub mod whatsapp;

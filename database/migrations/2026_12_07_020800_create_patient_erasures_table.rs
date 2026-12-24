@@ -1,11 +1,11 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // What is left after a record is lawfully destroyed: the verification codes
 // and document hashes once printed on paper, so `/verificar` can answer
 // "destroyed as the law allows" rather than "never existed". It holds no
 // personal data, and `patient_id` is not a foreign key because the patient row
 // is gone by the time the tombstone matters.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     if tx.schema().has_table("patient_erasures").await? {
         return Ok(());
     }

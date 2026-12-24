@@ -1,9 +1,9 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // Documents a patient signs at the clinic (anamnese, image authorization,
 // contracts). The PHP app renamed the `drive_*` columns to `storage_*` and
 // later added the archive columns, so this is the table as production has it.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     if tx.schema().has_table("patient_agreements").await? {
         return Ok(());
     }

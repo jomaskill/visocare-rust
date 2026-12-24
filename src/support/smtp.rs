@@ -161,7 +161,7 @@ impl Transport for SmtpTransport {
 }
 
 fn envelope_address(address: &Address) -> laravel::Result<lettre::Address> {
-    address.clone().into_ascii().email().parse().map_err(failed)
+    address.email().parse().map_err(failed)
 }
 
 fn decode(part: &str) -> String {

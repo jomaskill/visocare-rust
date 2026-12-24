@@ -1,12 +1,12 @@
 use laravel::db::Condition;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
-use laravel::str::{self, Ulid};
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::models::{Patient, User};
 use crate::support::signing_links::{self, ShareLink};
+use crate::support::ulid::Ulid;
 
 /// One signing link, and what became of it: evidence of how the chance to
 /// sign reached the person who took it, not of the signature itself.
@@ -142,7 +142,7 @@ pub struct SigningLinkIssuanceFactory;
 impl SigningLinkIssuanceFactory {
     fn definition(fake: &mut Faker) -> impl IntoCreate<SigningLinkIssuance> {
         create!(SigningLinkIssuance {
-            ulid: str::ulid(),
+            ulid: Ulid::generate(),
             issued_by: User::factory(),
             patient: Patient::factory(),
             document_type: "image-authorization",

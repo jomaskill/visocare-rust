@@ -1,9 +1,9 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // Events found in a professional's VisoCare calendar that no appointment
 // owns yet. They belong to the calendar they were read from, so replacing
 // the calendar clears them.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     if tx.schema().has_table("unlinked_google_slots").await? {
         return Ok(());
     }

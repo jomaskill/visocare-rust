@@ -174,7 +174,7 @@ pub async fn record(
     supersedes: Option<&SignatureEvent>,
 ) -> laravel::Result<SignatureEvent> {
     let seal = Seal {
-        ulid: archive.ulid,
+        ulid: archive.ulid.clone(),
         verification_code: archive.verification_code.clone(),
     };
 

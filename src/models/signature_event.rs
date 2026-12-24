@@ -1,7 +1,6 @@
 use laravel::db::Json;
 use laravel::model::{BelongsTo, Changes, Faker, Hooks, IntoCreate, create, factory, model};
 use laravel::prelude::*;
-use laravel::str::{self, Ulid};
 use laravel::time::{Timestamp, civil};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -12,6 +11,7 @@ use crate::models::{
 use crate::support::identity;
 use crate::support::signatures::{self, TEMPLATE_VERSION, archiver, electronic_means_terms, verification_code};
 use crate::support::storage::DOCUMENTS;
+use crate::support::ulid::Ulid;
 
 /// One electronic signature and the evidence gathered the moment it happened.
 ///
@@ -332,7 +332,7 @@ impl SignatureEventFactory {
         let bytes = format!("%PDF-1.4 arquivo assinado {}", fake.uuid());
 
         create!(SignatureEvent {
-            ulid: str::ulid(),
+            ulid: Ulid::generate(),
             verification_code: verification_code::random(),
             signable_type: r"App\Models\PatientAgreement",
             signable_id: fake.number(1..=99_999),

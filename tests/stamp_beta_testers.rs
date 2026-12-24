@@ -34,7 +34,7 @@ async fn stamping_by_email_marks_every_matched_account_and_reports_each_one(app:
 async fn a_second_run_reports_the_accounts_as_already_marked_and_writes_nothing_new(
     app: Application,
 ) -> laravel::Result<()> {
-    let stamped_at = laravel::now().minus(3.days()).timestamp();
+    let stamped_at = Timestamp::from_second(laravel::now().minus(3.days()).timestamp().as_second())?;
     let user = create!(User::factory() {
         email: "beta@clinica.test",
         beta_tester_at: stamped_at,
