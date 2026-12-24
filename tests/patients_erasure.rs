@@ -1,7 +1,7 @@
 use app::actions::erasure::{self, PatientRecordsAreRetained};
 use app::jobs::google_calendar::DeleteGoogleEventsForErasedPatient;
 use app::models::{
-    Appointment, AppointmentRemoval, GoogleCalendarConnection, GoogleCalendarConnectionStatus, Patient,
+    Appointment, AppointmentRemoval, GoogleCalendarConnection, GoogleCalendarConnectionStatus, McpCall, Patient,
     PatientAgreement, PatientAgreementType, PatientContact, PatientErasure, Procedure, ProcedureAgreement,
     ProcedurePhoto, SignatureEvent, TreatmentPlan, User,
 };
@@ -636,6 +636,27 @@ async fn a_dry_run_reports_without_erasing(app: Application) -> laravel::Result<
     app.assert_model_exists(&event).await;
     assert_eq!(PatientErasure::query().count().await?, 0);
     documents.assert_exists(&event.storage_path).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn erasing_a_patient_unlinks_the_calls_claude_made_about_them(_app: Application) -> laravel::Result<()> {
+    let patient = Patient::factory().archived().create().await?;
+    let call = create!(McpCall::factory() {
+        patient: &patient,
+        record_type: "procedure",
+        record_id: 42,
+    })
+    .await?;
+    let unrelated = create!(McpCall::factory() { record_type: "procedure", record_id: 43 }).await?;
+
+    erasure::purge(patient, None).await?;
+
+    let call = McpCall::find_or_fail(call.id).await?;
+
+    assert_eq!((call.patient_id, call.record_type, call.record_id), (None, None, None));
+    assert_eq!(McpCall::find_or_fail(unrelated.id).await?.record_id, Some(43));
 
     Ok(())
 }

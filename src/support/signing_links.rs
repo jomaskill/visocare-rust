@@ -47,7 +47,8 @@ pub struct ShareLink {
     pub url: String,
 }
 
-/// Where a link request came from, kept with the issuance as evidence.
+/// Where a request came from, kept with a link issuance or an MCP call as
+/// evidence.
 pub struct Origin {
     pub ip_address: String,
     pub user_agent: Option<String>,

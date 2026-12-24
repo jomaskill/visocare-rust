@@ -3,6 +3,7 @@ use laravel::head::{Head, Icon, ImageType, OgType, Robots, TwitterCard};
 use laravel::validation::PasswordRule;
 use laravel::{Application, inertia, model};
 
+use crate::config::mcp::McpSettings;
 use crate::config::proxies::TrustedProxies;
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
 use crate::models::User;
@@ -53,8 +54,7 @@ pub fn configure() -> ApplicationBuilder {
                 .routes(routes::seo::routes)
                 .health("/up");
 
-            // Nothing authenticates a call to it yet...
-            if config.app.env.is_local() {
+            if config.section::<McpSettings>().enabled {
                 routing.routes(routes::mcp::routes);
             }
         })

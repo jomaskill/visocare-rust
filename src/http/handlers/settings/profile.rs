@@ -77,6 +77,7 @@ pub async fn show(user: Authenticated<User>, session: Session) -> laravel::Resul
             twoFactor => super::two_factor::props(&user, &session),
             googleAccount => super::google_account::props(&user, &session).await?,
             googleCalendar => super::google_calendar::props(&user, &session).await?,
+            claude => super::mcp_tokens::props(&user).await?,
         },
     ))
 }

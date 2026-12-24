@@ -4,6 +4,8 @@ mod bug_report;
 mod google_calendar_connection;
 mod invitation;
 mod lead;
+mod mcp_call;
+mod mcp_token;
 mod oauth_identity;
 mod patient;
 mod patient_agreement;
@@ -31,6 +33,8 @@ pub use google_calendar_connection::{
 };
 pub use invitation::{Invitation, InvitationFactory};
 pub use lead::{Lead, LeadFactory, LeadProfession, LeadStatus};
+pub use mcp_call::{McpCall, McpCallFactory, McpCallStatus};
+pub use mcp_token::{McpScope, McpToken, McpTokenFactory};
 pub use oauth_identity::{OAuthIdentity, OAuthIdentityFactory, OAuthProvider};
 pub use patient::{GuardianRelationship, Patient, PatientFactory, PatientFollowUpStatus};
 pub use patient_agreement::{PatientAgreement, PatientAgreementFactory, PatientAgreementType};
