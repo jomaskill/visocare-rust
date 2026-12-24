@@ -72,21 +72,25 @@ impl ReturnRequest {
             .map(|local| local.date()))
     }
 
-    /// `Seg, qua · Manhã`, how the dashboard sums up when the patient can come.
     pub fn preference_label(&self) -> String {
-        let days: Vec<_> = PreferredDay::ALL
-            .into_iter()
-            .filter(|day| self.preferred_days.contains(day))
-            .map(PreferredDay::label)
-            .collect();
-        let days = if days.is_empty() {
-            "Qualquer dia".to_owned()
-        } else {
-            days.join(", ")
-        };
-
-        format!("{days} · {}", self.preferred_period.label())
+        preference_label(&self.preferred_days, self.preferred_period)
     }
+}
+
+/// `Seg, Qua · Manhã`, how the dashboard sums up when a patient can come.
+pub fn preference_label(days: &[PreferredDay], period: PreferredPeriod) -> String {
+    let days: Vec<_> = PreferredDay::ALL
+        .into_iter()
+        .filter(|day| days.contains(day))
+        .map(PreferredDay::label)
+        .collect();
+    let days = if days.is_empty() {
+        "Qualquer dia".to_owned()
+    } else {
+        days.join(", ")
+    };
+
+    format!("{days} · {}", period.label())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]

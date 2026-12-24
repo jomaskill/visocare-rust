@@ -2,8 +2,8 @@ import { useForm } from '@inertiajs/react';
 import { CalendarCheck, CalendarDays } from 'lucide-react';
 import { useState } from 'react';
 
-import { Field, FieldError, Label, Optional, Select, Textarea } from '@/components/form';
-import { cn } from '@/lib/utils';
+import { FieldError } from '@/components/form';
+import { noPreference, VisitPreferenceFields } from '@/components/visit-preference-fields';
 
 export interface ExpectedReturn {
     category: string;
@@ -14,22 +14,6 @@ export interface ExpectedReturn {
     bookedFor: string | null;
     requested: boolean;
 }
-
-const days = [
-    { value: 'seg', label: 'Seg' },
-    { value: 'ter', label: 'Ter' },
-    { value: 'qua', label: 'Qua' },
-    { value: 'qui', label: 'Qui' },
-    { value: 'sex', label: 'Sex' },
-    { value: 'sab', label: 'Sáb' },
-];
-
-const periods = [
-    { value: 'qualquer', label: 'Qualquer horário' },
-    { value: 'manha', label: 'Manhã' },
-    { value: 'tarde', label: 'Tarde' },
-    { value: 'noite', label: 'Noite' },
-];
 
 /** When a return is expected and, unless it is already booked or asked for, the way to ask for it. */
 export function ExpectedReturnItem({ token, expected }: { token: string; expected: ExpectedReturn }) {
@@ -77,21 +61,7 @@ export function ExpectedReturnItem({ token, expected }: { token: string; expecte
 }
 
 function ReturnRequestForm({ token, category, onCancel }: { token: string; category: string; onCancel: () => void }) {
-    const { data, setData, post, processing, errors } = useForm({
-        category,
-        preferred_days: [] as string[],
-        preferred_period: 'qualquer',
-        note: '',
-    });
-
-    function toggle(day: string) {
-        setData(
-            'preferred_days',
-            data.preferred_days.includes(day)
-                ? data.preferred_days.filter((chosen) => chosen !== day)
-                : [...data.preferred_days, day],
-        );
-    }
+    const { data, setData, post, processing, errors } = useForm({ category, ...noPreference });
 
     function submit(event: React.FormEvent) {
         event.preventDefault();
@@ -100,65 +70,12 @@ function ReturnRequestForm({ token, category, onCancel }: { token: string; categ
 
     return (
         <form onSubmit={submit} noValidate className="space-y-4">
-            <fieldset className="space-y-2">
-                <legend className="text-sm font-medium text-zinc-800">Quais dias são melhores?</legend>
-                <div className="flex flex-wrap gap-2">
-                    {days.map((day) => {
-                        const chosen = data.preferred_days.includes(day.value);
-
-                        return (
-                            <button
-                                key={day.value}
-                                type="button"
-                                aria-pressed={chosen}
-                                onClick={() => toggle(day.value)}
-                                className={cn(
-                                    'min-h-11 min-w-12 rounded-xl border px-3 text-sm font-medium transition-colors',
-                                    chosen
-                                        ? 'border-[#C18080] bg-[#C18080] text-white'
-                                        : 'border-zinc-200 bg-white text-zinc-600',
-                                )}
-                            >
-                                {day.label}
-                            </button>
-                        );
-                    })}
-                </div>
-                <p className="text-xs text-zinc-500">Sem escolher nenhum, vale qualquer dia.</p>
-                <FieldError>{errors.preferred_days}</FieldError>
-            </fieldset>
-
-            <Field>
-                <Label htmlFor={`period-${category}`}>Período</Label>
-                <Select
-                    id={`period-${category}`}
-                    value={data.preferred_period}
-                    onChange={(event) => setData('preferred_period', event.target.value)}
-                    invalid={!!errors.preferred_period}
-                >
-                    {periods.map((period) => (
-                        <option key={period.value} value={period.value}>
-                            {period.label}
-                        </option>
-                    ))}
-                </Select>
-                <FieldError>{errors.preferred_period}</FieldError>
-            </Field>
-
-            <Field>
-                <Label htmlFor={`note-${category}`}>
-                    Recado <Optional />
-                </Label>
-                <Textarea
-                    id={`note-${category}`}
-                    value={data.note}
-                    onChange={(event) => setData('note', event.target.value)}
-                    rows={3}
-                    maxLength={500}
-                    invalid={!!errors.note}
-                />
-                <FieldError>{errors.note}</FieldError>
-            </Field>
+            <VisitPreferenceFields
+                id={category}
+                value={data}
+                errors={errors}
+                onChange={(change) => setData((current) => ({ ...current, ...change }))}
+            />
 
             <FieldError>{errors.category}</FieldError>
             <p className="text-xs text-zinc-500">Isto é um pedido. O horário será combinado com você.</p>

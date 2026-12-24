@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use crate::models::{
     Appointment, AppointmentOrigin, AppointmentOutcome, AppointmentVisitType, Patient, ProcedureCategory,
-    ReturnRequest, User,
+    ReturnRequest, TreatmentPlanAnswer, User,
 };
 
 /// The appointment dialog, both when booking a visit and when editing one.
@@ -36,6 +36,8 @@ pub struct AppointmentDetails {
     pub visit_type: AppointmentVisitType,
     #[validate(invalid = "Escolha uma categoria da lista.")]
     pub category: Option<ProcedureCategory>,
+    /// The accepted orçamento this visit is booked for, if any.
+    pub treatment_plan_id: Option<i64>,
 }
 
 impl ValidatesRequest for AppointmentDetails {
@@ -112,6 +114,10 @@ pub async fn store(
 
     if let Some(category) = input.category {
         ReturnRequest::answer_with(&appointment, category).await?;
+    }
+
+    if let Some(plan_id) = input.treatment_plan_id {
+        TreatmentPlanAnswer::book(plan_id, &appointment, &user).await?;
     }
 
     crate::jobs::google_calendar::ExportAppointmentToGoogle::dispatch_for(&appointment).await?;

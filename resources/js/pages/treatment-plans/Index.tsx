@@ -47,6 +47,8 @@ interface PlanRow {
     createdOn: string | null;
     whatsappMessage: string;
     publicUrl: string | null;
+    /** What the patient did with the shared link. */
+    activity: string | null;
 }
 
 interface Props {
@@ -217,6 +219,7 @@ function PlanTableRow({ plan }: { plan: PlanRow }) {
             <td className="px-4 py-3">
                 <span className="font-medium text-zinc-800">{plan.patientName}</span>
                 <span className="mt-1 block truncate text-xs text-zinc-400 sm:hidden">{plan.title}</span>
+                {plan.activity && <span className="mt-1 block text-xs text-zinc-500">{plan.activity}</span>}
             </td>
             <td className="hidden max-w-48 truncate px-4 py-3 text-zinc-500 sm:table-cell">{plan.title}</td>
             <td className="px-4 py-3 text-right font-semibold text-[#C18080]">{plan.total}</td>

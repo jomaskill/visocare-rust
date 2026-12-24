@@ -1,8 +1,7 @@
-import { Heart } from 'lucide-react';
+import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
 
-import { Toaster } from '@/components/ui/sonner';
+import { AcceptanceForm } from '@/components/treatment-plans/acceptance-form';
 import PublicPageLayout from '@/layouts/public-page';
 import {
     arrowHeadPolygon,
@@ -33,6 +32,7 @@ interface Phase {
     phase: number;
     color: string;
     total: string;
+    totalCents: number;
     services: Service[];
 }
 
@@ -47,6 +47,9 @@ interface Props {
     phases: Phase[];
     serviceCount: number;
     total: string;
+    token: string;
+    canAccept: boolean;
+    accepted: { summary: string; bookedFor: string | null } | null;
 }
 
 /** The Livewire `treatment-plans.public-view` page, opened from the plan's shared link. */
@@ -59,13 +62,18 @@ export default function PublicView({
     phases,
     serviceCount,
     total,
+    token,
+    canAccept,
+    accepted,
 }: Props) {
-    const [showInterestForm, setShowInterestForm] = useState(false);
-
-    function expressInterest() {
-        setShowInterestForm(false);
-        toast.success('Ótimo! O consultório receberá sua mensagem em breve.');
-    }
+    // Reported by the page itself, as WhatsApp fetches the link to preview it.
+    useEffect(() => {
+        router.post(
+            `/orcamento/${token}/abertura`,
+            {},
+            { preserveScroll: true, preserveState: true, showProgress: false },
+        );
+    }, [token]);
 
     return (
         <PublicPageLayout>
@@ -119,47 +127,28 @@ export default function PublicView({
                     <span className="text-xl font-bold text-[#C18080]">{total}</span>
                 </div>
 
-                {showInterestForm ? (
-                    <div className="space-y-4 rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm">
-                        <p className="text-sm font-semibold text-[#2C2C2C]">Ótimo! Confirme seu interesse</p>
-                        <p className="text-xs leading-relaxed text-zinc-400">
-                            Ao confirmar, o consultório receberá sua solicitação e entrará em contato para agendar.
-                        </p>
-                        <div className="flex gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setShowInterestForm(false)}
-                                className="flex-1 rounded-xl border border-zinc-200 py-2.5 text-sm font-medium text-zinc-500 transition-colors hover:bg-zinc-50"
-                            >
-                                Cancelar
-                            </button>
-                            <button
-                                type="button"
-                                onClick={expressInterest}
-                                className="flex-1 rounded-xl bg-[#C18080] py-2.5 text-sm font-semibold text-white shadow-sm transition-all active:scale-95"
-                            >
-                                Confirmar interesse
-                            </button>
-                        </div>
-                    </div>
-                ) : (
-                    <button
-                        type="button"
-                        onClick={() => setShowInterestForm(true)}
-                        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#C18080] py-4 text-sm font-semibold text-white shadow-sm transition-all active:scale-95"
+                {accepted && (
+                    <div
+                        role="status"
+                        className="space-y-1 rounded-2xl border border-emerald-100 bg-emerald-50 p-5 text-center"
                     >
-                        <Heart aria-hidden="true" className="size-5" />
-                        Tenho interesse — quero agendar!
-                    </button>
+                        <p className="text-sm font-semibold text-emerald-900">Orçamento aceito</p>
+                        <p className="text-sm text-emerald-900">{accepted.summary}</p>
+                        <p className="text-sm text-emerald-800">
+                            {accepted.bookedFor
+                                ? `Agendado para ${accepted.bookedFor}.`
+                                : 'Aguarde o contato para combinar o horário.'}
+                        </p>
+                    </div>
                 )}
+
+                {canAccept && phases.length > 0 && <AcceptanceForm token={token} phases={phases} />}
 
                 <p className="pb-4 text-center text-xs leading-relaxed text-zinc-400">
                     Este orçamento é uma estimativa e pode ser ajustado após avaliação presencial. Valores válidos por
                     14 dias.
                 </p>
             </div>
-
-            <Toaster position="top-center" />
         </PublicPageLayout>
     );
 }

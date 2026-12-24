@@ -6,6 +6,7 @@ import { CurrencyDollarIcon, DocumentTextIcon } from '@/components/icons';
 import type { AppointmentFormTarget } from '@/components/scheduling/appointment-form';
 import { cn } from '@/lib/utils';
 
+import { AcceptedQuoteList, type AcceptedQuote } from './accepted-quote-list';
 import { ReturnRequestList, type ReturnRequest } from './return-request-list';
 
 export interface PendingCounts {
@@ -18,13 +19,16 @@ export interface PendingCounts {
 export function PendingPanel({
     pending,
     returnRequests,
+    acceptedQuotes,
     onBook,
 }: {
     pending: PendingCounts;
     returnRequests: ReturnRequest[];
+    acceptedQuotes: AcceptedQuote[];
     onBook: (target: AppointmentFormTarget) => void;
 }) {
-    const allClear = returnRequests.length === 0 && Object.values(pending).every((count) => count === 0);
+    const allClear =
+        returnRequests.length + acceptedQuotes.length === 0 && Object.values(pending).every((count) => count === 0);
 
     return (
         <section
@@ -41,7 +45,8 @@ export function PendingPanel({
                 )}
             </div>
 
-            {returnRequests.length > 0 && <ReturnRequestList requests={returnRequests} onBook={onBook} />}
+            <AcceptedQuoteList quotes={acceptedQuotes} onBook={onBook} />
+            <ReturnRequestList requests={returnRequests} onBook={onBook} />
 
             <div
                 data-pending-grid

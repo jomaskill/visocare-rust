@@ -1,10 +1,10 @@
 use laravel::db::Condition;
-use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, Faker, HasOne, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Patient, User};
+use crate::models::{Patient, TreatmentPlanAnswer, User};
 use crate::support::money::brl;
 
 /// An orçamento visual: the treatments proposed to a patient, marked on a
@@ -31,6 +31,8 @@ pub struct TreatmentPlan {
     pub patient: BelongsTo<Patient>,
     #[belongs_to]
     pub user: BelongsTo<User>,
+    #[has_one]
+    pub answer: HasOne<Option<TreatmentPlanAnswer>>,
 }
 
 impl TreatmentPlan {
@@ -77,6 +79,11 @@ impl TreatmentPlanStatus {
             Self::Rejected => "Rejeitado",
             Self::Archived => "Arquivado",
         }
+    }
+
+    /// Copied links work before the professional marks the plan as sent.
+    pub fn can_be_accepted(self) -> bool {
+        matches!(self, Self::Draft | Self::Sent)
     }
 }
 

@@ -30,6 +30,18 @@ pub fn routes(route: &mut Router) {
         "/orcamento/{token}",
         crate::http::handlers::treatment_plans::public_view::show,
     );
+    route
+        .post(
+            "/orcamento/{token}/abertura",
+            crate::http::handlers::treatment_plans::public_view::openings::store,
+        )
+        .middleware(Throttle::per_minute(30).bucket("quote"));
+    route
+        .post(
+            "/orcamento/{token}/aceite",
+            crate::http::handlers::treatment_plans::public_view::acceptance::store,
+        )
+        .middleware(Throttle::per_minute(30).bucket("quote"));
 
     route
         .get("/meu-resultado/{token}", crate::http::handlers::result_page::show)
@@ -322,6 +334,10 @@ pub fn routes(route: &mut Router) {
             crate::http::handlers::scheduling::whatsapp_openings::store,
         );
         route.post("/appointments", crate::http::handlers::scheduling::appointments::store);
+        route.delete(
+            "/accepted-quotes/{treatment_plan_answer}",
+            crate::http::handlers::accepted_quotes::destroy,
+        );
         route.delete(
             "/return-requests/{return_request}",
             crate::http::handlers::return_requests::destroy,

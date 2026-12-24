@@ -32,6 +32,8 @@ export interface AppointmentFormTarget {
     startsAt?: string;
     visitType?: VisitType;
     category?: string;
+    /** The accepted orçamento the visit is booked for. */
+    treatmentPlanId?: number;
     appointment?: EditableAppointment;
 }
 
@@ -106,6 +108,7 @@ interface AppointmentFields {
     duration_minutes: number | '';
     visit_type: VisitType;
     category: string;
+    treatment_plan_id: number | null;
 }
 
 function fieldsFor(target: AppointmentFormTarget, today: string): AppointmentFields {
@@ -120,6 +123,7 @@ function fieldsFor(target: AppointmentFormTarget, today: string): AppointmentFie
             duration_minutes: editing.durationMinutes,
             visit_type: editing.visitType,
             category: editing.category ?? '',
+            treatment_plan_id: null,
         };
     }
 
@@ -131,6 +135,7 @@ function fieldsFor(target: AppointmentFormTarget, today: string): AppointmentFie
         duration_minutes: 60,
         visit_type: target.visitType ?? 'procedimento',
         category: target.category ?? '',
+        treatment_plan_id: target.treatmentPlanId ?? null,
     };
 }
 
