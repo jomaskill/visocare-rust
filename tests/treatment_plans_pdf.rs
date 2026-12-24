@@ -120,7 +120,7 @@ async fn the_document_lists_the_plan_by_phase_with_the_professional(_app: Applic
     assert!(html.contains("Fase 1"));
     assert!(html.contains("Fase 2"));
     assert!(html.find("Fase 1") < html.find("Fase 2"), "phases in order");
-    assert!(html.contains("1.5 ml"));
+    assert!(html.contains("1,5 ml"));
     assert!(html.contains("R$ 1.200,00"));
     assert!(html.contains("R$ 1.800,00"));
     assert!(html.contains("R$ 1.900,00"));

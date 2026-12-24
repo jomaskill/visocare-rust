@@ -82,10 +82,11 @@ async fn the_services_are_broken_down_by_phase_with_the_plan_total(app: Applicat
         .equals("phases.0.total", "R$ 280,00")
         .equals("phases.0.services.0.label", "Botox")
         .equals("phases.0.services.0.quantity", "10")
+        .equals("phases.0.services.0.unit", "unidades")
         .equals("phases.0.services.0.unitPrice", "R$ 28,00")
         .equals("phases.1.phase", 2)
         .equals("phases.1.services.0.label", "Preenchimento")
-        .equals("phases.1.services.0.quantity", "1.5")
+        .equals("phases.1.services.0.quantity", "1,5")
         .equals("phases.1.services.0.total", "R$ 1.800,00")
         .equals("serviceCount", 2)
         .equals("total", "R$ 2.080,00");

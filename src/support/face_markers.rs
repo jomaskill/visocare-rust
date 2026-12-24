@@ -510,11 +510,43 @@ fn leading_number(text: &str) -> f64 {
         .unwrap_or(0.0)
 }
 
+/// A service's quantity as Brazilians write it: `1,5`.
+pub fn quantity_label(service: &Value) -> String {
+    quantity(service).to_string().replace('.', ",")
+}
+
+/// The unit agreeing with its quantity: `1 unidade`, `10 unidades`, `2 ml`.
+/// Units are free text, so anything but a single known word shape stays as typed.
+pub fn unit_label(service: &Value) -> String {
+    let unit = service["unit"].as_str().unwrap_or_default();
+
+    if quantity(service) < 2.0 || unit.chars().count() <= 2 || !unit.chars().all(char::is_alphabetic) {
+        return unit.to_owned();
+    }
+
+    if ["são", "ção", "ião"].iter().any(|ending| unit.ends_with(ending)) {
+        return unit.replace("ão", "ões");
+    }
+
+    if unit.ends_with(['a', 'e', 'o']) {
+        return format!("{unit}s");
+    }
+
+    unit.to_owned()
+}
+
+fn quantity(service: &Value) -> f64 {
+    service["quantity"].as_f64().unwrap_or(1.0)
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
 
-    use super::{LEGACY_IMAGE_ID, default_label_position, legacy_image, normalize, total, valid_hex_color};
+    use super::{
+        LEGACY_IMAGE_ID, default_label_position, legacy_image, normalize, quantity_label, total, unit_label,
+        valid_hex_color,
+    };
 
     #[test]
     fn a_legacy_raster_is_wrapped_as_the_one_image_object() {
@@ -542,6 +574,28 @@ mod tests {
             })]
         );
         assert_eq!(total(&markers), 56000);
+    }
+
+    #[test]
+    fn quantities_read_as_brazilian_portuguese() {
+        for (quantity, unit, expected) in [
+            (1.0, "unidade", "1 unidade"),
+            (1.5, "unidade", "1,5 unidade"),
+            (10.0, "unidade", "10 unidades"),
+            (10.0, "unidades", "10 unidades"),
+            (1.5, "ml", "1,5 ml"),
+            (20.0, "U", "20 U"),
+            (3.0, "sessão", "3 sessões"),
+            (2.0, "região", "2 regiões"),
+            (2.0, "ampola de 2 ml", "2 ampola de 2 ml"),
+        ] {
+            let service = json!({ "quantity": quantity, "unit": unit });
+
+            assert_eq!(
+                format!("{} {}", quantity_label(&service), unit_label(&service)),
+                expected
+            );
+        }
     }
 
     #[test]

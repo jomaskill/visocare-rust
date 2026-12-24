@@ -25,6 +25,7 @@ import {
     formatCurrency,
     type ImageMarker,
     formatQuantity,
+    formatUnit,
     generateId,
     hasLabelOffset,
     hasMoved,
@@ -1030,7 +1031,8 @@ export function FaceMarkingPad({
                                             className="flex items-center justify-between gap-3 text-xs text-zinc-500"
                                         >
                                             <span className="min-w-0 truncate">
-                                                {marker.label} × {formatQuantity(marker.quantity)} {marker.unit}
+                                                {marker.label} × {formatQuantity(marker.quantity)}{' '}
+                                                {formatUnit(marker.quantity, marker.unit)}
                                             </span>
                                             <span className="shrink-0 font-medium text-zinc-700">
                                                 {formatCurrency(marker.total)}

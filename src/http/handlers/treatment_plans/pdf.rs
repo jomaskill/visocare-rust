@@ -182,8 +182,8 @@ fn phases(markers: &[Value]) -> Vec<Phase> {
                 .into_iter()
                 .map(|service| Service {
                     label: service["label"].as_str().unwrap_or_default().to_owned(),
-                    quantity: service["quantity"].as_f64().unwrap_or(1.0).to_string(),
-                    unit: service["unit"].as_str().unwrap_or_default().to_owned(),
+                    quantity: face_markers::quantity_label(service),
+                    unit: face_markers::unit_label(service),
                     unit_price: money(service["unit_price"].as_i64().unwrap_or_default()),
                     total: money(service["total"].as_i64().unwrap_or_default()),
                 })

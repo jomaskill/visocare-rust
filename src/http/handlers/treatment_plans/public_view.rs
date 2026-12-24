@@ -97,8 +97,8 @@ fn service(marker: &Value) -> Service {
     Service {
         id: marker["id"].as_str().unwrap_or_default().to_owned(),
         label: marker["label"].as_str().unwrap_or_default().to_owned(),
-        quantity: marker["quantity"].as_f64().unwrap_or(1.0).to_string(),
-        unit: marker["unit"].as_str().unwrap_or_default().to_owned(),
+        quantity: face_markers::quantity_label(marker),
+        unit: face_markers::unit_label(marker),
         unit_price: money(marker["unit_price"].as_i64().unwrap_or_default()),
         total: money(marker["total"].as_i64().unwrap_or_default()),
     }

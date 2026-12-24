@@ -337,6 +337,15 @@ export function formatQuantity(quantity: number) {
     return Number(quantity).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 }
 
+/** The unit agreeing with its quantity, as `unit_label` in `face_markers.rs` prints it to the patient. */
+export function formatUnit(quantity: number, unit: string) {
+    if (quantity < 2 || !/^\p{L}{3,}$/u.test(unit)) {
+        return unit;
+    }
+
+    return /(s|ç|i)ão$/.test(unit) ? unit.replace(/ão$/, 'ões') : unit.replace(/([aeo])$/, '$1s');
+}
+
 /** Centavos from the BRL input's `1.234,56`. */
 export function parsePriceInput(value: string) {
     return Math.round(parseFloat(String(value).replace(/\./g, '').replace(',', '.')) * 100) || 0;
