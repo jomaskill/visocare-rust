@@ -34,6 +34,12 @@ pub fn routes(route: &mut Router) {
     route
         .get("/meu-resultado/{token}", crate::http::handlers::result_page::show)
         .middleware(Throttle::per_minute(30).bucket("result-page"));
+    route
+        .post(
+            "/meu-resultado/{token}/identidade",
+            crate::http::handlers::result_page::identity::store,
+        )
+        .middleware(Throttle::per_minute(30).bucket("result-page"));
 
     route
         .get(

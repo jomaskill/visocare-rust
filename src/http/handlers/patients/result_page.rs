@@ -25,6 +25,8 @@ struct ResultPageLink {
     /// An inline SVG for the patient to scan in the chair.
     qr_code: String,
     whatsapp_url: Option<String>,
+    /// When the patient last got past the identity check.
+    last_opened: Option<String>,
 }
 
 pub async fn props(patient: &Patient) -> laravel::Result<ResultPageProps> {
@@ -32,6 +34,7 @@ pub async fn props(patient: &Patient) -> laravel::Result<ResultPageProps> {
         Some(page) => Some(ResultPageLink {
             qr_code: two_factor::qr_code_svg(&page.url())?,
             whatsapp_url: whatsapp_url(patient, &page),
+            last_opened: page.last_opened_at.and_then(super::local_moment),
             url: page.url(),
         }),
         None => None,

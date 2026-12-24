@@ -13,7 +13,7 @@ use serde_json::json;
 use crate::http::handlers::{dashboard, procedure_returns};
 use crate::models::{
     Appointment, Patient, PatientAgreement, PatientAgreementType, PatientContact, PatientFollowUpStatus, PhotoLabel,
-    Procedure, ProcedureCategory, TreatmentPlan, TreatmentPlanStatus, User,
+    Procedure, ProcedureCategory, ProcedurePhoto, TreatmentPlan, TreatmentPlanStatus, User,
 };
 use crate::rules::Cpf;
 use crate::support::address::Uf;
@@ -468,24 +468,31 @@ struct PhotoCount {
 
 /// A photo as the gallery and the before/after slider show it.
 #[derive(Serialize)]
-struct GalleryPhoto {
+pub(crate) struct GalleryPhoto {
     url: String,
     label: PhotoLabel,
     name: &'static str,
 }
 
-async fn timeline_entry(mut procedure: Procedure) -> laravel::Result<TimelineEntry> {
-    procedure.photos.sort_by_key(|photo| photo.id);
+/// The photos as short-lived links, in the order given.
+pub(crate) async fn gallery(photos: impl IntoIterator<Item = &ProcedurePhoto>) -> laravel::Result<Vec<GalleryPhoto>> {
+    let mut gallery = Vec::new();
 
-    let mut gallery = Vec::with_capacity(procedure.photos.len());
-
-    for photo in procedure.photos.iter() {
+    for photo in photos {
         gallery.push(GalleryPhoto {
             url: storage::photo_link(&photo.storage_path).await?,
             label: photo.label,
             name: photo.label.label(),
         });
     }
+
+    Ok(gallery)
+}
+
+async fn timeline_entry(mut procedure: Procedure) -> laravel::Result<TimelineEntry> {
+    procedure.photos.sort_by_key(|photo| photo.id);
+
+    let gallery = gallery(procedure.photos.iter()).await?;
 
     let photos = PhotoLabel::ALL
         .into_iter()
