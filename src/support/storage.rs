@@ -19,6 +19,11 @@ pub const PHOTOS: &str = "r2";
 /// Signed documents only. Never given a public URL.
 pub const DOCUMENTS: &str = "r2-docs";
 
+/// Treatment plan backgrounds under this folder were saved on the PHP server's
+/// own disk before the bucket existed, so this app can neither show nor delete
+/// them.
+pub const LEGACY_BACKGROUND_FOLDER: &str = "treatment-plans/";
+
 const MAX_WIDTH: u32 = 1600;
 const JPEG_QUALITY: u8 = 85;
 

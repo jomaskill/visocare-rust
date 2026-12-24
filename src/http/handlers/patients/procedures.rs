@@ -413,7 +413,9 @@ fn price_in_cents(price: Option<&str>) -> laravel::Result<Option<i32>> {
     }
 }
 
-/// Photos and returns go with it, through the foreign keys' cascade.
+/// Photos and returns go with it, through the foreign keys' cascade. The photo
+/// files go first: once the rows are gone nothing records where the files are,
+/// so if one cannot be deleted the procedure stays and can be removed again.
 pub async fn destroy(
     Authenticated(user): Authenticated<User>,
     patient: Patient,
@@ -421,9 +423,26 @@ pub async fn destroy(
 ) -> laravel::Result<Redirect> {
     laravel::abort_unless(patient.is_active_for(&user) && procedure.patient_id == patient.id, 404)?;
 
+    if let Err(error) = delete_photo_files(&procedure).await {
+        tracing::error!(%error, procedure_id = procedure.id, "could not delete a procedure's photos from storage");
+        inertia::flash("toast", "Não foi possível remover o procedimento. Tente novamente.")?;
+
+        return Ok(Redirect::back());
+    }
+
     procedure.delete().await?;
 
     inertia::flash("toast", "Procedimento removido.")?;
 
     Ok(Redirect::back())
+}
+
+async fn delete_photo_files(procedure: &Procedure) -> laravel::Result<()> {
+    for photo in procedure.photos().order_by(ProcedurePhoto::id).get().await? {
+        if !photo.storage_path.trim().is_empty() {
+            storage::delete_photo(&photo.storage_path).await?;
+        }
+    }
+
+    Ok(())
 }

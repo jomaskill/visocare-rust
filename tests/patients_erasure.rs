@@ -3,16 +3,19 @@ use app::jobs::google_calendar::DeleteGoogleEventsForErasedPatient;
 use app::models::{
     Appointment, AppointmentRemoval, GoogleCalendarConnection, GoogleCalendarConnectionStatus, Patient,
     PatientAgreement, PatientAgreementType, PatientContact, PatientErasure, Procedure, ProcedureAgreement,
-    SignatureEvent, User,
+    ProcedurePhoto, SignatureEvent, TreatmentPlan, User,
 };
 use app::support::retention;
-use app::support::storage::DOCUMENTS;
+use app::support::storage::{DOCUMENTS, PHOTOS};
 use laravel::http::Method;
 use laravel::http::client;
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use laravel::{queue, storage};
+
+/// Every disk refuses a path that climbs out of its root.
+const UNDELETABLE: &str = "../fora.jpg";
 
 fn at(moment: &str) -> Timestamp {
     moment.parse().expect("a valid timestamp")
@@ -136,6 +139,85 @@ async fn purging_after_the_retention_period_erases_the_record_and_leaves_a_tombs
         Some(vec![event.document_sha256.clone()])
     );
     assert!(PatientErasure::covers_code(&event.verification_code).await?);
+
+    Ok(())
+}
+
+/// A photo taken at one of the patient's procedures, with its file.
+async fn photographed(patient: &Patient, path: &str) -> laravel::Result<ProcedurePhoto> {
+    let procedure = create!(Procedure::factory() { patient: patient }).await?;
+    storage::disk(PHOTOS)?.put(path, b"foto".to_vec()).await?;
+
+    create!(ProcedurePhoto::factory() { procedure: &procedure, storage_path: path }).await
+}
+
+/// A treatment plan marked on a photo of the patient, with its file.
+async fn planned(user: &User, patient: &Patient, path: &str) -> laravel::Result<TreatmentPlan> {
+    storage::disk(PHOTOS)?.put(path, b"foto".to_vec()).await?;
+
+    create!(TreatmentPlan::factory() { user: user, patient: patient, background_image_path: path }).await
+}
+
+#[laravel::test]
+async fn purging_deletes_the_patients_photos_and_no_one_elses(app: Application) -> laravel::Result<()> {
+    let photos = storage::fake(PHOTOS)?;
+    let user = User::factory().create().await?;
+    let patient = create!(Patient::factory().archived() { user: &user }).await?;
+    let other = create!(Patient::factory() { user: &user }).await?;
+    let background = "user_ana/patients/maria/treatment-plans/backgrounds/bg_1.jpg";
+    let others_background = "user_ana/patients/joana/treatment-plans/backgrounds/bg_2.jpg";
+    let legacy = "treatment-plans/1/bg_legacy.jpg";
+
+    photographed(&patient, "user_ana/patients/maria/procedures/antes.jpg").await?;
+    photographed(&patient, "user_ana/patients/maria/procedures/depois.jpg").await?;
+    planned(&user, &patient, background).await?;
+    planned(&user, &patient, background).await?;
+    planned(&user, &patient, legacy).await?;
+    let others_photo = photographed(&other, "user_ana/patients/joana/procedures/antes.jpg").await?;
+    let others_plan = planned(&user, &other, others_background).await?;
+
+    erasure::purge(patient.clone(), Some(&user)).await?;
+
+    app.assert_model_missing(&patient).await;
+    photos
+        .assert_missing("user_ana/patients/maria/procedures/antes.jpg")
+        .await;
+    photos
+        .assert_missing("user_ana/patients/maria/procedures/depois.jpg")
+        .await;
+    photos.assert_missing(background).await;
+    photos.assert_exists(legacy).await;
+
+    app.assert_model_exists(&others_photo).await;
+    app.assert_model_exists(&others_plan).await;
+    photos.assert_exists(&others_photo.storage_path).await;
+    photos.assert_exists(others_background).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_photo_that_cannot_be_deleted_stops_the_erasure(app: Application) -> laravel::Result<()> {
+    let _photos = storage::fake(PHOTOS)?;
+    let documents = storage::fake(DOCUMENTS)?;
+    let user = User::factory().create().await?;
+    let (patient, event) = archived_with_signed_document(&user).await?;
+    let procedure = create!(Procedure::factory() { patient: &patient }).await?;
+    let photo = create!(ProcedurePhoto::factory() {
+        procedure: &procedure,
+        storage_path: UNDELETABLE,
+    })
+    .await?;
+
+    app.travel(21.years());
+
+    assert!(erasure::purge(patient.clone(), Some(&user)).await.is_err());
+
+    app.assert_model_exists(&patient).await;
+    app.assert_model_exists(&photo).await;
+    app.assert_model_exists(&event).await;
+    documents.assert_exists(&event.storage_path).await;
+    assert_eq!(PatientErasure::query().count().await?, 0);
 
     Ok(())
 }

@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::models::{Patient, User};
 use crate::support::money::brl;
+use crate::support::storage::LEGACY_BACKGROUND_FOLDER;
 
 /// An orçamento visual: the treatments proposed to a patient, marked on a
 /// photo of their face, with the price they add up to.
@@ -45,6 +46,13 @@ impl TreatmentPlan {
 
     pub fn is_owned_by(&self, user: &User) -> bool {
         self.user_id == user.id
+    }
+
+    /// The path of the plan's photo, when it has one in the photos bucket.
+    pub fn background_in_bucket(&self) -> Option<&str> {
+        self.background_image_path
+            .as_deref()
+            .filter(|path| !path.trim().is_empty() && !path.starts_with(LEGACY_BACKGROUND_FOLDER))
     }
 
     /// `R$ 1.234,56`.
