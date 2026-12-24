@@ -4,13 +4,14 @@ use laravel::http::UploadedFile;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::time::Timestamp;
 use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::http::handlers::patients;
 use crate::models::{Patient, ServiceCatalogItem, TreatmentPlan, TreatmentPlanStatus, User};
-use crate::support::{face_markers, legal_time, storage};
+use crate::support::{dates, face_markers, legal_time, storage};
 
 pub mod copies;
 pub mod links;
@@ -64,6 +65,8 @@ struct PlanRow {
     created_on: Option<String>,
     whatsapp_message: String,
     public_url: Option<String>,
+    /// What the patient did with the link, for a plan that was shared.
+    activity: Option<String>,
 }
 
 /// Plans of archived patients stay out: the PHP list loads the patient
@@ -78,6 +81,7 @@ pub async fn index(
 
     let plans = TreatmentPlan::query()
         .with(TreatmentPlan::patient)
+        .with(TreatmentPlan::answer)
         .filter(TreatmentPlan::for_user(&user))
         .filter(TreatmentPlan::patient.exists_where(Patient::deleted_at.is_null()))
         .filter(search.map(TreatmentPlan::matching))
@@ -252,12 +256,39 @@ fn row(plan: TreatmentPlan) -> PlanRow {
             .and_then(|moment| moment.in_tz(legal_time::TIMEZONE).ok())
             .map(|local| local.strftime("%d/%m/%Y").to_string()),
         public_url: plan.public_token.as_deref().map(public_url),
+        activity: activity(&plan),
         id: plan.id,
         patient_name: plan.patient.name.clone(),
         title: plan.title,
         total,
         status: plan.status,
         status_label: plan.status.label(),
+    }
+}
+
+/// Tells a patient who never opened the quote from one who read it and went
+/// quiet.
+fn activity(plan: &TreatmentPlan) -> Option<String> {
+    let day = |moment: Timestamp| {
+        moment
+            .in_tz(legal_time::TIMEZONE)
+            .ok()
+            .map(|local| dates::short(local.date()))
+    };
+    let answer = plan.answer.as_ref();
+
+    match plan.status {
+        TreatmentPlanStatus::Approved => answer
+            .and_then(|answer| answer.accepted_at)
+            .and_then(day)
+            .map(|day| format!("Aceito pelo paciente em {day}")),
+        TreatmentPlanStatus::Sent if plan.public_token.is_some() => {
+            Some(match answer.and_then(|answer| answer.last_opened_at).and_then(day) {
+                Some(day) => format!("Aberto em {day}, sem resposta"),
+                None => "Ainda não aberto".to_owned(),
+            })
+        }
+        _ => None,
     }
 }
 

@@ -20,6 +20,7 @@ mod service_catalog_item;
 mod signature_event;
 mod signing_link_issuance;
 mod treatment_plan;
+mod treatment_plan_answer;
 mod unlinked_google_slot;
 mod user;
 mod user_return_interval;
@@ -43,7 +44,7 @@ pub use procedure_agreement::{ProcedureAgreement, ProcedureAgreementFactory};
 pub use procedure_photo::{PhotoLabel, ProcedurePhoto, ProcedurePhotoFactory};
 pub use procedure_return::{ProcedureReturn, ProcedureReturnFactory};
 pub use result_page::{ResultPage, ResultPageBlocker, ResultPageFactory};
-pub use return_request::{PreferredDay, PreferredPeriod, ReturnRequest, ReturnRequestFactory};
+pub use return_request::{PreferredDay, PreferredPeriod, ReturnRequest, ReturnRequestFactory, preference_label};
 pub use service_catalog_item::{DEFAULT_CATALOG, ServiceCatalogItem, ServiceCatalogItemFactory};
 pub use signature_event::{
     IdentityChallengeOutcome, IdentityDocumentType, SignatureEvent, SignatureEventFactory,
@@ -51,6 +52,7 @@ pub use signature_event::{
 };
 pub use signing_link_issuance::{LinkDeliveryChannel, SigningLinkIssuance, SigningLinkIssuanceFactory};
 pub use treatment_plan::{TreatmentPlan, TreatmentPlanFactory, TreatmentPlanStatus};
+pub use treatment_plan_answer::{TreatmentPlanAnswer, TreatmentPlanAnswerFactory};
 pub use unlinked_google_slot::{UnlinkedGoogleSlot, UnlinkedGoogleSlotFactory};
 pub use user::AdminPolicy;
 pub use user::{ProfessionalCouncil, SubscriptionPlan, User, UserFactory};

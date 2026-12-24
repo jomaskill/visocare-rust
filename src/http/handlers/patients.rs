@@ -284,7 +284,8 @@ pub async fn show(Authenticated(user): Authenticated<User>, patient: Patient) ->
             id: plan.id,
             total: plan.formatted_total(),
             created_ago: plan.created_at.and_then(|created_at| ago(created_at, &now)),
-            is_sent: plan.status == TreatmentPlanStatus::Sent,
+            status: plan.status,
+            status_label: plan.status.label(),
             title: plan.title,
         })
         .collect();
@@ -360,7 +361,8 @@ struct PlanEntry {
     title: String,
     total: String,
     created_ago: Option<String>,
-    is_sent: bool,
+    status: TreatmentPlanStatus,
+    status_label: &'static str,
 }
 
 /// What the record still lacks, each item pointing at where to resolve it.

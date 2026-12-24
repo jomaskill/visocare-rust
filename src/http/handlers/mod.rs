@@ -1,3 +1,4 @@
+pub mod accepted_quotes;
 pub mod admin;
 pub mod agenda;
 pub mod app_tour_completion;
