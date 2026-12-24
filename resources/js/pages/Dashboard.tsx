@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import type { AcceptedQuote } from '@/components/dashboard/accepted-quote-list';
+import type { EvaluationRequest } from '@/components/dashboard/evaluation-request-list';
 import { OpportunitiesPanel, type Opportunities } from '@/components/dashboard/opportunities-panel';
 import { PendingPanel, type PendingCounts } from '@/components/dashboard/pending-panel';
 import type { ReturnRequest } from '@/components/dashboard/return-request-list';
@@ -23,6 +24,7 @@ interface Props {
     pending: PendingCounts;
     returnRequests: ReturnRequest[];
     acceptedQuotes: AcceptedQuote[];
+    evaluationRequests: EvaluationRequest[];
     opportunities: Opportunities;
     googleCalendar: GoogleCalendarBannerState;
 }
@@ -34,6 +36,7 @@ export default function Dashboard({
     pending,
     returnRequests,
     acceptedQuotes,
+    evaluationRequests,
     opportunities,
     googleCalendar,
 }: Props) {
@@ -55,6 +58,7 @@ export default function Dashboard({
                     pending={pending}
                     returnRequests={returnRequests}
                     acceptedQuotes={acceptedQuotes}
+                    evaluationRequests={evaluationRequests}
                     onBook={setBooking}
                 />
 

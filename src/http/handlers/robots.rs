@@ -20,6 +20,7 @@ Disallow: /assinar
 Disallow: /verificar
 Disallow: /orcamento
 Disallow: /meu-resultado
+Disallow: /quanto-custa
 Disallow: /print
 Disallow: /livewire
 Disallow: /cdn-cgi/

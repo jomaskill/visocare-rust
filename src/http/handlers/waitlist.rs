@@ -65,7 +65,7 @@ pub async fn store(input: ValidRequest<JoinWaitlist>) -> laravel::Result<Redirec
         .header("user-agent")
         .map(|agent| agent.chars().take(512).collect::<String>());
 
-    if !looks_automated(&form) && !already_listed(&form.email, &whatsapp).await? {
+    if !looks_automated(form.website.as_deref(), form.t.as_deref()) && !already_listed(&form.email, &whatsapp).await? {
         // The existence check above narrows the window two concurrent
         // submissions can race through; the unique index closes it.
         let registered = create!(Lead {
@@ -181,10 +181,11 @@ async fn already_listed(email: &str, whatsapp: &str) -> laravel::Result<bool> {
         .await
 }
 
-fn looks_automated(form: &JoinWaitlist) -> bool {
-    let honeypot_filled = form.website.as_deref().is_some_and(|value| !value.trim().is_empty());
+/// Takes the honeypot field and the form's `t`.
+pub fn looks_automated(honeypot: Option<&str>, token: Option<&str>) -> bool {
+    let honeypot_filled = honeypot.is_some_and(|value| !value.trim().is_empty());
 
-    honeypot_filled || submitted_too_fast(form.t.as_deref())
+    honeypot_filled || submitted_too_fast(token)
 }
 
 /// True when `t` is missing, undecryptable, non-numeric, in the future, or
@@ -212,7 +213,7 @@ fn submitted_too_fast(token: Option<&str>) -> bool {
 }
 
 /// Accepts a Brazilian mobile number however the visitor typed it.
-struct Whatsapp;
+pub struct Whatsapp;
 
 impl ValidationRule for Whatsapp {
     async fn validate(&self, field: &Field<'_>) -> Result<(), RuleError> {

@@ -255,6 +255,9 @@ function UserMenu({
                         <DropdownMenuItem asChild>
                             <Link href="/settings/catalog">Catálogo de Serviços</Link>
                         </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                            <Link href="/settings/price-page">Página “Quanto custa”</Link>
+                        </DropdownMenuItem>
                         <DropdownMenuItem onSelect={onReportBug}>Relatar um Bug</DropdownMenuItem>
                         <DropdownMenuSeparator />
                     </>
