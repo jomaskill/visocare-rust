@@ -100,7 +100,7 @@ async fn a_search_ignores_accents_and_tells_namesakes_apart(app: Application) ->
         .assert_json_path("result.structuredContent.patients.0.last_procedure.date", "2026-06-01")
         .assert_json_path("result.structuredContent.patients.0.next_visit_on", "2026-09-25")
         .assert_json_path("result.structuredContent.patients.1.patient_id", second.id)
-        .assert_json_path("result.structuredContent.patients.2", json!(null))
+        .assert_json_count_at("result.structuredContent.patients", 2)
         .assert_dont_see("529.982.247-25")
         .assert_dont_see("99876")
         .assert_dont_see("Rua das Flores")
@@ -197,13 +197,13 @@ async fn the_agenda_shows_today_when_no_day_is_given(app: Application) -> larave
         .assert_json_path("result.structuredContent.visits.1.title", "Toxina Botulínica")
         .assert_json_path("result.structuredContent.visits.1.status", "Agendado")
         .assert_json_path("result.structuredContent.visits.1.pending_terms", true)
-        .assert_json_path("result.structuredContent.visits.2", json!(null))
+        .assert_json_count_at("result.structuredContent.visits", 2)
         .assert_json_path(
             "result.structuredContent.unlinked_google_events.0.title",
             "Consulta externa",
         )
         .assert_json_path("result.structuredContent.unlinked_google_events.0.time", "15:00")
-        .assert_json_path("result.structuredContent.unlinked_google_events.1", json!(null));
+        .assert_json_count_at("result.structuredContent.unlinked_google_events", 1);
 
     assert_eq!(last_call().await?.patient_count, Some(2));
 
@@ -332,7 +332,7 @@ async fn documents_are_listed_as_signed_or_pending(app: Application) -> laravel:
         .assert_json_path("result.structuredContent.documents.3.status", "pending")
         .assert_json_path("result.structuredContent.documents.4.procedure.procedure_id", toxin.id)
         .assert_json_path("result.structuredContent.documents.4.status", "signed")
-        .assert_json_path("result.structuredContent.documents.5", json!(null))
+        .assert_json_count_at("result.structuredContent.documents", 5)
         .assert_dont_see("529.982.247-25")
         .assert_dont_see("/assinar/");
 
