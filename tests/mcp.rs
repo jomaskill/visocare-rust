@@ -18,7 +18,6 @@ fn local_app() -> Application {
 #[laravel::test(app = local_app)]
 async fn a_client_can_initialize(app: Application) {
     app.post("/mcp")
-        .header("accept", "application/json, text/event-stream")
         .json(json!({
             "jsonrpc": "2.0",
             "id": 1,
@@ -29,6 +28,7 @@ async fn a_client_can_initialize(app: Application) {
                 "clientInfo": { "name": "test", "version": "1.0" },
             },
         }))
+        .header("accept", "application/json, text/event-stream")
         .await
         .assert_ok()
         .assert_json_path("result.serverInfo.name", "visocare")
@@ -39,7 +39,6 @@ async fn a_client_can_initialize(app: Application) {
 #[laravel::test(app = local_app)]
 async fn whoami_names_the_application_and_no_professional(app: Application) {
     app.post("/mcp")
-        .header("accept", "application/json, text/event-stream")
         .header("mcp-protocol-version", "2025-06-18")
         .json(json!({
             "jsonrpc": "2.0",
@@ -47,6 +46,7 @@ async fn whoami_names_the_application_and_no_professional(app: Application) {
             "method": "tools/call",
             "params": { "name": "whoami", "arguments": {} },
         }))
+        .header("accept", "application/json, text/event-stream")
         .await
         .assert_ok()
         .assert_json_path(
@@ -60,8 +60,8 @@ async fn whoami_names_the_application_and_no_professional(app: Application) {
 async fn a_foreign_host_is_refused(app: Application) {
     app.post("/mcp")
         .header("host", "evil.example.com")
-        .header("accept", "application/json, text/event-stream")
         .json(json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }))
+        .header("accept", "application/json, text/event-stream")
         .await
         .assert_forbidden();
 }
