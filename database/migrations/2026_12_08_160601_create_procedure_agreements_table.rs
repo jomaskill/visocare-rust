@@ -1,9 +1,9 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // The consent term signed for one procedure. Like `patient_agreements`, its
 // `drive_*` columns were renamed to `storage_*` and the archive columns added
 // later in the PHP app.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     if tx.schema().has_table("procedure_agreements").await? {
         return Ok(());
     }

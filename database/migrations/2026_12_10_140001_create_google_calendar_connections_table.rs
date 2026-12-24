@@ -1,10 +1,10 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // A professional's Google Calendar grant. The tokens are encrypted with
 // `APP_KEY` the way Laravel's `encrypted` cast stores them, and
 // `granted_scopes` is a JSON array in a text column, as the `array` cast
 // writes it.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     if tx.schema().has_table("google_calendar_connections").await? {
         return Ok(());
     }

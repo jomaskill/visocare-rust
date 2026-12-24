@@ -5,9 +5,8 @@
 //! U so nothing is misheard as a digit and nothing spells a word. That is 60
 //! bits, out of enumeration's reach behind the endpoint's rate limit.
 
-use laravel::str;
-
 use crate::models::SignatureEvent;
+use crate::support::ulid::Ulid;
 
 const LENGTH: usize = 12;
 
@@ -30,9 +29,10 @@ pub async fn generate() -> laravel::Result<String> {
 /// secure generator, already written in the same Crockford alphabet, so its
 /// last twelve characters are 60 uniformly random bits.
 pub fn random() -> String {
-    let ulid = str::ulid().to_string();
+    let ulid = Ulid::generate();
+    let symbols = ulid.as_str();
 
-    ulid[ulid.len() - LENGTH..].to_owned()
+    symbols[symbols.len() - LENGTH..].to_owned()
 }
 
 /// What a reader typed, uppercased with separators dropped.

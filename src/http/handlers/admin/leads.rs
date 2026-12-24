@@ -13,7 +13,7 @@ pub mod invitation;
 #[laravel::query]
 #[derive(Serialize)]
 pub struct LeadFilters {
-    #[validate(one_of("novo", "convidado", "cadastrado"))]
+    #[validate(one_of(["novo", "convidado", "cadastrado"]))]
     pub status: Option<LeadStatus>,
 }
 

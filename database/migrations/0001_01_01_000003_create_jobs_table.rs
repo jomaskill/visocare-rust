@@ -1,9 +1,9 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // Spelled out instead of `laravel::queue::tables!()` so existing tables can be
 // skipped. Production runs its queues on Redis, so these serve local work and
 // tests...
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     if !tx.schema().has_table("jobs").await? {
         tx.schema()
             .create("jobs", |table| {

@@ -1,4 +1,4 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // The patients table in its production shape. `cpf` is unbounded because the
 // PHP app first added it without a length, so its later `cpf(14)` migration
@@ -6,7 +6,7 @@ use laravel::db::AnyTransaction;
 //
 // `deleted_at` is Laravel's soft delete: an archived patient keeps its row
 // (and its slug) while the clinic is legally required to hold the records...
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     if tx.schema().has_table("patients").await? {
         return Ok(());
     }

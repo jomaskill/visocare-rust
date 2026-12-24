@@ -3,11 +3,11 @@ use laravel::http::UploadedFile;
 use laravel::inertia;
 use laravel::model::create;
 use laravel::prelude::*;
-use laravel::str;
 use laravel::time::Dates;
 use serde::Serialize;
 
 use crate::models::{BugReport, User};
+use crate::support::ulid::Ulid;
 use crate::support::{legal_time, storage};
 
 #[laravel::input]
@@ -72,7 +72,7 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     let archived = match &input.photo {
         Some(photo) => {
-            let filename = format!("relato_{}.jpg", str::ulid());
+            let filename = format!("relato_{}.jpg", Ulid::generate());
 
             Some(storage::archive_bug_report_attachment(&photo.bytes().await?, &user, &filename).await?)
         }

@@ -1,4 +1,4 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // Where a signing link came from: who issued it, for which document, and how
 // it reached the patient. `link_fingerprint` is the SHA-256 of the signed
@@ -9,7 +9,7 @@ use laravel::db::AnyTransaction;
 // Production also declares `signature_events.link_issuance_id` as a foreign
 // key to this table; that is an alter on a table this app does not own, so
 // it stays out of here.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     if tx.schema().has_table("signing_link_issuances").await? {
         return Ok(());
     }

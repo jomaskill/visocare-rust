@@ -1,9 +1,9 @@
 use app::http::handlers::signature_documents;
 use app::models::{SignatureEvent, SignatureProvenance, SignerRole, SigningChannel};
 use app::support::storage::DOCUMENTS;
+use app::support::ulid::Ulid;
 use laravel::model::create;
 use laravel::storage;
-use laravel::str::Ulid;
 use laravel::testing::prelude::*;
 use sha2::{Digest, Sha256};
 
@@ -29,7 +29,7 @@ fn download_app() -> Application {
 
 /// A patient's public-link signature whose archive still matches its hash.
 async fn archived_event() -> laravel::Result<SignatureEvent> {
-    archived_event_as(SignerRole::Patient, laravel::str::ulid()).await
+    archived_event_as(SignerRole::Patient, Ulid::generate()).await
 }
 
 async fn archived_event_as(role: SignerRole, ulid: Ulid) -> laravel::Result<SignatureEvent> {
@@ -163,7 +163,7 @@ async fn ineligible_signature_evidence_is_not_found(app: Application) -> laravel
 #[laravel::test(app = download_app)]
 async fn a_guardian_who_signed_for_the_patient_may_download(app: Application) -> laravel::Result<()> {
     let _documents = storage::fake(DOCUMENTS)?;
-    let event = archived_event_as(SignerRole::LegalGuardian, laravel::str::ulid()).await?;
+    let event = archived_event_as(SignerRole::LegalGuardian, Ulid::generate()).await?;
 
     app.get(link(event.ulid)?).await.assert_ok();
 

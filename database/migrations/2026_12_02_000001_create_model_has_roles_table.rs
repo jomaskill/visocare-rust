@@ -1,8 +1,8 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // Spatie's polymorphic role pivot. Users are stored with the PHP class name
 // `App\Models\User` as `model_type`, which the PHP app still reads...
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     if tx.schema().has_table("model_has_roles").await? {
         return Ok(());
     }

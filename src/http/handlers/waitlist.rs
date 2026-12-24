@@ -1,4 +1,5 @@
 use laravel::db::{self, col};
+use laravel::http::middleware::TokenMismatch;
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
@@ -90,10 +91,10 @@ pub async fn store(input: ValidRequest<JoinWaitlist>) -> laravel::Result<Redirec
 }
 
 /// Sends a waitlist form whose CSRF token expired back to the form with a
-/// notice, instead of the bare `419` page every other route keeps. The
+/// notice, instead of the bare `403` page every other route keeps. The
 /// visitor's typed fields survive in the page's form state...
-pub fn expired_form(response: Response, _error: &laravel::Error, request: &Request) -> Response {
-    if response.status() != 419 || !request.route_is(store) {
+pub fn expired_form(response: Response, error: &laravel::Error, request: &Request) -> Response {
+    if !error.is::<TokenMismatch>() || !request.route_is(store) {
         return response;
     }
 

@@ -9,9 +9,11 @@ use crate::models::User;
 use crate::routes;
 use crate::support::smtp::{Smtp, SmtpTransport};
 
+laravel::db::migrations!(fn migrations = "database/migrations");
+
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
-        .with_migrations(laravel::db::migrations!("database/migrations"))
+        .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         .with_services(|app| {
             app.instance(PasswordRule::min(10).letters().mixed_case().numbers());

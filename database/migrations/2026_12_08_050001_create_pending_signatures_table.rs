@@ -1,11 +1,11 @@
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // A signature applied to a document that is not finished yet, such as the
 // professional's on a prepaid contract the patient signs days later. The
 // evidence is captured when the signature is applied and copied onto the
 // append-only `signature_events` row once the document is finalised.
 // `content_sha256` freezes the figures that were signed.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     if tx.schema().has_table("pending_signatures").await? {
         return Ok(());
     }
