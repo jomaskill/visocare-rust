@@ -76,7 +76,8 @@ interface TreatmentPlan {
     title: string;
     total: string;
     createdAgo: string | null;
-    isSent: boolean;
+    status: 'draft' | 'sent' | 'approved' | 'rejected' | 'archived';
+    statusLabel: string;
 }
 
 type MissingItemType = 'photo_antes' | 'photo_depois' | 'unsigned_agreement' | 'no_return' | 'anamnese' | 'image_auth';
@@ -357,9 +358,9 @@ export default function Show({
                                     </p>
                                 </div>
                                 <span
-                                    className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${plan.isSent ? 'bg-emerald-100 text-emerald-700' : 'bg-zinc-100 text-zinc-500'}`}
+                                    className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${['sent', 'approved'].includes(plan.status) ? 'bg-emerald-100 text-emerald-700' : 'bg-zinc-100 text-zinc-500'}`}
                                 >
-                                    {plan.isSent ? 'Enviado' : 'Rascunho'}
+                                    {plan.statusLabel}
                                 </span>
                             </Link>
                         ))}
