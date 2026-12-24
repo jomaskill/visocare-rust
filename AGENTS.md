@@ -46,6 +46,8 @@ Postgres) while the port is underway. Two rules follow from that:
   that alters or drops a table the PHP app maintains—port the column into the
   table's own create migration instead, so a fresh database matches production
   column for column.
+  `mcp_tokens` and `mcp_calls` are the exception: this app owns them, the PHP
+  app never reads them, and their migrations create them in production.
 - **One migration per table, created whole.** Because production already has the
   final shape, there is no reason to replay the PHP app's column-by-column
   history. Reproduce the table's production shape in a single create migration,

@@ -4,6 +4,7 @@ mod check_signature_configuration;
 mod inspire;
 mod migrate_face_drawing_data;
 mod purge_expired_patient_records;
+mod purge_mcp_history;
 mod purge_stale_leads;
 mod seed_default_catalogs;
 mod stamp_beta_testers;
@@ -30,6 +31,8 @@ fn schedule(schedule: &mut Schedule) {
         .command("leads:purge-stale")
         .daily_at("04:10")
         .without_overlapping();
+
+    schedule.command("mcp:purge").daily_at("04:20").without_overlapping();
 
     // Google Agenda changes reach VisoCare by push channel when one is open,
     // and by this polling sweep otherwise (and as a net for lost pings).

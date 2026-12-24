@@ -430,6 +430,11 @@ pub fn routes(route: &mut Router) {
             settings::two_factor_recovery_codes::store,
         );
         route.put("/settings/password", settings::password::update);
+        // The password check would otherwise let a stolen session guess it.
+        route
+            .post("/settings/mcp-tokens", settings::mcp_tokens::store)
+            .middleware(Throttle::per_minute(6).bucket("mcp-tokens"));
+        route.delete("/settings/mcp-tokens/{mcp_token}", settings::mcp_tokens::destroy);
         route.delete("/settings/account", settings::account::destroy);
         route.get("/settings/catalog", settings::catalog::index);
         route.post("/settings/catalog", settings::catalog::store);

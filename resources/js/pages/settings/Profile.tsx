@@ -18,6 +18,7 @@ import { TwoFactorSettings, type TwoFactorState } from '@/components/two-factor-
 import AppLayout from '@/layouts/app';
 import { formatCpf } from '@/lib/masks';
 
+import { ClaudeSection, type ClaudeState } from './claude';
 import { GoogleAccountSection, type GoogleAccountState } from './google-account';
 import { GoogleCalendarSection, type GoogleCalendarState } from './google-calendar';
 
@@ -47,6 +48,7 @@ interface Props {
     twoFactor: TwoFactorState;
     googleAccount: GoogleAccountState;
     googleCalendar: GoogleCalendarState;
+    claude: ClaudeState;
 }
 
 const tabs = [
@@ -63,6 +65,7 @@ const fragmentTabs: Record<string, TabKey> = {
     '#seguranca': 'security',
     '#conta-google': 'integrations',
     '#google-agenda': 'integrations',
+    '#claude': 'integrations',
     '#plano': 'subscription',
 };
 
@@ -81,6 +84,7 @@ export default function Profile({
     twoFactor,
     googleAccount,
     googleCalendar,
+    claude,
 }: Props) {
     const [tab, setTab] = useState<TabKey>('profile');
 
@@ -177,6 +181,7 @@ export default function Profile({
                 >
                     <GoogleAccountSection state={googleAccount} />
                     <GoogleCalendarSection state={googleCalendar} />
+                    <ClaudeSection state={claude} />
                 </section>
 
                 <section

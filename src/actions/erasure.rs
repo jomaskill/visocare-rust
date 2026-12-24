@@ -7,13 +7,13 @@
 //! than "never existed".
 
 use laravel::db::{self, Json};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::prelude::*;
 
 use crate::jobs::google_calendar::DeleteGoogleEventsForErasedPatient;
 use crate::models::{
-    Appointment, AppointmentRemoval, GoogleCalendarConnection, Patient, PatientAgreement, PatientErasure, Procedure,
-    ProcedureAgreement, ProcedurePhoto, SignatureEvent, TreatmentPlan, User,
+    Appointment, AppointmentRemoval, GoogleCalendarConnection, McpCall, Patient, PatientAgreement, PatientErasure,
+    Procedure, ProcedureAgreement, ProcedurePhoto, SignatureEvent, TreatmentPlan, User,
 };
 use crate::support::{retention, storage};
 
@@ -95,6 +95,14 @@ pub async fn purge(patient: Patient, erased_by: Option<&User>) -> laravel::Resul
             .filter(SignatureEvent::patient_id.eq(patient.id))
             .delete()
             .await?;
+
+        // Deleting the patient clears `patient_id` here, but nothing ties the
+        // record a call touched to the row that held it.
+        update!(McpCall::query().filter(McpCall::patient_id.eq(patient.id)) {
+            record_type: None::<String>,
+            record_id: None::<i64>,
+        })
+        .await?;
 
         Patient::query().filter(Patient::id.eq(patient.id)).delete().await?;
 

@@ -4,7 +4,7 @@ Let a professional connect Claude Code to their VisoCare account and work in
 plain language: add patients, record procedures, send signing links, read the
 agenda and book visits.
 
-Status: v1 step 1 is built. Everything up to [Out of v1](#out-of-v1) is
+Status: v1 steps 1 and 2 are built. Everything up to [Out of v1](#out-of-v1) is
 v1; [v2](#v2-treatment-plans) adds treatment plans with facial markings.
 
 ## Flows v1 must support
@@ -40,15 +40,16 @@ Claude Code --HTTPS + bearer token--> POST /mcp --> token guard --> rmcp tools -
   helpers panic and the client waits until it times out. `VisoCare::call_tool`
   restores the request's context and turns a panic into an error. Every tool
   goes through it.
-- **Host check:** `rmcp` accepts loopback hosts only by default. Step 2 must
-  allow the production host when it opens the route outside local.
+- **Host check:** `rmcp` accepts only the host in `APP_URL` and loopback ones.
+- **Off by default:** the route and the Settings section exist only where
+  `MCP_ENABLED=true`. Turn it on in production after the privacy review.
 - **Shared rules:** booking, patient and procedure rules live in HTTP handlers
   that return redirects. Move them to `src/actions/` as each tool needs them,
   so the web pages and MCP follow the same rules.
 
 ## Authentication
 
-- The user creates a token in Settings. Only its hash is stored, with scopes,
+- The user creates a token in Settings, confirming their password. Only its hash is stored, with scopes,
   expiry, last use and revocation.
 - A `RequestGuard` resolves the token to a `User` and rejects accounts with
   `disabled_at` set on every call.
@@ -228,7 +229,7 @@ requirement; confirm it in the privacy review.
 One PR per step, each on its own branch from `main`.
 
 1. [x] `/mcp` endpoint with `rmcp` and a `whoami` test tool, local only
-2. [ ] Access tokens, Settings screen and call log
+2. [x] Access tokens, Settings screen and call log
 3. [ ] `search_patients`, `get_agenda` and `get_patient_documents`
 4. [ ] `book_appointment`
 5. [ ] `create_patient`, `complete_patient_identity` and `record_procedure`
