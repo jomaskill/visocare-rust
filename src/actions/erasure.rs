@@ -12,8 +12,8 @@ use laravel::prelude::*;
 
 use crate::jobs::google_calendar::DeleteGoogleEventsForErasedPatient;
 use crate::models::{
-    Appointment, AppointmentRemoval, GoogleCalendarConnection, Patient, PatientErasure, Procedure, ProcedurePhoto,
-    SignatureEvent, TreatmentPlan, User,
+    Appointment, AppointmentRemoval, GoogleCalendarConnection, Patient, PatientAgreement, PatientErasure, Procedure,
+    ProcedureAgreement, ProcedurePhoto, SignatureEvent, TreatmentPlan, User,
 };
 use crate::support::{retention, storage};
 
@@ -28,11 +28,11 @@ pub struct PatientRecordsAreRetained {
     pub until: String,
 }
 
-/// Erases the patient, their photos, their signature evidence and the archived
-/// PDFs, and leaves a `PatientErasure` in their place. Everything else the
-/// patient owns goes with the row through the database's cascades. The
-/// patient's events in Google Agenda are deleted by jobs queued once the
-/// erasure commits.
+/// Erases the patient, their photos, their signature evidence and the PDFs of
+/// their documents, signed or not, and leaves a `PatientErasure` in their
+/// place. Everything else the patient owns goes with the row through the
+/// database's cascades. The patient's events in Google Agenda are deleted by
+/// jobs queued once the erasure commits.
 ///
 /// The rows are the only record of where the files are, so a file that cannot
 /// be deleted stops the erasure with every row in place. Deleting a file that
@@ -62,6 +62,10 @@ pub async fn purge(patient: Patient, erased_by: Option<&User>) -> laravel::Resul
         if !event.storage_disk.trim().is_empty() && !event.storage_path.trim().is_empty() {
             storage::delete_document(&event.storage_disk, &event.storage_path).await?;
         }
+    }
+
+    for (disk, path) in agreement_files(&patient).await? {
+        storage::delete_document(&disk, &path).await?;
     }
 
     let verification_codes: Vec<String> = events.iter().map(|event| event.verification_code.clone()).collect();
@@ -145,6 +149,41 @@ async fn photo_paths(patient: &Patient) -> laravel::Result<Vec<String>> {
         .map(|photo| photo.storage_path)
         .filter(|path| !path.trim().is_empty())
         .chain(backgrounds)
+        .collect())
+}
+
+/// The disk and path of every PDF the patient's agreements name. Most signed
+/// ones are in the signature evidence too, but an unsigned contract's draft is
+/// recorded nowhere else.
+async fn agreement_files(patient: &Patient) -> laravel::Result<Vec<(String, String)>> {
+    let documents = PatientAgreement::query()
+        .filter(PatientAgreement::patient_id.eq(patient.id))
+        .order_by(PatientAgreement::id)
+        .get()
+        .await?;
+    let consents = ProcedureAgreement::query()
+        .filter(ProcedureAgreement::procedure.exists_where(Procedure::patient_id.eq(patient.id)))
+        .order_by(ProcedureAgreement::id)
+        .get()
+        .await?;
+
+    Ok(documents
+        .into_iter()
+        .map(|document| (document.storage_disk, document.storage_path))
+        .chain(
+            consents
+                .into_iter()
+                .map(|consent| (consent.storage_disk, consent.storage_path)),
+        )
+        .filter_map(|(disk, path)| {
+            let path = path.filter(|path| !path.trim().is_empty())?;
+            // Rows from before the disk was recorded live on the PHP app's default disk.
+            let disk = disk
+                .filter(|disk| !disk.trim().is_empty())
+                .unwrap_or_else(|| storage::PHOTOS.to_owned());
+
+            Some((disk, path))
+        })
         .collect())
 }
 
