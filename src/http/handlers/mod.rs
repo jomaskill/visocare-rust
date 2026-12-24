@@ -12,6 +12,7 @@ pub mod google_calendar_webhook;
 pub mod google_oauth;
 pub mod invite_registration;
 pub mod landing;
+pub mod mcp;
 pub mod password_reset;
 pub mod password_reset_link;
 pub mod patients;
