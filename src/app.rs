@@ -45,13 +45,18 @@ pub fn configure() -> ApplicationBuilder {
         .with_errors(|errors, _| {
             errors.respond(crate::http::handlers::waitlist::expired_form);
         })
-        .with_routing(|routing, _| {
+        .with_routing(|routing, config| {
             routing
                 .web(routes::web::routes)
                 .api(routes::api::routes)
                 .channels(routes::channels::routes)
                 .routes(routes::seo::routes)
                 .health("/up");
+
+            // Nothing authenticates a call to it yet...
+            if config.app.env.is_local() {
+                routing.routes(routes::mcp::routes);
+            }
         })
         .with_middleware(|middleware, config| {
             // Set even when empty: a list the app never gives makes the
