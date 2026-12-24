@@ -8,10 +8,12 @@
 
 use laravel::db::{self, Json};
 use laravel::model::create;
+use laravel::prelude::*;
 
 use crate::jobs::google_calendar::DeleteGoogleEventsForErasedPatient;
 use crate::models::{
-    Appointment, AppointmentRemoval, GoogleCalendarConnection, Patient, PatientErasure, SignatureEvent, User,
+    Appointment, AppointmentRemoval, GoogleCalendarConnection, Patient, PatientErasure, Procedure, ProcedurePhoto,
+    SignatureEvent, TreatmentPlan, User,
 };
 use crate::support::{retention, storage};
 
@@ -26,10 +28,15 @@ pub struct PatientRecordsAreRetained {
     pub until: String,
 }
 
-/// Erases the patient, their signature evidence and the archived PDFs, and
-/// leaves a `PatientErasure` in their place. Everything else the patient owns
-/// goes with the row through the database's cascades. The patient's events in
-/// Google Agenda are deleted by jobs queued once the erasure commits.
+/// Erases the patient, their photos, their signature evidence and the archived
+/// PDFs, and leaves a `PatientErasure` in their place. Everything else the
+/// patient owns goes with the row through the database's cascades. The
+/// patient's events in Google Agenda are deleted by jobs queued once the
+/// erasure commits.
+///
+/// The rows are the only record of where the files are, so a file that cannot
+/// be deleted stops the erasure with every row in place. Deleting a file that
+/// is already gone succeeds, so running it again picks up where it stopped.
 pub async fn purge(patient: Patient, erased_by: Option<&User>) -> laravel::Result<PatientErasure> {
     let retention_ended_at = retention::ends_for(&patient).await?;
 
@@ -46,6 +53,10 @@ pub async fn purge(patient: Patient, erased_by: Option<&User>) -> laravel::Resul
         .order_by(SignatureEvent::id)
         .get()
         .await?;
+
+    for path in photo_paths(&patient).await? {
+        storage::delete_photo(&path).await?;
+    }
 
     for event in &events {
         if !event.storage_disk.trim().is_empty() && !event.storage_path.trim().is_empty() {
@@ -108,6 +119,33 @@ pub async fn purge(patient: Patient, erased_by: Option<&User>) -> laravel::Resul
         Ok(erasure)
     })
     .await
+}
+
+/// Every photo of the patient in the bucket: the ones taken at their procedures
+/// and the ones their treatment plans are marked on.
+async fn photo_paths(patient: &Patient) -> laravel::Result<Vec<String>> {
+    let photos = ProcedurePhoto::query()
+        .filter(ProcedurePhoto::procedure.exists_where(Procedure::patient_id.eq(patient.id)))
+        .order_by(ProcedurePhoto::id)
+        .get()
+        .await?;
+    let plans = TreatmentPlan::query()
+        .filter(TreatmentPlan::patient_id.eq(patient.id))
+        .order_by(TreatmentPlan::id)
+        .get()
+        .await?;
+
+    let backgrounds = plans
+        .iter()
+        .filter_map(TreatmentPlan::background_in_bucket)
+        .map(str::to_owned);
+
+    Ok(photos
+        .into_iter()
+        .map(|photo| photo.storage_path)
+        .filter(|path| !path.trim().is_empty())
+        .chain(backgrounds)
+        .collect())
 }
 
 /// The patient's appointments exported to Google, one deletion per

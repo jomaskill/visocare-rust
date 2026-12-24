@@ -281,10 +281,6 @@ pub struct PlanChanges {
     pub markers: Option<String>,
 }
 
-/// Backgrounds under this folder were saved on the PHP server's own disk
-/// before the bucket existed, so this app can neither show nor delete them.
-const LEGACY_BACKGROUND_FOLDER: &str = "treatment-plans/";
-
 /// Like the PHP page, this opens any of the professional's plans, archived
 /// patient or not.
 pub async fn edit(
@@ -297,7 +293,7 @@ pub async fn edit(
 
     head::merge(Head::new().title("Editar Orçamento Visual").hidden_from_robots());
 
-    let background_url = match background_on_r2(&treatment_plan) {
+    let background_url = match treatment_plan.background_in_bucket() {
         Some(path) => Some(storage::photo_link(path).await?),
         None => None,
     };
@@ -370,19 +366,13 @@ pub async fn update(
     Ok(redirect!(patients::show, &patient))
 }
 
-fn background_on_r2(plan: &TreatmentPlan) -> Option<&str> {
-    plan.background_image_path
-        .as_deref()
-        .filter(|path| !path.starts_with(LEGACY_BACKGROUND_FOLDER))
-}
-
 async fn forget_background(path: &str) -> laravel::Result<()> {
     let still_used = TreatmentPlan::query()
         .filter(TreatmentPlan::background_image_path.eq(path))
         .exists()
         .await?;
 
-    if still_used || path.starts_with(LEGACY_BACKGROUND_FOLDER) {
+    if still_used || path.starts_with(storage::LEGACY_BACKGROUND_FOLDER) {
         return Ok(());
     }
 
