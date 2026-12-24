@@ -16,6 +16,15 @@ pub const WORKDAY_END_MINUTE: i32 = 1260;
 pub const VISIBLE_MINUTES: i32 = 840;
 
 const WEEKDAYS: [&str; 7] = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+const FULL_WEEKDAYS: [&str; 7] = [
+    "domingo",
+    "segunda-feira",
+    "terça-feira",
+    "quarta-feira",
+    "quinta-feira",
+    "sexta-feira",
+    "sábado",
+];
 const SHORT_WEEKDAYS: [&str; 7] = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const SHORT_MONTHS: [&str; 12] = [
     "jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez",
@@ -44,6 +53,11 @@ pub fn day_heading(day: civil::Date, today: civil::Date) -> String {
     }
 
     format!("{}, {date}", WEEKDAYS[weekday(day)])
+}
+
+/// `sexta-feira`, as people name the day.
+pub fn weekday_name(day: civil::Date) -> &'static str {
+    FULL_WEEKDAYS[weekday(day)]
 }
 
 /// `dom`, `seg`… as the calendar's day headers abbreviate them.
@@ -398,6 +412,7 @@ mod tests {
     fn days_are_named_in_portuguese() {
         assert_eq!(short_weekday(civil::date(2026, 9, 13)), "dom");
         assert_eq!(short_weekday(civil::date(2026, 9, 19)), "sáb");
+        assert_eq!(weekday_name(civil::date(2026, 9, 18)), "sexta-feira");
         assert!(is_weekend(civil::date(2026, 9, 19)));
         assert!(!is_weekend(SEPTEMBER_16));
         assert_eq!(day_heading(civil::date(2026, 9, 17), SEPTEMBER_16), "Amanhã, 17/09");

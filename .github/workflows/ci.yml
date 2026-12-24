@@ -57,7 +57,20 @@ jobs:
             - name: Allow Chromium's sandbox
               run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
+            # Chromium's first start on a fresh runner can take longer than the
+            # 20 seconds the app allows, so read it from disk before the tests.
+            - name: Warm up Chromium
+              run: |
+                  for name in chromium chromium-browser google-chrome-stable google-chrome; do
+                      if command -v "$name"; then
+                          time timeout 120 "$name" --headless --disable-gpu --dump-dom about:blank || true
+                          break
+                      fi
+                  done
+
             - name: Test
+              env:
+                  PDF_RENDER_TIMEOUT: 60
               run: cargo test
 
     frontend:

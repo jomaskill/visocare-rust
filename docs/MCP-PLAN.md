@@ -4,7 +4,7 @@ Let a professional connect Claude Code to their VisoCare account and work in
 plain language: add patients, record procedures, send signing links, read the
 agenda and book visits.
 
-Status: v1 steps 1 and 2 are built. Everything up to [Out of v1](#out-of-v1) is
+Status: v1 steps 1 to 3 are built. Everything up to [Out of v1](#out-of-v1) is
 v1; [v2](#v2-treatment-plans) adds treatment plans with facial markings.
 
 ## Flows v1 must support
@@ -77,6 +77,9 @@ claude mcp add --transport http visocare https://YOUR-DOMAIN/mcp --header "Autho
 
 ### Tool rules
 
+- **Search:** names match without accents or capitals. Namesakes are told apart
+  by a masked phone, the last procedure and the next visit; birth dates stay
+  out, since they help open a signing link.
 - **Dates:** tools take explicit dates in the clinic's timezone and answer with
   the weekday, so "sexta-feira" is checked before anything is saved.
 - **Booking:** a clash or a pending term warns and never blocks. The booking
@@ -230,7 +233,7 @@ One PR per step, each on its own branch from `main`.
 
 1. [x] `/mcp` endpoint with `rmcp` and a `whoami` test tool, local only
 2. [x] Access tokens, Settings screen and call log
-3. [ ] `search_patients`, `get_agenda` and `get_patient_documents`
+3. [x] `search_patients`, `get_agenda` and `get_patient_documents`
 4. [ ] `book_appointment`
 5. [ ] `create_patient`, `complete_patient_identity` and `record_procedure`
 6. [ ] `create_signing_links` for patient and procedure terms
