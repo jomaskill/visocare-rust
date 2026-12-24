@@ -1,6 +1,7 @@
-//! Where uploaded photos and archived documents live, laid out exactly as the
+//! Where uploaded photos and archived documents live, laid out as the
 //! PHP app's `StorageService` lays them out, since both apps share the buckets:
-//! `user_{slug}/patients/{slug}/...`.
+//! `user_{slug}/patients/{slug}/...`. Only procedure photo names differ, by a
+//! suffix that keeps them unique.
 
 use std::io::Cursor;
 
@@ -151,13 +152,16 @@ pub async fn delete_document(disk: &str, path: &str) -> laravel::Result<()> {
     storage::disk(disk)?.delete(path).await
 }
 
-pub fn photo_path(user: &User, patient: &Patient, procedure_id: i64, label: PhotoLabel, now: Timestamp) -> String {
+/// The PHP app's path plus a random suffix: its timestamp alone repeats for
+/// photos of one batch, and the later upload would overwrite the earlier.
+fn photo_path(user: &User, patient: &Patient, procedure_id: i64, label: PhotoLabel, now: Timestamp) -> String {
     format!(
-        "{}/procedures/{}_Proc_{procedure_id}/{}_{}.jpg",
+        "{}/procedures/{}_Proc_{procedure_id}/{}_{}_{}.jpg",
         patient_root(user, patient),
         folder_name(label),
         label.value(),
         now.strftime("%Y%m%d_%H%M%S"),
+        str::random(8),
     )
 }
 
