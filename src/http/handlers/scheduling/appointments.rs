@@ -1,14 +1,13 @@
 use laravel::auth::Authenticated;
 use laravel::inertia;
-use laravel::model::{create, update};
+use laravel::model::update;
 use laravel::prelude::*;
 use laravel::time::{Timestamp, civil};
 use laravel::validation::{DatabaseRules, Rule, Rules, ValidatesRequest, invalid};
 use serde::Serialize;
 
-use crate::models::{
-    Appointment, AppointmentOrigin, AppointmentOutcome, AppointmentVisitType, Patient, ProcedureCategory, User,
-};
+use crate::actions::scheduling::{self, Booking};
+use crate::models::{Appointment, AppointmentOutcome, AppointmentVisitType, Patient, ProcedureCategory, User};
 
 /// The appointment dialog, both when booking a visit and when editing one.
 /// The patient is picked only when booking: an edit keeps the visit's own.
@@ -96,19 +95,18 @@ pub async fn store(
     let starts_at = input.starts_at()?;
     let clash = overlapping(&user, &input, starts_at, None).await?;
 
-    let appointment = create!(Appointment {
-        user: &user,
-        patient: &patient,
-        scheduled_on: input.scheduled_on,
-        starts_at: starts_at,
-        duration_minutes: input.duration_minutes,
-        visit_type: input.visit_type,
-        category: input.category,
-        origin: AppointmentOrigin::Scheduled,
-        google_sync_pending_at: laravel::now(),
-    })
+    scheduling::book(
+        &user,
+        &patient,
+        Booking {
+            scheduled_on: input.scheduled_on,
+            starts_at,
+            duration_minutes: input.duration_minutes,
+            visit_type: input.visit_type,
+            category: input.category,
+        },
+    )
     .await?;
-    crate::jobs::google_calendar::ExportAppointmentToGoogle::dispatch_for(&appointment).await?;
 
     saved(clash)
 }

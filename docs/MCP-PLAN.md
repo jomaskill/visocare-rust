@@ -4,7 +4,7 @@ Let a professional connect Claude Code to their VisoCare account and work in
 plain language: add patients, record procedures, send signing links, read the
 agenda and book visits.
 
-Status: v1 steps 1 to 3 are built. Everything up to [Out of v1](#out-of-v1) is
+Status: v1 steps 1 to 4 are built. Everything up to [Out of v1](#out-of-v1) is
 v1; [v2](#v2-treatment-plans) adds treatment plans with facial markings.
 
 ## Flows v1 must support
@@ -84,6 +84,9 @@ claude mcp add --transport http visocare https://YOUR-DOMAIN/mcp --header "Autho
   the weekday, so "sexta-feira" is checked before anything is saved.
 - **Booking:** a clash or a pending term warns and never blocks. The booking
   form requires a duration; Claude proposes 60 minutes when none is given.
+  `book_appointment` also takes the patient's name and the weekday, and refuses
+  when either disagrees with the id or the date. The name also lets the
+  professional read what Claude Code asks them to approve.
 - **Recording a procedure:** this creates a walk-in visit unless an existing one
   is passed. Check that day's agenda first, or the visit appears twice.
 - **Retries:** a repeated write must not create a second record. See
@@ -210,7 +213,9 @@ Rules:
 - **Retries:** `create_patient`, `book_appointment` and `record_procedure`
   require a `request_key`. A repeated key returns the record already created.
   Refused and failed calls leave it null, so they can be tried again. This
-  catches a resent call, not Claude making a new call with a new key.
+  catches a resent call, not Claude making a new call with a new key. The key
+  is stored hashed, as Claude could put a name in one, and a key sent again
+  with a different booking is refused.
 - **Rejected tokens** have no user, so they go to the application log and the
   rate limiter instead.
 - **Patient erasure** clears `patient_id`. `purge` must also clear
@@ -234,7 +239,7 @@ One PR per step, each on its own branch from `main`.
 1. [x] `/mcp` endpoint with `rmcp` and a `whoami` test tool, local only
 2. [x] Access tokens, Settings screen and call log
 3. [x] `search_patients`, `get_agenda` and `get_patient_documents`
-4. [ ] `book_appointment`
+4. [x] `book_appointment`
 5. [ ] `create_patient`, `complete_patient_identity` and `record_procedure`
 6. [ ] `create_signing_links` for patient and procedure terms
 7. [ ] `prepare_service_contract` and its link

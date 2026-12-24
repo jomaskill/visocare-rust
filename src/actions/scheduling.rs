@@ -1,10 +1,43 @@
 use laravel::db;
 use laravel::model::{create, update};
+use laravel::time::{Timestamp, civil};
 
 use crate::jobs::google_calendar::ExportAppointmentToGoogle;
 use crate::models::{
-    Appointment, AppointmentOrigin, AppointmentOutcome, AppointmentVisitType, Patient, Procedure, User,
+    Appointment, AppointmentOrigin, AppointmentOutcome, AppointmentVisitType, Patient, Procedure, ProcedureCategory,
+    User,
 };
+
+/// A visit to put on the agenda. Without `starts_at` it only holds the day.
+pub struct Booking {
+    pub scheduled_on: civil::Date,
+    pub starts_at: Option<Timestamp>,
+    pub duration_minutes: i16,
+    pub visit_type: AppointmentVisitType,
+    pub category: Option<ProcedureCategory>,
+}
+
+/// Books the visit and sends it to the professional's Google Agenda. A clash
+/// with another visit is the caller's to report: it never stops a booking.
+pub async fn book(user: &User, patient: &Patient, booking: Booking) -> laravel::Result<Appointment> {
+    laravel::abort_unless(patient.is_active_for(user), 404)?;
+
+    let appointment = create!(Appointment {
+        user: user,
+        patient: patient,
+        scheduled_on: booking.scheduled_on,
+        starts_at: booking.starts_at,
+        duration_minutes: booking.duration_minutes,
+        visit_type: booking.visit_type,
+        category: booking.category,
+        origin: AppointmentOrigin::Scheduled,
+        google_sync_pending_at: laravel::now(),
+    })
+    .await?;
+    ExportAppointmentToGoogle::dispatch_for(&appointment).await?;
+
+    Ok(appointment)
+}
 
 /// Ties a newly recorded procedure to the visit it was performed at and marks
 /// that visit attended. When there is no such visit, or it can no longer take

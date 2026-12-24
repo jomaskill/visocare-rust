@@ -17,6 +17,13 @@ impl ToolError {
     pub fn refused(code: &'static str, message: &'static str) -> Self {
         Self::Refused { code, message }
     }
+
+    pub fn key_used() -> Self {
+        Self::refused(
+            "request_key_used",
+            "This request_key was already used for something else. Send a new one.",
+        )
+    }
 }
 
 impl From<laravel::Error> for ToolError {

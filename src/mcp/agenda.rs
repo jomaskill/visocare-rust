@@ -98,8 +98,8 @@ impl From<civil::Date> for Day {
 
 pub async fn read(user: &User, period: GetAgenda) -> Result<Agenda, ToolError> {
     let today = scheduling::today()?;
-    let from = date(period.from.as_deref())?.unwrap_or(today);
-    let to = date(period.to.as_deref())?.unwrap_or(from);
+    let from = period.from.as_deref().map(date).transpose()?.unwrap_or(today);
+    let to = period.to.as_deref().map(date).transpose()?.unwrap_or(from);
 
     if to < from {
         return Err(ToolError::refused(
@@ -198,15 +198,11 @@ fn status(appointment: &Appointment) -> &'static str {
     }
 }
 
-fn date(value: Option<&str>) -> Result<Option<civil::Date>, ToolError> {
-    value
-        .map(|value| {
-            civil::Date::strptime("%Y-%m-%d", value)
-                .map_err(|_| ToolError::refused("invalid_date", "Write each date as YYYY-MM-DD."))
-        })
-        .transpose()
+pub fn date(value: &str) -> Result<civil::Date, ToolError> {
+    civil::Date::strptime("%Y-%m-%d", value)
+        .map_err(|_| ToolError::refused("invalid_date", "Write each date as YYYY-MM-DD."))
 }
 
-fn clock(moment: Timestamp) -> laravel::Result<String> {
+pub fn clock(moment: Timestamp) -> laravel::Result<String> {
     Ok(moment.in_tz(TIMEZONE)?.strftime("%H:%M").to_string())
 }
