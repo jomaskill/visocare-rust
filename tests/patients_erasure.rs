@@ -222,6 +222,74 @@ async fn a_photo_that_cannot_be_deleted_stops_the_erasure(app: Application) -> l
     Ok(())
 }
 
+/// An unsigned prepaid contract whose draft is at `path`.
+async fn drafted(patient: &Patient, disk: Option<&str>, path: &str) -> laravel::Result<PatientAgreement> {
+    create!(PatientAgreement::factory() {
+        patient: patient,
+        kind: PatientAgreementType::ContratoPagamentoAntecipado,
+        storage_disk: disk.map(str::to_owned),
+        storage_path: path,
+    })
+    .await
+}
+
+#[laravel::test]
+async fn purging_deletes_agreement_files_without_signature_evidence(app: Application) -> laravel::Result<()> {
+    let documents = storage::fake(DOCUMENTS)?;
+    let photos = storage::fake(PHOTOS)?;
+    let user = User::factory().create().await?;
+    let patient = create!(Patient::factory().archived() { user: &user }).await?;
+    let other = create!(Patient::factory() { user: &user }).await?;
+    let procedure = create!(Procedure::factory() { patient: &patient }).await?;
+    let draft = "user_ana/patients/maria/agreements/rascunho.pdf";
+    let consent = "user_ana/patients/maria/agreements/termo.pdf";
+    let before_disks = "user_ana/patients/maria/agreements/antigo.pdf";
+    let others_draft = "user_ana/patients/joana/agreements/rascunho.pdf";
+
+    for path in [draft, consent, others_draft] {
+        storage::disk(DOCUMENTS)?.put(path, b"%PDF-1.4".to_vec()).await?;
+    }
+    storage::disk(PHOTOS)?.put(before_disks, b"%PDF-1.4".to_vec()).await?;
+
+    drafted(&patient, Some(DOCUMENTS), draft).await?;
+    drafted(&patient, None, before_disks).await?;
+    create!(ProcedureAgreement::factory() {
+        procedure: &procedure,
+        storage_disk: DOCUMENTS,
+        storage_path: consent,
+    })
+    .await?;
+    let others_contract = drafted(&other, Some(DOCUMENTS), others_draft).await?;
+
+    erasure::purge(patient.clone(), Some(&user)).await?;
+
+    app.assert_model_missing(&patient).await;
+    documents.assert_missing(draft).await;
+    documents.assert_missing(consent).await;
+    photos.assert_missing(before_disks).await;
+
+    app.assert_model_exists(&others_contract).await;
+    documents.assert_exists(others_draft).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_draft_that_cannot_be_deleted_stops_the_erasure(app: Application) -> laravel::Result<()> {
+    let _documents = storage::fake(DOCUMENTS)?;
+    let user = User::factory().create().await?;
+    let patient = create!(Patient::factory().archived() { user: &user }).await?;
+    let contract = drafted(&patient, Some(DOCUMENTS), UNDELETABLE).await?;
+
+    assert!(erasure::purge(patient.clone(), Some(&user)).await.is_err());
+
+    app.assert_model_exists(&patient).await;
+    app.assert_model_exists(&contract).await;
+    assert_eq!(PatientErasure::query().count().await?, 0);
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn a_code_from_a_lawfully_erased_document_is_answered_honestly(app: Application) -> laravel::Result<()> {
     let _documents = storage::fake(DOCUMENTS)?;

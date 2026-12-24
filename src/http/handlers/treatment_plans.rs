@@ -226,11 +226,22 @@ async fn catalog(user: &User) -> laravel::Result<Vec<Value>> {
         .collect())
 }
 
+/// The background goes first: once the row is gone nothing records where the
+/// file is, so if it cannot be deleted the plan stays and can be removed again.
 pub async fn destroy(
     Authenticated(user): Authenticated<User>,
     treatment_plan: TreatmentPlan,
 ) -> laravel::Result<Redirect> {
     laravel::abort_unless(treatment_plan.is_owned_by(&user), 404)?;
+
+    if let Some(path) = treatment_plan.background_in_bucket()
+        && let Err(error) = delete_unshared_background(&treatment_plan, path).await
+    {
+        tracing::error!(%error, treatment_plan_id = treatment_plan.id, "could not delete a treatment plan's background from storage");
+        inertia::flash("toast", "Não foi possível remover o orçamento. Tente novamente.")?;
+
+        return Ok(Redirect::back());
+    }
 
     treatment_plan.delete().await?;
 
@@ -338,6 +349,7 @@ pub async fn update(
 
     let patient = Patient::find_or_fail(treatment_plan.patient_id).await?;
     let previous = treatment_plan.background_image_path.clone();
+    let replaceable = treatment_plan.background_in_bucket().map(str::to_owned);
 
     let background = match &input.background_photo {
         Some(photo) => Some(
@@ -346,7 +358,7 @@ pub async fn update(
                 .storage_path,
         ),
         None if input.remove_background => None,
-        None => previous.clone(),
+        None => previous,
     };
 
     update!(treatment_plan {
@@ -357,8 +369,10 @@ pub async fn update(
     })
     .await?;
 
-    if let Some(previous) = previous.filter(|path| Some(path) != background.as_ref()) {
-        forget_background(&previous).await?;
+    if let Some(replaced) = replaceable.filter(|path| Some(path) != background.as_ref())
+        && let Err(error) = delete_unshared_background(&treatment_plan, &replaced).await
+    {
+        tracing::warn!(%error, path = replaced, "could not delete a treatment plan background from storage");
     }
 
     inertia::flash("toast", "Orçamento atualizado!")?;
@@ -366,21 +380,19 @@ pub async fn update(
     Ok(redirect!(patients::show, &patient))
 }
 
-async fn forget_background(path: &str) -> laravel::Result<()> {
-    let still_used = TreatmentPlan::query()
+/// Deletes the file unless another plan still draws on it.
+async fn delete_unshared_background(plan: &TreatmentPlan, path: &str) -> laravel::Result<()> {
+    let shared = TreatmentPlan::query()
         .filter(TreatmentPlan::background_image_path.eq(path))
+        .filter(TreatmentPlan::id.ne(plan.id))
         .exists()
         .await?;
 
-    if still_used || path.starts_with(storage::LEGACY_BACKGROUND_FOLDER) {
+    if shared {
         return Ok(());
     }
 
-    if let Err(error) = storage::delete_photo(path).await {
-        tracing::warn!(%error, path, "could not delete a treatment plan background from storage");
-    }
-
-    Ok(())
+    storage::delete_photo(path).await
 }
 
 fn public_url(token: &str) -> String {
