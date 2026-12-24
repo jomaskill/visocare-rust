@@ -1,7 +1,18 @@
 use laravel::testing::prelude::*;
 
+/// `app::testing` resets the database, which only the `testing` environment
+/// allows. These tests need `local` and no data, so they skip the reset and
+/// name an in-memory database, never the one in a developer's `.env`.
 fn local_app() -> Application {
-    app::testing::configure().with_env("APP_ENV", "local").create()
+    app::configure()
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_envs([
+            ("APP_ENV", "local"),
+            ("APP_URL", "http://localhost"),
+            ("DB_CONNECTION", "sqlite"),
+            ("DATABASE_URL", "sqlite::memory:"),
+        ])
+        .create()
 }
 
 #[laravel::test(app = local_app)]
