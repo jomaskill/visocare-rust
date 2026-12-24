@@ -1,9 +1,9 @@
 import { Link, usePage } from '@inertiajs/react';
+import { type ReactNode, useEffect, useState } from 'react';
 
-import { Band, BentoTile, MockupFrame } from '../components/landing/chrome';
+import FaceComparison from '../components/landing/face-comparison';
 import {
     Agenda,
-    Assinatura,
     Documentos,
     Orcamentos,
     ProcedimentosFotos,
@@ -11,6 +11,8 @@ import {
     Retornos,
     Seguranca,
 } from '../components/landing/mockups';
+import Screen from '../components/landing/screen';
+import SignedDocument from '../components/landing/signed-document';
 import WaitlistForm, { type Profession } from '../components/landing/waitlist-form';
 import LandingLayout from '../layouts/landing';
 
@@ -24,161 +26,105 @@ export default function Landing({ professions, formToken }: Props) {
 
     return (
         <LandingLayout stickyCta={authenticated ? undefined : <StickyCta />}>
-            <section aria-labelledby="hero-titulo" className="px-4 py-12 sm:px-6 sm:py-16 lg:py-24">
-                <div className="mx-auto max-w-6xl lg:grid lg:grid-cols-[1.2fr_1fr] lg:items-center lg:gap-12">
-                    <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-rose-deep">
-                            Prontuário · Fotos · Assinatura eletrônica
-                        </p>
-
-                        <h1
-                            id="hero-titulo"
-                            className="mt-4 text-3xl font-bold leading-tight text-ink sm:text-4xl lg:text-5xl"
-                        >
-                            Cada procedimento documentado e assinado pelo paciente — direto do celular.
-                        </h1>
-
-                        <p className="mt-4 text-base leading-relaxed text-ink-muted sm:text-lg">
-                            Prontuário, fotos e assinatura eletrônica avançada com trilha de evidências e verificação
-                            pública. Se alguém questionar, você mostra o que foi registrado.
-                        </p>
-
-                        <p className="mt-3 text-sm text-ink-muted">
-                            Feito para quem atende sozinho(a): dentistas de harmonização orofacial, biomédicos(as) e
-                            enfermeiros(as) estetas.
-                        </p>
-
-                        <div className="mt-8 flex flex-wrap items-center gap-4">
-                            {authenticated ? (
-                                <Link
-                                    href="/inicio"
-                                    className="inline-flex min-h-12 items-center justify-center rounded-full bg-rose-deep px-6 font-semibold text-white"
-                                >
-                                    Acessar pacientes
-                                </Link>
-                            ) : (
-                                <a
-                                    href="#lista-de-espera"
-                                    className="inline-flex min-h-12 items-center justify-center rounded-full bg-rose-deep px-6 font-semibold text-white"
-                                >
-                                    Entrar na lista de espera
-                                </a>
-                            )}
-                            <a
-                                href="#como-funciona"
-                                className="inline-flex min-h-12 items-center justify-center rounded-full px-4 font-medium text-ink underline-offset-4 hover:underline"
-                            >
-                                Ver como funciona
-                            </a>
-                        </div>
-
-                        <p className="mt-3 text-xs text-ink-muted">Beta fechado · acesso por convite</p>
-                    </div>
-
-                    <MockupFrame
-                        label="Ilustração da tela de verificação de assinatura do VisoCare: documento íntegro, profissional responsável com registro no conselho, signatário com dados mascarados e código de verificação público"
-                        className="mt-10 lg:mt-0"
-                    >
-                        <Assinatura />
-                    </MockupFrame>
-                </div>
-            </section>
-
-            <Trust />
-            <Showcase />
-
-            <section id="como-funciona" aria-labelledby="como-funciona-titulo" className="px-4 py-12 sm:px-6">
-                <h2 id="como-funciona-titulo" className="mx-auto max-w-6xl text-2xl font-bold text-ink">
-                    Como funciona
-                </h2>
-                <HowItWorks />
-            </section>
-
+            <Hero authenticated={authenticated} />
+            <Signature />
+            <Features />
+            <HowItWorks />
             <Evidence />
-            <ComingSoon />
             <Faq />
-            <Beta authenticated={authenticated} />
-
-            <section
-                id="lista-de-espera"
-                aria-labelledby="lista-de-espera-titulo"
-                className="px-4 py-16 sm:px-6 sm:py-24"
-            >
-                <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)] lg:items-start lg:gap-16">
-                    <div className="lg:sticky lg:top-8">
-                        <h2 id="lista-de-espera-titulo" className="text-2xl font-bold text-ink sm:text-3xl">
-                            Lista de espera
-                        </h2>
-                        <p className="mt-3 max-w-md text-base leading-relaxed text-ink-muted">
-                            O beta é fechado e os convites saem em ordem de chegada. Deixe seu contato e avisamos quando
-                            abrir a sua vaga.
-                        </p>
-
-                        <ul className="mt-6 space-y-3 text-sm text-ink-muted">
-                            <Bullet>Convite enviado pelo WhatsApp; se não der certo, por e-mail.</Bullet>
-                            <Bullet>Sem cartão e sem compromisso: você só entra na fila do beta.</Bullet>
-                            <Bullet>
-                                Seus dados ficam só com a gente, conforme a{' '}
-                                <Link href="/privacidade" className="text-rose-deep underline underline-offset-4">
-                                    Política de privacidade
-                                </Link>
-                                .
-                            </Bullet>
-                        </ul>
-                    </div>
-
-                    <div className="rounded-3xl bg-white p-6 ring-1 ring-ink/10 shadow-[0_20px_50px_-30px_rgba(28,22,20,0.4)] sm:p-8">
-                        <WaitlistForm professions={professions} formToken={formToken} />
-                    </div>
-                </div>
-            </section>
+            <Waitlist professions={professions} formToken={formToken} />
         </LandingLayout>
     );
 }
 
-function Bullet({ children }: { children: React.ReactNode }) {
+const sectionTitle = 'text-3xl font-semibold tracking-tight text-balance sm:text-4xl lg:text-5xl lg:leading-[1.05]';
+
+function Hero({ authenticated }: { authenticated: boolean }) {
+    const primary =
+        'inline-flex min-h-13 items-center justify-center rounded-md bg-wine px-6 font-semibold text-white transition-colors hover:bg-ink';
+
     return (
-        <li className="flex gap-3">
-            <span
-                aria-hidden="true"
-                className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-rose-deep/10 text-rose-deep"
-            >
-                <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+        <section id="inicio" aria-labelledby="hero-titulo" className="bg-blush lg:grid lg:grid-cols-2">
+            <div className="flex flex-col justify-center px-5 py-12 sm:px-8 sm:py-16 lg:py-12 xl:py-20 lg:pr-12 lg:pl-[max(2rem,calc((100vw-80rem)/2+2rem))]">
+                <h1
+                    id="hero-titulo"
+                    className="text-[2.6rem] leading-[1.02] font-semibold tracking-[-0.035em] text-balance text-ink sm:text-6xl lg:text-5xl xl:text-[4.25rem]"
                 >
-                    <path d="m5 12 5 5L20 7" />
-                </svg>
-            </span>
-            <p>{children}</p>
-        </li>
+                    Cada procedimento documentado e assinado pelo paciente, direto do celular.
+                </h1>
+
+                <p className="mt-6 max-w-lg text-lg leading-relaxed text-ink/85">
+                    Prontuário, fotos e assinatura eletrônica avançada com trilha de evidências e verificação pública.
+                    Se alguém questionar, você mostra o que foi registrado.
+                </p>
+
+                <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+                    {authenticated ? (
+                        <Link href="/inicio" className={primary}>
+                            Acessar pacientes
+                        </Link>
+                    ) : (
+                        <a href="#lista-de-espera" className={primary}>
+                            Entrar na lista de espera
+                        </a>
+                    )}
+                    <a
+                        href="#como-funciona"
+                        className="inline-flex min-h-12 items-center font-medium text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
+                    >
+                        Ver como funciona
+                    </a>
+                </div>
+
+                <p className="mt-8 max-w-lg text-sm leading-relaxed text-ink/80">
+                    Beta fechado, por convite. Feito para quem atende sozinho(a): dentistas de harmonização orofacial,
+                    biomédicos(as) e enfermeiros(as) estetas.
+                </p>
+            </div>
+
+            <FaceComparison />
+        </section>
     );
 }
 
+/** Stays out of the way while the hero or the form already has the same button on screen. */
 function StickyCta() {
-    return (
-        <>
-            <div aria-hidden="true" className="h-20 lg:hidden" />
+    const [visible, setVisible] = useState(false);
 
-            <div
-                id="cta-fixo"
-                className="fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-ivory/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
+    useEffect(() => {
+        const onScreen = new Set<Element>();
+        const observer = new IntersectionObserver((entries) => {
+            for (const entry of entries) {
+                if (entry.isIntersecting) {
+                    onScreen.add(entry.target);
+                } else {
+                    onScreen.delete(entry.target);
+                }
+            }
+            setVisible(onScreen.size === 0);
+        });
+
+        document.querySelectorAll('#inicio, #lista-de-espera').forEach((section) => observer.observe(section));
+
+        return () => observer.disconnect();
+    }, []);
+
+    if (!visible) {
+        return null;
+    }
+
+    return (
+        <div
+            id="cta-fixo"
+            className="fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
+        >
+            <a
+                href="#lista-de-espera"
+                className="flex min-h-12 w-full items-center justify-center rounded-md bg-wine px-6 font-semibold text-white"
             >
-                <a
-                    href="#lista-de-espera"
-                    className="flex min-h-12 w-full items-center justify-center rounded-full bg-rose-deep px-6 font-semibold text-white"
-                >
-                    Entrar na lista de espera
-                </a>
-                <p className="mt-1 text-center text-xs text-ink-muted">Beta fechado · por convite</p>
-            </div>
-        </>
+                Entrar na lista de espera
+            </a>
+        </div>
     );
 }
 
@@ -186,147 +132,157 @@ const mechanisms = [
     {
         title: 'Assinatura eletrônica avançada',
         body: 'Seguimos o padrão descrito no art. 4º, II, da Lei 14.063/2020: vínculo unívoco com o signatário, controle exclusivo e detecção de qualquer alteração posterior.',
-        icon: 'M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z',
-    },
-    {
-        title: 'Trilha de evidências',
-        body: 'Cada assinatura registra identidade conferida, IP e dispositivo, data e hora com fuso.',
-        icon: 'M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z',
     },
     {
         title: 'Verificação pública',
-        body: 'Qualquer pessoa com o documento confere a integridade do arquivo em /verificar, sem acesso a dados de saúde.',
-        icon: 'M9 12.75L11.25 15 15 9.75M21 12c0 4.556-3.09 8.352-7.286 9.478a2.25 2.25 0 01-1.428 0C8.09 20.352 5 16.556 5 12V6.05a1.5 1.5 0 011.24-1.475 34.14 34.14 0 0111.52 0A1.5 1.5 0 0119 6.05V12z',
+        body: 'Cada documento assinado ganha um código que qualquer pessoa confere em /verificar, sem acesso a dados de saúde, junto ao nome do profissional responsável e ao seu registro no conselho.',
     },
     {
-        title: 'LGPD',
-        body: 'Finalidade, retenção e direitos do titular descritos na Política de privacidade.',
-        icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
-    },
-    {
-        title: 'Acesso protegido',
-        body: 'Autenticação em dois fatores e documentos assinados em armazenamento privado.',
-        icon: 'M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z',
+        title: 'Na cadeira ou por link',
+        body: 'O paciente assina no seu aparelho durante a consulta ou recebe o link de assinatura e assina no próprio celular.',
     },
 ];
 
-function Trust() {
+function Signature() {
     return (
-        <Band id="mecanismos" labelledBy="mecanismos-titulo">
-            <h2 id="mecanismos-titulo" className="text-2xl font-bold text-ink sm:text-3xl">
-                Mecanismos verificáveis
-            </h2>
-            <p className="mt-2 text-base text-ink-muted">O que sustenta cada documento assinado no VisoCare.</p>
+        <section
+            id="mecanismos"
+            aria-labelledby="mecanismos-titulo"
+            className="mx-auto grid max-w-7xl gap-12 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-20"
+        >
+            <SignedDocument className="order-last lg:order-first" />
 
-            <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                {mechanisms.map((mechanism) => (
-                    <li key={mechanism.title} className="rounded-2xl bg-white/60 p-5 ring-1 ring-ink/10">
-                        <svg
-                            aria-hidden="true"
-                            className="size-5 text-rose-deep"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            strokeWidth="1.5"
-                        >
-                            <path strokeLinecap="round" strokeLinejoin="round" d={mechanism.icon} />
-                        </svg>
-                        <p className="mt-3 text-base font-bold text-rose-deep">{mechanism.title}</p>
-                        <p className="mt-1 text-sm leading-relaxed text-ink-muted">{mechanism.body}</p>
-                    </li>
-                ))}
-            </ul>
-        </Band>
+            <div>
+                <h2 id="mecanismos-titulo" className={sectionTitle}>
+                    Um termo assinado que qualquer pessoa pode conferir
+                </h2>
+
+                <dl className="mt-10 space-y-7">
+                    {mechanisms.map((mechanism) => (
+                        <div key={mechanism.title}>
+                            <dt className="text-lg font-semibold text-ink">{mechanism.title}</dt>
+                            <dd className="mt-1 max-w-prose leading-relaxed text-ink-muted">{mechanism.body}</dd>
+                        </div>
+                    ))}
+                </dl>
+            </div>
+        </section>
     );
 }
 
-function Showcase() {
+const features: { title: string; body: string; screenTitle?: string; label: string; screen: ReactNode }[] = [
+    {
+        title: 'Prontuário e pacientes',
+        body: 'Cadastro com CPF validado, endereço, anamnese e autorização de uso de imagem, tudo em uma linha do tempo por paciente.',
+        label: 'Ilustração da tela de prontuário do paciente',
+        screen: <Prontuario />,
+    },
+    {
+        title: 'Procedimentos e fotos',
+        body: 'Fotos de antes, marcação, depois e retorno de 15 dias, comparáveis lado a lado. Ajuda a registrar a autorização de uso de imagem que o CFO exige (Res. 196/2019).',
+        screenTitle: 'Procedimento',
+        label: 'Ilustração da tela de documentação fotográfica de procedimentos',
+        screen: <ProcedimentosFotos />,
+    },
+    {
+        title: 'Agenda integrada ao Google Agenda',
+        body: 'Consultas sincronizadas nos dois sentidos, em um calendário próprio do VisoCare. Do paciente, o Google recebe só o nome e o procedimento, com data, horário e duração.',
+        screenTitle: 'Agenda',
+        label: 'Ilustração da tela de agenda sincronizada com o Google Agenda',
+        screen: <Agenda />,
+    },
+    {
+        title: 'Orçamentos com link público',
+        body: 'Monte o orçamento, envie um link público e acompanhe a situação: rascunho, enviado, aprovado ou rejeitado.',
+        label: 'Ilustração da tela de orçamentos visuais',
+        screen: <Orcamentos />,
+    },
+    {
+        title: 'Retornos e o dia de hoje',
+        body: 'Veja quem está em atraso, quem retorna esta semana e o que vence nos próximos 30 dias, a partir da data de cada procedimento.',
+        screenTitle: 'Hoje',
+        label: 'Ilustração da tela de retornos e do dia de hoje',
+        screen: <Retornos />,
+    },
+    {
+        title: 'Central de documentos',
+        body: 'Anamnese, autorização de uso de imagem, contratos e termos de procedimento, cada um com sua versão e sua situação de assinatura.',
+        label: 'Ilustração da tela de central de documentos',
+        screen: <Documentos />,
+    },
+    {
+        title: 'Segurança e privacidade',
+        body: 'Autenticação em dois fatores, documentos assinados em armazenamento privado e links de download com prazo.',
+        label: 'Ilustração da tela de segurança e privacidade',
+        screen: <Seguranca />,
+    },
+];
+
+/** One list, two readings: a swipeable strip of screens on a phone, an index beside a single screen on a desktop. */
+function Features() {
+    const [selected, setSelected] = useState(0);
+    const active = features[selected];
+
     return (
-        <Band id="recursos" tone="soft" reveal labelledBy="recursos-titulo">
-            <h2 id="recursos-titulo" className="text-2xl font-semibold text-ink sm:text-3xl">
-                O que o VisoCare já faz
-            </h2>
-            <p className="mt-3 max-w-2xl text-base leading-relaxed text-ink-muted">
-                Oito áreas que já estão no beta. As telas abaixo são ilustrações do produto, sem dados de paciente.
-            </p>
-
-            <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <BentoTile
-                    className="sm:col-span-2 lg:col-span-3"
-                    variant="feature"
-                    title="Assinatura eletrônica e verificação pública"
-                    body="Envie o termo por link ou assine na cadeira. Cada documento assinado ganha um código público que qualquer pessoa confere em /verificar, sem acesso a dados de saúde — junto ao nome do profissional responsável e ao seu registro no conselho (CRO, CRM, COREN ou CRBM)."
-                    mockupLabel="Ilustração da tela de verificação pública de assinatura"
-                >
-                    <Assinatura />
-                </BentoTile>
-
-                <BentoTile
-                    title="Prontuário e pacientes"
-                    screenTitle="Prontuário"
-                    body="Cadastro com CPF validado, endereço, anamnese e autorização de uso de imagem — tudo em uma linha do tempo por paciente."
-                    mockupLabel="Ilustração da tela de prontuário do paciente"
-                >
-                    <Prontuario />
-                </BentoTile>
-
-                <BentoTile
-                    title="Procedimentos e fotos"
-                    screenTitle="Procedimento"
-                    body="Fotos de antes, marcação, depois e retorno de 15 dias, organizadas por procedimento e comparáveis lado a lado. Ajuda a registrar a autorização de uso de imagem que o CFO exige (Res. 196/2019)."
-                    mockupLabel="Ilustração da tela de documentação fotográfica de procedimentos"
-                >
-                    <ProcedimentosFotos />
-                </BentoTile>
-
-                <BentoTile
-                    title="Orçamentos com link público"
-                    screenTitle="Orçamentos"
-                    body="Monte o orçamento, envie um link público e acompanhe a situação: rascunho, enviado, aprovado ou rejeitado."
-                    mockupLabel="Ilustração da tela de orçamentos visuais"
-                >
-                    <Orcamentos />
-                </BentoTile>
-
-                <BentoTile
-                    title="Retornos e o dia de hoje"
-                    screenTitle="Hoje"
-                    body="Veja quem está em atraso, quem retorna esta semana e o que vence nos próximos 30 dias, a partir da data de cada procedimento."
-                    mockupLabel="Ilustração da tela de retornos e do dia de hoje"
-                >
-                    <Retornos />
-                </BentoTile>
-
-                <BentoTile
-                    title="Central de documentos"
-                    screenTitle="Documentos"
-                    body="Anamnese, autorização de uso de imagem, contratos e termos de procedimento, cada um com sua versão e sua situação de assinatura."
-                    mockupLabel="Ilustração da tela de central de documentos"
-                >
-                    <Documentos />
-                </BentoTile>
-
-                <BentoTile
-                    title="Segurança e privacidade"
-                    screenTitle="Segurança"
-                    body="Autenticação em dois fatores, documentos assinados em armazenamento privado e links de download com prazo."
-                    mockupLabel="Ilustração da tela de segurança e privacidade"
-                >
-                    <Seguranca />
-                </BentoTile>
-
-                <BentoTile
-                    className="sm:col-span-2 lg:col-span-3"
-                    variant="feature"
-                    title="Agenda integrada ao Google Agenda"
-                    screenTitle="Agenda"
-                    body="Marque consultas no app e veja tudo sincronizado nos dois sentidos com o seu Google Agenda, em um calendário próprio do VisoCare. Confirme os horários, marque quem compareceu ou faltou e abra o registro do procedimento a partir da consulta. Do paciente, o Google recebe só o nome e o procedimento, com data, horário e duração."
-                    mockupLabel="Ilustração da tela de agenda sincronizada com o Google Agenda"
-                >
-                    <Agenda />
-                </BentoTile>
+        <section id="recursos" aria-labelledby="recursos-titulo" className="border-t border-ink/10 py-20 sm:py-28">
+            <div className="mx-auto max-w-7xl px-5 sm:px-8">
+                <h2 id="recursos-titulo" className={`max-w-3xl ${sectionTitle}`}>
+                    O que o VisoCare já faz
+                </h2>
+                <p className="mt-4 max-w-xl text-lg leading-relaxed text-ink-muted">
+                    Tudo abaixo já está no beta. As telas são ilustrações do produto, sem dados de paciente.
+                </p>
             </div>
-        </Band>
+
+            <div className="mx-auto mt-12 max-w-7xl lg:grid lg:grid-cols-[1fr_1.1fr] lg:gap-16 lg:px-8">
+                <ul className="flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-4 sm:scroll-px-8 sm:px-8 lg:block lg:overflow-visible lg:p-0">
+                    {features.map((feature, index) => (
+                        <li
+                            key={feature.title}
+                            onPointerEnter={() => setSelected(index)}
+                            className="flex w-[84%] max-w-sm shrink-0 snap-start flex-col lg:w-auto lg:max-w-none lg:border-b lg:border-ink/10 lg:py-5 lg:first:pt-0 lg:last:border-0"
+                        >
+                            <h3 className="text-xl font-semibold tracking-tight">
+                                <button
+                                    type="button"
+                                    aria-pressed={index === selected}
+                                    onClick={() => setSelected(index)}
+                                    onFocus={() => setSelected(index)}
+                                    className={`text-left transition-colors ${index === selected ? 'text-ink lg:text-rose-deep' : 'text-ink'}`}
+                                >
+                                    {feature.title}
+                                </button>
+                            </h3>
+                            <p className="mt-1.5 leading-relaxed text-ink-muted">{feature.body}</p>
+
+                            <Screen
+                                title={feature.screenTitle}
+                                label={feature.label}
+                                className="mt-6 border border-ink/10 lg:hidden"
+                            >
+                                {feature.screen}
+                            </Screen>
+                        </li>
+                    ))}
+                </ul>
+
+                <div className="hidden lg:block">
+                    <div className="sticky top-8 grid min-h-[42rem] place-items-center rounded-lg bg-blush p-10">
+                        <Screen title={active.screenTitle} label={active.label} className="max-w-[21rem] [zoom:1.2]">
+                            {active.screen}
+                        </Screen>
+                    </div>
+                </div>
+            </div>
+
+            <div id="em-breve" className="mx-auto mt-12 max-w-7xl px-5 sm:px-8">
+                <p className="max-w-3xl leading-relaxed text-ink-muted">
+                    <strong className="font-semibold text-ink">Em desenvolvimento: lembretes de retorno.</strong> Aviso
+                    quando o intervalo do procedimento estiver terminando. Ainda não disponível no beta e sem data
+                    anunciada; quem estiver na lista testa primeiro.
+                </p>
+            </div>
+        </section>
     );
 }
 
@@ -347,26 +303,27 @@ const steps = [
 
 function HowItWorks() {
     return (
-        <div className="mx-auto mt-8 w-full max-w-4xl">
-            <p className="text-base leading-relaxed text-ink-muted sm:text-lg">
-                Sem secretária e sem computador na sala: os três passos acontecem no seu celular, com o paciente na
-                cadeira.
-            </p>
+        <section id="como-funciona" aria-labelledby="como-funciona-titulo" className="bg-blush py-20 sm:py-28">
+            <div className="mx-auto max-w-7xl px-5 sm:px-8">
+                <h2 id="como-funciona-titulo" className={`max-w-4xl ${sectionTitle}`}>
+                    Sem secretária e sem computador na sala
+                </h2>
+                <p className="mt-4 max-w-xl text-lg leading-relaxed text-ink/85">
+                    Os três passos acontecem no seu celular, com o paciente na cadeira.
+                </p>
 
-            <ol className="mt-8 list-none space-y-6">
-                {steps.map((step, index) => (
-                    <li key={step.title} className="flex gap-4">
-                        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-rose-deep font-semibold text-white">
-                            {index + 1}
-                        </span>
-                        <div>
-                            <h3 className="text-lg font-bold text-ink">{step.title}</h3>
-                            <p className="mt-1 text-base leading-relaxed text-ink-muted">{step.body}</p>
-                        </div>
-                    </li>
-                ))}
-            </ol>
-        </div>
+                <ol className="mt-14 grid gap-10 lg:grid-cols-3 lg:gap-12">
+                    {steps.map((step, index) => (
+                        <li key={step.title} className="border-t-2 border-ink pt-5">
+                            <h3 className="text-xl leading-snug font-semibold tracking-tight text-ink">
+                                {index + 1}. {step.title}
+                            </h3>
+                            <p className="mt-3 leading-relaxed text-ink/85">{step.body}</p>
+                        </li>
+                    ))}
+                </ol>
+            </div>
+        </section>
     );
 }
 
@@ -415,66 +372,41 @@ const evidence = [
 
 function Evidence() {
     return (
-        <Band id="o-que-fica-registrado" tone="dark" reveal labelledBy="o-que-fica-registrado-titulo">
-            <h2 id="o-que-fica-registrado-titulo" className="text-2xl font-bold text-ivory sm:text-3xl">
-                O que fica registrado em cada assinatura
-            </h2>
-            <p className="mt-2 text-base text-ivory/80">
-                Nada aqui é promessa: é o que o sistema grava no instante em que alguém assina.
-            </p>
-
-            <dl className="mt-8 grid gap-6 sm:grid-cols-2">
-                {evidence.map((item) => (
-                    <div key={item.term}>
-                        <dt className="font-bold text-rose">{item.term}</dt>
-                        <dd className="mt-1 text-sm leading-relaxed text-ivory/90">{item.description}</dd>
-                    </div>
-                ))}
-            </dl>
-
-            <div aria-hidden="true" className="mt-10 h-px w-16 bg-rose" />
-
-            <p className="mt-6 max-w-3xl text-sm leading-relaxed text-ivory/80">
-                Assinatura eletrônica avançada: seguimos o padrão descrito no art. 4º, II, da Lei 14.063/2020 — vínculo
-                unívoco com o signatário, controle exclusivo e detecção de qualquer alteração posterior. Essa lei trata
-                das interações com o poder público; entre profissional e paciente, o que vale é o aceite expresso do
-                meio eletrônico pelas duas partes (MP 2.200-2/2001, art. 10, § 2º). Não usamos token nem certificado
-                emitido por autoridade certificadora. Construída para ser defendida se questionada: você mostra o que
-                foi registrado.
-            </p>
-        </Band>
-    );
-}
-
-function ComingSoon() {
-    return (
-        <Band id="em-breve" tone="soft" reveal labelledBy="em-breve-titulo">
-            <div className="flex flex-wrap items-center gap-3">
-                <h2 id="em-breve-titulo" className="text-2xl font-bold text-ink sm:text-3xl">
-                    Em breve
+        <section
+            id="o-que-fica-registrado"
+            aria-labelledby="o-que-fica-registrado-titulo"
+            className="bg-wine py-20 text-white sm:py-28"
+        >
+            <div className="mx-auto max-w-7xl px-5 sm:px-8">
+                <h2 id="o-que-fica-registrado-titulo" className={`max-w-3xl ${sectionTitle}`}>
+                    O que fica registrado em cada assinatura
                 </h2>
-                <span className="rounded-full border border-dashed border-rose-deep/60 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-rose-deep">
-                    Em desenvolvimento
-                </span>
+                <p className="mt-4 max-w-xl text-lg leading-relaxed text-white/80">
+                    É o que o sistema grava no instante em que alguém assina.
+                </p>
+
+                <dl className="mt-14 border-b border-white/20">
+                    {evidence.map((item) => (
+                        <div
+                            key={item.term}
+                            className="grid gap-1 border-t border-white/20 py-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-8"
+                        >
+                            <dt className="font-semibold text-blush">{item.term}</dt>
+                            <dd className="leading-relaxed text-white/85">{item.description}</dd>
+                        </div>
+                    ))}
+                </dl>
+
+                <p className="mt-10 max-w-3xl text-sm leading-relaxed text-white/75">
+                    Assinatura eletrônica avançada: seguimos o padrão descrito no art. 4º, II, da Lei 14.063/2020 —
+                    vínculo unívoco com o signatário, controle exclusivo e detecção de qualquer alteração posterior.
+                    Essa lei trata das interações com o poder público; entre profissional e paciente, o que vale é o
+                    aceite expresso do meio eletrônico pelas duas partes (MP 2.200-2/2001, art. 10, § 2º). Não usamos
+                    token nem certificado emitido por autoridade certificadora. Construída para ser defendida se
+                    questionada: você mostra o que foi registrado.
+                </p>
             </div>
-
-            <p className="mt-2 text-base text-ink-muted">
-                Ainda não está no beta. Estamos construindo, e quem estiver na lista testa primeiro.
-            </p>
-
-            <div className="mt-8 rounded-3xl border-2 border-dashed border-ink/20 bg-transparent p-6">
-                <div className="max-w-xl">
-                    <h3 className="text-lg font-bold text-ink">Lembretes de retorno</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-ink-muted">
-                        Aviso quando o intervalo do procedimento estiver terminando.
-                    </p>
-                </div>
-            </div>
-
-            <p className="mt-6 text-sm text-ink-muted">
-                Em desenvolvimento — ainda não disponível no beta. Sem data anunciada.
-            </p>
-        </Band>
+        </section>
     );
 }
 
@@ -534,72 +466,63 @@ const questions: { question: string; answer: React.ReactNode }[] = [
 
 function Faq() {
     return (
-        <Band id="perguntas" reveal labelledBy="perguntas-titulo">
-            <h2 id="perguntas-titulo" className="text-2xl font-bold text-ink sm:text-3xl">
+        <section
+            id="perguntas"
+            aria-labelledby="perguntas-titulo"
+            className="mx-auto grid max-w-7xl gap-10 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-[1fr_2fr] lg:gap-16"
+        >
+            <h2 id="perguntas-titulo" className={`self-start lg:sticky lg:top-8 ${sectionTitle}`}>
                 Perguntas frequentes
             </h2>
 
-            <div className="mt-8 divide-y divide-ink/10">
+            <div className="divide-y divide-ink/15 border-y border-ink/15">
                 {questions.map((item, index) => (
                     <details key={item.question} className="group" open={index === 0}>
-                        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-4 text-left font-medium text-ink marker:content-[''] [&::-webkit-details-marker]:hidden">
+                        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 py-4 text-left text-lg leading-snug font-medium text-ink marker:content-[''] hover:text-rose-deep [&::-webkit-details-marker]:hidden">
                             <span>{item.question}</span>
                             <svg
                                 aria-hidden="true"
-                                className="size-5 shrink-0 text-ink-muted transition-transform duration-200 group-open:rotate-180"
+                                className="size-5 shrink-0 transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none"
                                 viewBox="0 0 20 20"
                                 fill="none"
                                 stroke="currentColor"
                                 strokeWidth="1.5"
                             >
-                                <path strokeLinecap="round" strokeLinejoin="round" d="m5 7.5 5 5 5-5" />
+                                <path d="M10 3v14M3 10h14" />
                             </svg>
                         </summary>
-                        <p className="pb-5 text-sm leading-relaxed text-ink-muted">{item.answer}</p>
+                        <p className="max-w-prose pb-6 leading-relaxed text-ink-muted">{item.answer}</p>
                     </details>
                 ))}
             </div>
-        </Band>
+        </section>
     );
 }
 
-function Beta({ authenticated }: { authenticated: boolean }) {
+function Waitlist({ professions, formToken }: Props) {
     return (
-        <Band id="beta" tone="dark" reveal labelledBy="beta-titulo">
-            <div className="mx-auto max-w-2xl text-center">
-                <h2 id="beta-titulo" className="text-2xl font-bold text-ivory sm:text-3xl">
-                    Beta fechado e gratuito
-                </h2>
+        <section id="lista-de-espera" aria-labelledby="lista-de-espera-titulo" className="bg-blush py-20 sm:py-28">
+            <div className="mx-auto grid max-w-7xl gap-12 px-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)] lg:gap-20">
+                <div id="beta">
+                    <h2 id="lista-de-espera-titulo" className={sectionTitle}>
+                        Entre na lista do beta, fechado e gratuito
+                    </h2>
 
-                <p className="mt-4 text-base leading-relaxed text-ivory/90 sm:text-lg">
-                    O VisoCare está em beta fechado e gratuito. Entramos em contato por WhatsApp quando abrir uma vaga.
-                    O preço será definido junto com quem usar o beta.
-                </p>
+                    <div className="mt-6 max-w-lg space-y-4 text-lg leading-relaxed text-ink/85">
+                        <p>
+                            Os convites saem em lotes pequenos, na ordem da lista. Avisamos pelo WhatsApp quando abrir a
+                            sua vaga; se não der certo, por e-mail.
+                        </p>
+                        <p>
+                            Não há cartão nem cobrança durante o beta. O preço será definido junto com quem usar o beta.
+                        </p>
+                    </div>
+                </div>
 
-                <p className="mt-3 text-sm leading-relaxed text-ivory/70">
-                    Os convites saem em lotes pequenos, na ordem da lista. Não há cartão nem cobrança durante o beta.
-                </p>
-
-                <div className="mt-8 flex flex-col items-center gap-3">
-                    {authenticated ? (
-                        <Link
-                            href="/inicio"
-                            className="inline-flex min-h-12 items-center justify-center rounded-full bg-rose px-6 font-semibold text-ink"
-                        >
-                            Acessar pacientes
-                        </Link>
-                    ) : (
-                        <a
-                            href="#lista-de-espera"
-                            className="inline-flex min-h-12 items-center justify-center rounded-full bg-rose px-6 font-semibold text-ink"
-                        >
-                            Entrar na lista de espera
-                        </a>
-                    )}
-
-                    <p className="text-xs text-ivory/70">Beta fechado · acesso por convite</p>
+                <div className="rounded-lg bg-white p-6 sm:p-9">
+                    <WaitlistForm professions={professions} formToken={formToken} />
                 </div>
             </div>
-        </Band>
+        </section>
     );
 }

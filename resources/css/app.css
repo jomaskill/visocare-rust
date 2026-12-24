@@ -19,6 +19,8 @@
     --color-warm-grey: #8a7570;
     --color-hairline: #e8ddd9;
     --color-panel-dark: #261e1b;
+    --color-blush: #efd3cf;
+    --color-wine: #47202a;
 
     /* The signed-in application shell keeps the palette the Livewire app used. */
     --color-rose-quartz: #faf5f5;
@@ -54,6 +56,7 @@
     --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji';
     --font-body: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Cormorant Garamond', ui-serif, Georgia, serif;
+    --font-landing: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;
     --font-serif: 'Playfair Display', ui-serif, Georgia, serif;
 
     --animate-fade-up: viso-fade-up 0.7s ease 0.1s forwards;
@@ -100,36 +103,6 @@
         html {
             scroll-behavior: smooth;
         }
-    }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: view()) {
-        .reveal {
-            animation: viso-reveal linear both;
-            animation-timeline: view();
-            animation-range: entry 0% entry 40%;
-        }
-
-        /* A keyboard-focused descendant must never sit at opacity: 0 while its
-           ancestor hasn't scrolled far enough into view — the focus ring itself
-           would be invisible. */
-        .reveal:has(:focus-visible) {
-            animation-play-state: paused;
-            opacity: 1;
-        }
-    }
-}
-
-@keyframes viso-reveal {
-    from {
-        opacity: 0;
-        transform: translateY(1.25rem);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
     }
 }
 

@@ -6,7 +6,7 @@ export interface Profession {
 }
 
 const fieldClasses =
-    'mt-1 block min-h-11 w-full rounded-xl border border-rose-soft bg-ivory/40 px-3.5 py-2.5 text-ink transition-colors focus:border-rose-deep focus:bg-white';
+    'mt-1.5 block min-h-12 w-full rounded-md border border-warm-grey bg-white px-3.5 py-2.5 text-ink transition-colors hover:border-ink focus:border-rose-deep';
 
 /** Progressive formatting only: the server normalizes and validates the same value. */
 function formatWhatsapp(value: string): string {
@@ -207,13 +207,13 @@ export default function WaitlistForm({ professions, formToken }: { professions: 
                     )}
                 </div>
 
-                <div className="flex items-start gap-2">
+                <div className="flex items-start gap-3">
                     <input
                         type="checkbox"
                         id="interested_in_nudges"
                         checked={data.interested_in_nudges}
                         onChange={(event) => setData('interested_in_nudges', event.target.checked)}
-                        className="mt-1"
+                        className="mt-0.5 size-5 shrink-0 accent-wine"
                     />
                     <label htmlFor="interested_in_nudges" className="text-sm text-ink-muted">
                         Tenho interesse em lembretes de retorno
@@ -221,13 +221,13 @@ export default function WaitlistForm({ professions, formToken }: { professions: 
                 </div>
 
                 <div>
-                    <div className="flex items-start gap-2">
+                    <div className="flex items-start gap-3">
                         <input
                             type="checkbox"
                             id="consent"
                             checked={data.consent}
                             onChange={(event) => setData('consent', event.target.checked)}
-                            className="mt-1"
+                            className="mt-0.5 size-5 shrink-0 accent-wine"
                             aria-invalid={errors.consent ? true : undefined}
                             aria-describedby={errors.consent ? 'consent-error' : undefined}
                         />
@@ -249,12 +249,10 @@ export default function WaitlistForm({ professions, formToken }: { professions: 
                 <button
                     type="submit"
                     disabled={processing}
-                    className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-rose-deep px-6 font-semibold text-white disabled:opacity-70 sm:w-auto"
+                    className="inline-flex min-h-12 w-full items-center justify-center rounded-md bg-wine px-6 font-semibold text-white transition-colors hover:bg-ink disabled:opacity-70"
                 >
                     Entrar na lista de espera
                 </button>
-
-                <p className="text-xs text-ink-muted">Beta fechado · acesso por convite</p>
             </form>
         </>
     );
