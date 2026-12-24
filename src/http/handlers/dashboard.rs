@@ -6,6 +6,7 @@ use laravel::prelude::*;
 use laravel::time::{Timestamp, civil};
 use serde::Serialize;
 
+use crate::http::handlers::return_requests;
 use crate::http::handlers::settings::google_calendar;
 use crate::models::{
     Appointment, AppointmentOutcome, Patient, TreatmentPlan, TreatmentPlanStatus, UnlinkedGoogleSlot, User,
@@ -227,6 +228,7 @@ pub async fn show(
             nextDay => next_day(&user, today).await?,
             today,
             pending => pending(&user, today).await?,
+            returnRequests => return_requests::waiting(&user, today).await?,
             opportunities => opportunities(&user, today).await?,
             googleCalendar => google_calendar::sync_banner(&user, &session).await?,
         },

@@ -3,7 +3,10 @@ import { Check, ChevronRight, RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { CurrencyDollarIcon, DocumentTextIcon } from '@/components/icons';
+import type { AppointmentFormTarget } from '@/components/scheduling/appointment-form';
 import { cn } from '@/lib/utils';
+
+import { ReturnRequestList, type ReturnRequest } from './return-request-list';
 
 export interface PendingCounts {
     overdueReturns: number;
@@ -12,8 +15,16 @@ export interface PendingCounts {
 }
 
 /** The dashboard's "Pendências" section: what still needs the professional's attention. */
-export function PendingPanel({ pending }: { pending: PendingCounts }) {
-    const allClear = Object.values(pending).every((count) => count === 0);
+export function PendingPanel({
+    pending,
+    returnRequests,
+    onBook,
+}: {
+    pending: PendingCounts;
+    returnRequests: ReturnRequest[];
+    onBook: (target: AppointmentFormTarget) => void;
+}) {
+    const allClear = returnRequests.length === 0 && Object.values(pending).every((count) => count === 0);
 
     return (
         <section
@@ -29,6 +40,8 @@ export function PendingPanel({ pending }: { pending: PendingCounts }) {
                     </span>
                 )}
             </div>
+
+            {returnRequests.length > 0 && <ReturnRequestList requests={returnRequests} onBook={onBook} />}
 
             <div
                 data-pending-grid

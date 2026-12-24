@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { OpportunitiesPanel, type Opportunities } from '@/components/dashboard/opportunities-panel';
 import { PendingPanel, type PendingCounts } from '@/components/dashboard/pending-panel';
+import type { ReturnRequest } from '@/components/dashboard/return-request-list';
 import {
     AppointmentForm,
     type AppointmentFormTarget,
@@ -19,11 +20,20 @@ interface Props {
     /** The professional's date in Brasília. */
     today: string;
     pending: PendingCounts;
+    returnRequests: ReturnRequest[];
     opportunities: Opportunities;
     googleCalendar: GoogleCalendarBannerState;
 }
 
-export default function Dashboard({ agenda, nextDay, today, pending, opportunities, googleCalendar }: Props) {
+export default function Dashboard({
+    agenda,
+    nextDay,
+    today,
+    pending,
+    returnRequests,
+    opportunities,
+    googleCalendar,
+}: Props) {
     const [booking, setBooking] = useState<AppointmentFormTarget | null>(null);
     const [linking, setLinking] = useState<UnlinkedSlot | null>(null);
     const editAppointment = (appointmentId: number) => void openAppointmentForEditing(appointmentId, setBooking);
@@ -38,7 +48,7 @@ export default function Dashboard({ agenda, nextDay, today, pending, opportuniti
                     onLinkSlot={setLinking}
                 />
 
-                <PendingPanel pending={pending} />
+                <PendingPanel pending={pending} returnRequests={returnRequests} onBook={setBooking} />
 
                 <OpportunitiesPanel opportunities={opportunities} onBook={setBooking} />
 

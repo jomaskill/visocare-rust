@@ -40,6 +40,12 @@ pub fn routes(route: &mut Router) {
             crate::http::handlers::result_page::identity::store,
         )
         .middleware(Throttle::per_minute(30).bucket("result-page"));
+    route
+        .post(
+            "/meu-resultado/{token}/retornos",
+            crate::http::handlers::result_page::return_requests::store,
+        )
+        .middleware(Throttle::per_minute(30).bucket("result-page"));
 
     route
         .get(
@@ -316,6 +322,10 @@ pub fn routes(route: &mut Router) {
             crate::http::handlers::scheduling::whatsapp_openings::store,
         );
         route.post("/appointments", crate::http::handlers::scheduling::appointments::store);
+        route.delete(
+            "/return-requests/{return_request}",
+            crate::http::handlers::return_requests::destroy,
+        );
         route.post(
             "/unlinked-google-slots/{unlinked_google_slot}/links",
             crate::http::handlers::scheduling::unlinked_slot_links::store,

@@ -1,16 +1,10 @@
-import { CalendarDays, Info } from 'lucide-react';
+import { Info } from 'lucide-react';
 
 import { StatusCard } from '@/components/public-signing/status-card';
 import { IdentityForm } from '@/components/result-page/identity-form';
+import { ExpectedReturnItem, type ExpectedReturn } from '@/components/result-page/expected-return';
 import { ProcedureResultCard, type ProcedureResult } from '@/components/result-page/procedure-result';
 import PublicPageLayout from '@/layouts/public-page';
-
-interface ExpectedReturn {
-    category: string;
-    name: string;
-    date: string;
-    due: boolean;
-}
 
 interface Props {
     step: 'unavailable' | 'identity' | 'open';
@@ -57,19 +51,7 @@ export default function Show({ step, token, professional, record }: Props) {
                                 </h2>
                                 <ul className="divide-y divide-zinc-100 rounded-2xl border border-zinc-100 bg-white px-5 shadow-sm">
                                     {record.returns.map((expected) => (
-                                        <li key={expected.category} className="flex items-start gap-3 py-4">
-                                            <CalendarDays
-                                                aria-hidden="true"
-                                                className="mt-0.5 size-5 shrink-0 text-[#C18080]"
-                                            />
-                                            <div>
-                                                <p className="text-sm font-medium text-zinc-800">{expected.name}</p>
-                                                <p className="text-sm text-zinc-500">
-                                                    {expected.date}
-                                                    {expected.due && ' · já pode voltar'}
-                                                </p>
-                                            </div>
-                                        </li>
+                                        <ExpectedReturnItem key={expected.category} token={token} expected={expected} />
                                     ))}
                                 </ul>
                             </section>
