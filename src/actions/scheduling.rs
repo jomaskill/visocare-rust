@@ -3,7 +3,7 @@ use laravel::model::{create, update};
 
 use crate::jobs::google_calendar::ExportAppointmentToGoogle;
 use crate::models::{
-    Appointment, AppointmentOrigin, AppointmentOutcome, AppointmentVisitType, Patient, Procedure, User,
+    Appointment, AppointmentOrigin, AppointmentOutcome, AppointmentVisitType, Patient, Procedure, ReturnRequest, User,
 };
 
 /// Ties a newly recorded procedure to the visit it was performed at and marks
@@ -22,13 +22,19 @@ pub async fn link_procedure(
     )?;
 
     db::transaction(async |_| {
-        if let Some(id) = appointment_id
-            && let Some(linked) = link_booked(id, procedure, actor).await?
-        {
-            return Ok(linked);
-        }
+        let booked = match appointment_id {
+            Some(id) => link_booked(id, procedure, actor).await?,
+            None => None,
+        };
+        let visit = match booked {
+            Some(linked) => linked,
+            None => link_walk_in(procedure, actor).await?,
+        };
 
-        link_walk_in(procedure, actor).await
+        // Someone who asked to come back and simply showed up is answered too.
+        ReturnRequest::answer_with(&visit, procedure.category).await?;
+
+        Ok(visit)
     })
     .await
 }

@@ -6,12 +6,14 @@ use serde::Serialize;
 
 use crate::http::handlers::patients::{GalleryPhoto, gallery};
 use crate::models::{
-    Patient, PhotoLabel, Procedure, ProcedureCategory, ProcedurePhoto, ResultPage, ResultPageBlocker, User,
+    Appointment, Patient, PhotoLabel, Procedure, ProcedureCategory, ProcedurePhoto, ResultPage, ResultPageBlocker,
+    ReturnRequest, User,
 };
 use crate::support::returns::ReturnProjection;
 use crate::support::{dates, scheduling};
 
 pub mod identity;
+pub mod return_requests;
 
 /// A link that still works, with the patient it belongs to and the
 /// professional who handed it over.
@@ -105,11 +107,16 @@ struct ProcedureEntry {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct ReturnEntry {
     category: ProcedureCategory,
     name: &'static str,
     date: String,
     due: bool,
+    /// `4 de agosto de 2026 às 14:30`, once the visit is on the agenda.
+    booked_for: Option<String>,
+    /// The patient asked to come back and is waiting for an answer.
+    requested: bool,
 }
 
 /// "Meu Resultado", opened by the patient from the link alone. Until they
@@ -171,16 +178,29 @@ async fn record(patient: &Patient) -> laravel::Result<Record> {
     }
 
     let today = scheduling::today()?;
-    let returns = ReturnProjection::for_patient(patient, None)
+    let requested: Vec<ProcedureCategory> = ReturnRequest::query()
+        .filter(ReturnRequest::patient_id.eq(patient.id))
+        .filter(ReturnRequest::open())
+        .get()
         .await?
         .into_iter()
-        .map(|projection| ReturnEntry {
+        .map(|request| request.category)
+        .collect();
+    let mut returns = Vec::new();
+
+    for projection in ReturnProjection::for_patient(patient, None).await? {
+        returns.push(ReturnEntry {
             category: projection.category,
             name: name_of(projection.category),
             date: dates::spelled_out(projection.expected_return),
             due: projection.is_overdue(today),
-        })
-        .collect();
+            booked_for: match booked_return(patient, projection.category).await? {
+                Some(appointment) => Some(moment_of(&appointment)?),
+                None => None,
+            },
+            requested: requested.contains(&projection.category),
+        });
+    }
 
     Ok(Record {
         patient_name: patient.name.clone(),
@@ -196,4 +216,26 @@ fn name_of(category: ProcedureCategory) -> &'static str {
         ProcedureCategory::Other => "Procedimento",
         category => category.label(),
     }
+}
+
+/// The patient's next visit for the category that is still to happen.
+async fn booked_return(patient: &Patient, category: ProcedureCategory) -> laravel::Result<Option<Appointment>> {
+    Appointment::query()
+        .filter(Appointment::patient_id.eq(patient.id))
+        .filter(Appointment::category.eq(category))
+        .filter(Appointment::scheduled_on.ge(scheduling::today()?))
+        .filter(Appointment::outcome.is_null())
+        .order_by(Appointment::scheduled_on)
+        .order_by(Appointment::starts_at)
+        .first()
+        .await
+}
+
+fn moment_of(appointment: &Appointment) -> laravel::Result<String> {
+    let day = dates::spelled_out(appointment.scheduled_on);
+
+    Ok(match appointment.local_time()? {
+        Some(time) => format!("{day} às {time}"),
+        None => day,
+    })
 }

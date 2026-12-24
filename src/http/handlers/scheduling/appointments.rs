@@ -7,7 +7,8 @@ use laravel::validation::{DatabaseRules, Rule, Rules, ValidatesRequest, invalid}
 use serde::Serialize;
 
 use crate::models::{
-    Appointment, AppointmentOrigin, AppointmentOutcome, AppointmentVisitType, Patient, ProcedureCategory, User,
+    Appointment, AppointmentOrigin, AppointmentOutcome, AppointmentVisitType, Patient, ProcedureCategory,
+    ReturnRequest, User,
 };
 
 /// The appointment dialog, both when booking a visit and when editing one.
@@ -108,6 +109,11 @@ pub async fn store(
         google_sync_pending_at: laravel::now(),
     })
     .await?;
+
+    if let Some(category) = input.category {
+        ReturnRequest::answer_with(&appointment, category).await?;
+    }
+
     crate::jobs::google_calendar::ExportAppointmentToGoogle::dispatch_for(&appointment).await?;
 
     saved(clash)
