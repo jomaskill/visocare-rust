@@ -32,6 +32,10 @@ pub fn routes(route: &mut Router) {
     );
 
     route
+        .get("/meu-resultado/{token}", crate::http::handlers::result_page::show)
+        .middleware(Throttle::per_minute(30).bucket("result-page"));
+
+    route
         .get(
             "/assinar/{document_type}/{model_id}",
             crate::http::handlers::public_signing::show,
@@ -169,6 +173,9 @@ pub fn routes(route: &mut Router) {
             crate::http::handlers::patients::prontuario::show,
         );
         route.post("/patients/{patient}/archive", patients::archive::store);
+        route.post("/patients/{patient}/result-page", patients::result_page::store);
+        route.put("/patients/{patient}/result-page", patients::result_page::update);
+        route.delete("/patients/{patient}/result-page", patients::result_page::destroy);
         route.get(
             "/patients/{patient}/agreements/anamnese",
             crate::http::handlers::patients::agreements::anamnese::show,

@@ -11,6 +11,7 @@ import {
     Images,
     Pencil,
     Plus,
+    QrCode,
     Trash2,
     TriangleAlert,
 } from 'lucide-react';
@@ -25,6 +26,7 @@ import { PatientDialog, type PatientDetails } from '@/components/patients/patien
 import { PhotoUpload, type PhotoLabel } from '@/components/patients/photo-upload';
 import { comparisonPair, PhotoComparison, PhotoGallery, type GalleryPhoto } from '@/components/patients/photo-viewer';
 import { ProcedureReturns, type ReturnEntry } from '@/components/patients/procedure-returns';
+import { ResultPageDialog, type ResultPage } from '@/components/patients/result-page-dialog';
 import { AppointmentCard, type AppointmentCardData } from '@/components/scheduling/appointment-card';
 import {
     AppointmentForm,
@@ -104,6 +106,7 @@ interface Props {
     retentionEndsAt: string | null;
     contacts: ContactEntry[];
     followUp: FollowUp;
+    resultPage: ResultPage;
     today: string;
 }
 
@@ -144,9 +147,11 @@ export default function Show({
     retentionEndsAt,
     contacts,
     followUp,
+    resultPage,
     today,
 }: Props) {
     const [editing, setEditing] = useState(false);
+    const [sharingResult, setSharingResult] = useState(false);
     const [booking, setBooking] = useState<AppointmentFormTarget | null>(null);
     const [uploadingTo, setUploadingTo] = useState<number | null>(null);
     const [deleting, setDeleting] = useState<Procedure | null>(null);
@@ -260,6 +265,14 @@ export default function Show({
                             <Camera aria-hidden="true" className="size-5" />
                             <span className="text-center text-[9px] leading-tight font-medium">Fotos</span>
                         </button>
+                        <button
+                            type="button"
+                            onClick={() => setSharingResult(true)}
+                            className="flex w-16 shrink-0 snap-start flex-col items-center gap-1 px-1 py-3 text-[#C18080] transition-colors hover:bg-[#FAF5F5] active:bg-[#FAF5F5]"
+                        >
+                            <QrCode aria-hidden="true" className="size-5" />
+                            <span className="text-center text-[9px] leading-tight font-medium">Meu Resultado</span>
+                        </button>
                         <Link
                             href={`/patients/${patient.id}/agreements`}
                             className="flex w-16 shrink-0 snap-start flex-col items-center gap-1 px-1 py-3 text-zinc-500 transition-colors hover:bg-zinc-50 active:bg-zinc-50"
@@ -279,6 +292,17 @@ export default function Show({
                 </div>
 
                 <PatientDialog open={editing} onOpenChange={setEditing} patient={{ id: patient.id, details }} />
+
+                <ResultPageDialog
+                    open={sharingResult}
+                    onOpenChange={setSharingResult}
+                    patientId={patient.id}
+                    resultPage={resultPage}
+                    onEditPatient={() => {
+                        setSharingResult(false);
+                        setEditing(true);
+                    }}
+                />
 
                 <AppointmentForm target={booking} today={today} onClose={() => setBooking(null)} />
 

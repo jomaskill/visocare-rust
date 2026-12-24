@@ -27,6 +27,7 @@ pub mod follow_up;
 pub mod photos;
 pub mod procedures;
 pub mod prontuario;
+pub mod result_page;
 
 /// The patient form, both when registering a patient and when editing one.
 #[laravel::input(fills = Patient)]
@@ -346,6 +347,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, patient: Patient) ->
                 contactOn => patient.follow_up_contact_on.map(|day| day.to_string()).unwrap_or_default(),
                 statuses => PatientFollowUpStatus::ALL.map(|status| json!({ "value": status.value(), "label": status.label() })),
             },
+            resultPage => result_page::props(&patient).await?,
             today => today.to_string(),
         },
     ))

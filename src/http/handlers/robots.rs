@@ -19,6 +19,7 @@ Disallow: /convite
 Disallow: /assinar
 Disallow: /verificar
 Disallow: /orcamento
+Disallow: /meu-resultado
 Disallow: /print
 Disallow: /livewire
 Disallow: /cdn-cgi/

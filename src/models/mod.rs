@@ -14,6 +14,7 @@ mod procedure;
 mod procedure_agreement;
 mod procedure_photo;
 mod procedure_return;
+mod result_page;
 mod service_catalog_item;
 mod signature_event;
 mod signing_link_issuance;
@@ -40,6 +41,7 @@ pub use procedure::{PaymentMethod, Procedure, ProcedureCategory, ProcedureFactor
 pub use procedure_agreement::{ProcedureAgreement, ProcedureAgreementFactory};
 pub use procedure_photo::{PhotoLabel, ProcedurePhoto, ProcedurePhotoFactory};
 pub use procedure_return::{ProcedureReturn, ProcedureReturnFactory};
+pub use result_page::{ResultPage, ResultPageBlocker, ResultPageFactory};
 pub use service_catalog_item::{DEFAULT_CATALOG, ServiceCatalogItem, ServiceCatalogItemFactory};
 pub use signature_event::{
     IdentityChallengeOutcome, IdentityDocumentType, SignatureEvent, SignatureEventFactory,
