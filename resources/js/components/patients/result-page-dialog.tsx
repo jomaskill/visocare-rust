@@ -12,6 +12,8 @@ export interface ResultPage {
         /** An inline SVG drawn by the server. */
         qrCode: string;
         whatsappUrl: string | null;
+        /** `dd/mm/aaaa hh:mm`, or `null` while the patient hasn't opened it. */
+        lastOpened: string | null;
     } | null;
     /** Why the page can't be created, or `null` when it can. */
     blocker: string | null;
@@ -108,6 +110,11 @@ export function ResultPageDialog({
 
                     {link !== null && (
                         <>
+                            <p className="text-sm text-zinc-500">
+                                {link.lastOpened
+                                    ? `Aberta pelo paciente em ${link.lastOpened}.`
+                                    : 'O paciente ainda não abriu a página.'}
+                            </p>
                             {!blocker && (
                                 <>
                                     <div
