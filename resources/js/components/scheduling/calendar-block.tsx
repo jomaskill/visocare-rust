@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ClockIcon } from 'lucide-react';
+import { ClockIcon, RotateCcwIcon } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
@@ -52,21 +52,21 @@ export interface CalendarDay {
     entries: CalendarEntry[];
 }
 
-/** The PHP `ProcedureCategory::eventColor()` classes. */
+/** The PHP `ProcedureCategory::eventColor()` hues, as the tint of a return's icon. */
 const returnColors: Record<string, string> = {
-    toxina_botulinica: 'bg-purple-500 text-white',
-    bio_stimulator: 'bg-emerald-500 text-white',
-    lips_filling: 'bg-rose-500 text-white',
-    facial_filling: 'bg-pink-500 text-white',
-    skinbooster: 'bg-sky-500 text-white',
-    microagulhamento: 'bg-teal-500 text-white',
-    pdo_liso: 'bg-indigo-500 text-white',
-    pdo_farpado: 'bg-violet-500 text-white',
-    peel: 'bg-amber-500 text-white',
-    laser: 'bg-orange-500 text-white',
-    melasma: 'bg-fuchsia-500 text-white',
-    lipo_enzimatica: 'bg-cyan-500 text-white',
-    other: 'bg-zinc-500 text-white',
+    toxina_botulinica: 'text-purple-500',
+    bio_stimulator: 'text-emerald-500',
+    lips_filling: 'text-rose-500',
+    facial_filling: 'text-pink-500',
+    skinbooster: 'text-sky-500',
+    microagulhamento: 'text-teal-500',
+    pdo_liso: 'text-indigo-500',
+    pdo_farpado: 'text-violet-500',
+    peel: 'text-amber-500',
+    laser: 'text-orange-500',
+    melasma: 'text-fuchsia-500',
+    lipo_enzimatica: 'text-cyan-500',
+    other: 'text-zinc-500',
 };
 
 export function returnColor(category: string) {
@@ -105,18 +105,22 @@ export function CalendarBlock({
     );
 }
 
-/** A projected return, linking to the patient it belongs to. */
+/**
+ * A projected return, linking to the patient it belongs to. Nothing is booked
+ * yet, so it reads as a note on the day rather than a block like the visits.
+ */
 export function ReturnBlock({ entry }: { entry: ReturnEntry }) {
     return (
         <Link
             href={`/patients/${entry.patientId}`}
-            className={cn(
-                'block rounded-md px-1 py-1 opacity-70 transition-all hover:opacity-90 active:scale-95',
-                returnColor(entry.category),
-            )}
+            title={`Retorno previsto: ${entry.patientName}, ${entry.categoryLabel}`}
+            className="block rounded-md px-1 py-0.5 text-zinc-500 transition-all hover:bg-zinc-100 active:scale-95"
         >
-            <p className="truncate text-[10px] leading-tight font-semibold">{entry.patientName}</p>
-            <p className="truncate text-[9px] leading-tight opacity-75">{entry.categoryLabel}</p>
+            <div className="flex items-center gap-1">
+                <RotateCcwIcon className={cn('size-2.5 shrink-0', returnColor(entry.category))} />
+                <p className="truncate text-[10px] leading-tight">{entry.patientName}</p>
+            </div>
+            <p className="truncate text-[9px] leading-tight">Retorno · {entry.categoryLabel}</p>
         </Link>
     );
 }
