@@ -9,7 +9,7 @@ use laravel::time::{Timestamp, civil};
 
 fn mcp_app() -> Application {
     app::testing::configure()
-        .with_envs([("MCP_ENABLED", "true"), ("APP_URL", "https://visocare.test")])
+        .with_env("APP_URL", "https://visocare.test")
         .create()
 }
 
@@ -90,7 +90,7 @@ async fn a_search_ignores_accents_and_tells_namesakes_apart(app: Application) ->
     let response = call(&app, &token, "search_patients", json!({ "name": "souza camila" })).await;
 
     response
-        .assert_json_path("result.structuredContent.more_matched", false)
+        .assert_json_path("result.structuredContent.total", 2)
         .assert_json_path("result.structuredContent.patients.0.patient_id", first.id)
         .assert_json_path("result.structuredContent.patients.0.phone_hint", "(31) 9****-4321")
         .assert_json_path(
@@ -117,25 +117,53 @@ async fn a_search_ignores_accents_and_tells_namesakes_apart(app: Application) ->
 }
 
 #[laravel::test(app = mcp_app)]
-async fn a_search_needs_a_name_and_lists_twenty_patients_at_most(app: Application) -> laravel::Result<()> {
+async fn patients_are_listed_twenty_to_a_page(app: Application) -> laravel::Result<()> {
     let (user, token) = professional(&app).await?;
     for number in 0..21 {
         create!(Patient::factory() { user: &user, name: format!("Ana {number:02}") }).await?;
     }
+    create!(Patient::factory() { user: &user, name: "Ágata Reis" }).await?;
+    create!(Patient::factory().archived() { user: &user }).await?;
+    Patient::factory().create().await?;
 
-    refused_with(
-        &call(&app, &token, "search_patients", json!({ "name": " a " })).await,
-        "name_too_short",
-    )
-    .await?;
-
-    let body = call(&app, &token, "search_patients", json!({ "name": "ana" }))
+    call(&app, &token, "search_patients", json!({}))
         .await
-        .json();
-    let found = &body["result"]["structuredContent"];
+        .assert_json_path("result.structuredContent.total", 22)
+        .assert_json_path("result.structuredContent.page", 1)
+        .assert_json_path("result.structuredContent.pages", 2)
+        .assert_json_path("result.structuredContent.patients.0.name", "Ágata Reis")
+        .assert_json_count_at("result.structuredContent.patients", 20);
+    assert_eq!(last_call().await?.patient_count, Some(20));
 
-    assert_eq!(found["patients"].as_array().map(Vec::len), Some(20));
-    assert_eq!(found["more_matched"], true);
+    call(&app, &token, "search_patients", json!({ "page": 2 }))
+        .await
+        .assert_json_path("result.structuredContent.patients.1.name", "Ana 20")
+        .assert_json_count_at("result.structuredContent.patients", 2);
+
+    call(&app, &token, "search_patients", json!({ "name": "ana", "page": 2 }))
+        .await
+        .assert_json_path("result.structuredContent.total", 21)
+        .assert_json_count_at("result.structuredContent.patients", 1);
+
+    call(&app, &token, "search_patients", json!({ "page": 3 }))
+        .await
+        .assert_json_path("result.structuredContent.total", 22)
+        .assert_json_count_at("result.structuredContent.patients", 0);
+
+    Ok(())
+}
+
+#[laravel::test(app = mcp_app)]
+async fn a_search_that_makes_no_sense_is_refused(app: Application) -> laravel::Result<()> {
+    let (_, token) = professional(&app).await?;
+
+    for (arguments, code) in [
+        (json!({ "name": " a " }), "name_too_short"),
+        (json!({ "page": 0 }), "invalid_page"),
+        (json!({ "page": i64::MIN }), "invalid_page"),
+    ] {
+        refused_with(&call(&app, &token, "search_patients", arguments).await, code).await?;
+    }
 
     Ok(())
 }

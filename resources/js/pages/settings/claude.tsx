@@ -27,7 +27,7 @@ export interface ClaudeState {
 const ghostButton =
     'rounded-xl px-4 py-2.5 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 disabled:opacity-60';
 
-/** The tokens a professional connects Claude to their account with. */
+/** The access keys a professional connects Claude, or another AI app, to their account with. */
 export function ClaudeSection({ state }: { state: ClaudeState }) {
     const [creating, setCreating] = useState(false);
     const [revoking, setRevoking] = useState<Token | null>(null);
@@ -39,9 +39,9 @@ export function ClaudeSection({ state }: { state: ClaudeState }) {
     return (
         <div id="claude" className="mt-6 space-y-4 rounded-2xl border border-zinc-100 bg-white p-5 shadow-sm">
             <div>
-                <h2 className="font-serif text-base font-semibold text-charcoal">Claude</h2>
+                <h2 className="font-serif text-base font-semibold text-charcoal">Claude e outros assistentes de IA</h2>
                 <p className="mt-0.5 text-xs text-zinc-400">
-                    Conecte o Claude Code à sua conta com um token de acesso.
+                    Peça em uma conversa para ver a agenda, marcar visitas e cadastrar pacientes.
                 </p>
             </div>
 
@@ -53,7 +53,7 @@ export function ClaudeSection({ state }: { state: ClaudeState }) {
                                 <p className="flex flex-wrap items-center gap-2 font-medium break-words text-zinc-700">
                                     {token.name}
                                     <Badge color={token.canWrite ? 'amber' : 'zinc'}>
-                                        {token.canWrite ? 'Leitura e escrita' : 'Somente leitura'}
+                                        {token.canWrite ? 'Consulta e cadastra' : 'Só consulta'}
                                     </Badge>
                                     {token.expired && <Badge color="rose">Expirado</Badge>}
                                 </p>
@@ -66,10 +66,10 @@ export function ClaudeSection({ state }: { state: ClaudeState }) {
                             <button
                                 type="button"
                                 onClick={() => setRevoking(token)}
-                                aria-label={`Revogar o token ${token.name}`}
+                                aria-label={`Desconectar ${token.name}`}
                                 className={ghostButton}
                             >
-                                Revogar
+                                Desconectar
                             </button>
                         </li>
                     ))}
@@ -78,17 +78,18 @@ export function ClaudeSection({ state }: { state: ClaudeState }) {
 
             {state.available && (
                 <>
-                    <PrimaryButton onClick={() => setCreating(true)}>Criar token</PrimaryButton>
+                    <PrimaryButton onClick={() => setCreating(true)}>Conectar assistente</PrimaryButton>
 
                     <p className="text-xs text-zinc-500">
-                        O que o Claude consulta no VisoCare é enviado à Anthropic, empresa responsável pelo Claude. Quem
-                        tiver o token age em seu nome: não o compartilhe e revogue-o se perder o computador.
+                        O que o assistente consulta no VisoCare, inclusive dados de pacientes, é enviado à empresa
+                        responsável por ele, como a Anthropic (Claude) ou a OpenAI (Codex). Se perder o computador ou o
+                        celular, desconecte-o aqui.
                     </p>
                 </>
             )}
 
             <Dialog open={creating} onOpenChange={setCreating}>
-                <DialogContent className="max-w-lg">
+                <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-lg overflow-y-auto rounded-2xl p-5 sm:w-full sm:p-6">
                     <NewToken state={state} onClose={() => setCreating(false)} />
                 </DialogContent>
             </Dialog>
@@ -135,17 +136,18 @@ function NewToken({ state, onClose }: { state: ClaudeState; onClose: () => void 
 
     return (
         <form onSubmit={submit} className="space-y-6">
-            <Heading title="Criar token">
-                O token vale por {state.validForDays} dias. Você pode revogá-lo a qualquer momento.
+            <Heading title="Conectar assistente">
+                Primeiro criamos uma chave de acesso, que vale por {state.validForDays} dias. Depois mostramos onde
+                colá-la. Você pode desconectar a qualquer momento.
             </Heading>
 
             <Field>
-                <Label htmlFor="mcp-token-name">Nome</Label>
+                <Label htmlFor="mcp-token-name">Nome da conexão</Label>
                 <Input
                     id="mcp-token-name"
                     value={data.name}
                     onChange={(event) => setData('name', event.target.value)}
-                    placeholder="Ex.: MacBook do consultório"
+                    placeholder="Ex.: Claude do consultório"
                     maxLength={100}
                     invalid={!!errors.name}
                     required
@@ -154,19 +156,19 @@ function NewToken({ state, onClose }: { state: ClaudeState; onClose: () => void 
             </Field>
 
             <Field>
-                <Label htmlFor="mcp-token-access">Acesso</Label>
+                <Label htmlFor="mcp-token-access">O que ele pode fazer</Label>
                 <Select
                     id="mcp-token-access"
                     value={data.can_write ? 'write' : 'read'}
                     onChange={(event) => setData('can_write', event.target.value === 'write')}
                 >
-                    <option value="read">Somente leitura</option>
-                    <option value="write">Leitura e escrita</option>
+                    <option value="read">Só consultar</option>
+                    <option value="write">Consultar, marcar e cadastrar</option>
                 </Select>
             </Field>
 
             <Field>
-                <Label htmlFor="mcp-token-password">Sua senha</Label>
+                <Label htmlFor="mcp-token-password">Sua senha do VisoCare</Label>
                 <PasswordInput
                     id="mcp-token-password"
                     value={data.password}
@@ -178,35 +180,197 @@ function NewToken({ state, onClose }: { state: ClaudeState; onClose: () => void 
                 <FieldError>{errors.password}</FieldError>
             </Field>
 
-            {failed && <FieldError>Não foi possível criar o token. Aguarde um minuto e tente novamente.</FieldError>}
+            {failed && <FieldError>Não foi possível criar a chave. Aguarde um minuto e tente novamente.</FieldError>}
 
             <div className="flex justify-end gap-2">
                 <button type="button" onClick={onClose} className={ghostButton}>
                     Cancelar
                 </button>
                 <PrimaryButton type="submit" disabled={processing}>
-                    Criar token
+                    Continuar
                 </PrimaryButton>
             </div>
         </form>
     );
 }
 
+const apps = [
+    { id: 'claude', label: 'Claude' },
+    { id: 'agent', label: 'Claude Code ou Codex' },
+    { id: 'other', label: 'Outro app' },
+] as const;
+
+type App = (typeof apps)[number]['id'];
+
 function IssuedToken({ token, endpoint, onClose }: { token: string; endpoint: string; onClose: () => void }) {
-    const command = `claude mcp add --transport http visocare ${endpoint} --header "Authorization: Bearer ${token}"`;
+    const [app, setApp] = useState<App>('claude');
 
     return (
-        <div className="space-y-6">
-            <Heading title="Token criado">Copie agora: por segurança, o token não será mostrado de novo.</Heading>
+        <div className="min-w-0 space-y-6">
+            <Heading title="Agora, no seu assistente">
+                Siga os passos antes de fechar: por segurança, a chave não será mostrada de novo.
+            </Heading>
 
-            <CopyBlock label="Comando para o Claude Code" value={command} />
-            <CopyBlock label="Somente o token" value={token} />
+            <fieldset>
+                <legend className="mb-2 text-sm font-medium text-zinc-800">Qual aplicativo você usa?</legend>
+                <div className="flex flex-wrap gap-2">
+                    {apps.map(({ id, label }) => (
+                        <label
+                            key={id}
+                            className="cursor-pointer rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-medium text-zinc-600 transition-colors has-checked:border-deep-rose has-checked:bg-deep-rose has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-deep-rose has-focus-visible:ring-offset-2"
+                        >
+                            <input
+                                type="radio"
+                                name="mcp-app"
+                                value={id}
+                                checked={app === id}
+                                onChange={() => setApp(id)}
+                                className="sr-only"
+                            />
+                            {label}
+                        </label>
+                    ))}
+                </div>
+            </fieldset>
+
+            {app === 'claude' && <ClaudeSteps token={token} endpoint={endpoint} />}
+            {app === 'agent' && <AgentSteps token={token} endpoint={endpoint} />}
+            {app === 'other' && <OtherSteps token={token} endpoint={endpoint} />}
 
             <div className="flex justify-end">
-                <PrimaryButton onClick={onClose}>Já copiei</PrimaryButton>
+                <PrimaryButton onClick={onClose}>Concluir</PrimaryButton>
             </div>
         </div>
     );
+}
+
+interface Connection {
+    token: string;
+    endpoint: string;
+}
+
+/** Claude's own connector form, whose connection follows the account to every device. */
+function ClaudeSteps({ token, endpoint }: Connection) {
+    return (
+        <div className="space-y-4">
+            <p className="text-sm text-zinc-500">
+                Vale para o site, o computador e o celular. Os nomes entre aspas podem aparecer traduzidos.
+            </p>
+
+            {!endpoint.startsWith('https://') && (
+                <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
+                    Este VisoCare está em um endereço local, que o Claude não alcança pela internet. Aqui, use a opção
+                    Claude Code ou Codex.
+                </p>
+            )}
+
+            <Steps>
+                <li>
+                    Abra os{' '}
+                    <a
+                        href="https://claude.ai/customize/connectors"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-medium text-deep-rose underline"
+                    >
+                        conectores do Claude
+                    </a>{' '}
+                    e entre na sua conta.
+                </li>
+                <li>Clique em &quot;+ Add&quot; e em &quot;Add custom connector&quot;.</li>
+                <li>
+                    Dê o nome VisoCare, cole este endereço e clique em &quot;Continue&quot;.
+                    <CopyBlock label="Endereço" value={endpoint} />
+                </li>
+                <li>
+                    Em &quot;Sign-in method&quot;, escolha &quot;API key&quot; e cole a chave.
+                    <CopyBlock label="Chave de acesso" value={token} />
+                </li>
+                <li>Em &quot;Send as&quot;, escolha &quot;Authorization: Bearer&quot; e clique em &quot;Add&quot;.</li>
+                <TryIt />
+            </Steps>
+
+            <p className="text-xs text-zinc-500">
+                Use sua conta pessoal do Claude. Em uma conta de equipe, todos os membros agiriam em seu nome.
+            </p>
+        </div>
+    );
+}
+
+/** These apps can edit their own settings, so the professional only pastes a request. */
+function AgentSteps({ token, endpoint }: Connection) {
+    const message = `Conecte o VisoCare a este aplicativo para mim. Não sou da área técnica, então faça a configuração e me explique só o que eu preciso clicar.
+
+É um servidor MCP remoto:
+- Nome: visocare
+- Tipo: HTTP (streamable HTTP)
+- Endereço: ${endpoint}
+- Cabeçalho: Authorization: Bearer ${token}
+
+Salve na configuração do meu usuário, para valer em todas as conversas. No Claude Code, use o escopo "user". No Codex, use http_headers em ~/.codex/config.toml. Mantenha os outros servidores que já existirem, não salve a chave em nenhum outro arquivo e não a repita na resposta. No fim, diga como reiniciar o aplicativo.`;
+
+    return (
+        <Steps>
+            <li>
+                Copie esta mensagem.
+                <CopyBlock label="Mensagem pronta" value={message} />
+            </li>
+            <li>Cole em uma conversa nova do aplicativo e envie.</li>
+            <li>Se ele pedir permissão para alterar a configuração, autorize.</li>
+            <li>Feche o aplicativo e abra de novo.</li>
+            <TryIt />
+        </Steps>
+    );
+}
+
+function OtherSteps({ token, endpoint }: Connection) {
+    const command = `claude mcp add --scope user --transport http visocare ${endpoint} --header "Authorization: Bearer ${token}"`;
+
+    return (
+        <div className="space-y-4">
+            <Steps>
+                <li>
+                    Nas configurações do aplicativo, procure por &quot;MCP&quot;, &quot;Conectores&quot; ou
+                    &quot;Integrações&quot; e adicione um servidor. Se pedir o tipo, escolha HTTP.
+                </li>
+                <li>
+                    Cole o endereço.
+                    <CopyBlock label="Endereço" value={endpoint} />
+                </li>
+                <li>
+                    Se houver um campo para chave ou &quot;Bearer token&quot;, cole a chave.
+                    <CopyBlock label="Chave de acesso" value={token} />
+                </li>
+                <li>
+                    Se ele pedir um cabeçalho (&quot;header&quot;), use o nome Authorization e este valor.
+                    <CopyBlock label="Valor do cabeçalho" value={`Bearer ${token}`} />
+                </li>
+                <TryIt />
+            </Steps>
+
+            <p className="text-xs text-zinc-500">
+                O aplicativo precisa aceitar servidores MCP com chave de acesso. Os que só aceitam login (OAuth) ainda
+                não funcionam.
+            </p>
+
+            <details className="text-sm text-zinc-500">
+                <summary className="cursor-pointer">Prefere usar o terminal?</summary>
+                <CopyBlock label="Comando para o Claude Code" value={command} />
+            </details>
+        </div>
+    );
+}
+
+function Steps({ children }: { children: ReactNode }) {
+    return (
+        <ol className="list-decimal space-y-4 pl-5 text-sm text-zinc-700 marker:font-medium marker:text-deep-rose">
+            {children}
+        </ol>
+    );
+}
+
+function TryIt() {
+    return <li>Para testar, peça em uma conversa: &quot;Mostre minha agenda de hoje no VisoCare&quot;.</li>;
 }
 
 function CopyBlock({ label, value }: { label: string; value: string }) {
@@ -222,16 +386,18 @@ function CopyBlock({ label, value }: { label: string; value: string }) {
     }
 
     return (
-        <div className="space-y-2">
+        <div className="mt-1 space-y-1">
             <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-medium text-zinc-800">{label}</p>
+                <p className="text-xs font-medium text-zinc-800">{label}</p>
                 <button type="button" onClick={copy} aria-label={`Copiar: ${label}`} className={ghostButton}>
                     <span aria-live="polite">
                         {status === 'copied' ? 'Copiado' : status === 'failed' ? 'Selecione e copie' : 'Copiar'}
                     </span>
                 </button>
             </div>
-            <code className="block rounded-lg bg-zinc-100 p-3 text-xs break-all text-zinc-700 select-all">{value}</code>
+            <code className="block rounded-lg bg-zinc-100 p-3 max-h-40 overflow-y-auto text-xs wrap-anywhere whitespace-pre-wrap text-zinc-700 select-all">
+                {value}
+            </code>
         </div>
     );
 }
@@ -251,9 +417,9 @@ function RevokeToken({ token, onClose }: { token: Token; onClose: () => void }) 
 
     return (
         <div className="space-y-6">
-            <Heading title="Revogar token?">
-                O Claude deixa de acessar sua conta com o token &quot;{token.name}&quot; imediatamente. Não é possível
-                desfazer.
+            <Heading title="Desconectar assistente?">
+                &quot;{token.name}&quot; deixa de acessar sua conta imediatamente. Para voltar a usar, será preciso
+                conectar de novo.
             </Heading>
 
             <div className="flex justify-end gap-2">
@@ -261,7 +427,7 @@ function RevokeToken({ token, onClose }: { token: Token; onClose: () => void }) 
                     Cancelar
                 </button>
                 <button type="button" onClick={revoke} disabled={processing} className={dangerButton}>
-                    Revogar
+                    Desconectar
                 </button>
             </div>
         </div>

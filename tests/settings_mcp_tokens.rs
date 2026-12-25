@@ -2,11 +2,11 @@ use app::models::{McpScope, McpToken, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
-fn mcp_app() -> Application {
-    app::testing::configure().with_env("MCP_ENABLED", "true").create()
+fn app_without_mcp() -> Application {
+    app::testing::configure().with_env("MCP_ENABLED", "false").create()
 }
 
-#[laravel::test(app = mcp_app)]
+#[laravel::test]
 async fn a_new_token_is_shown_once_and_stored_only_as_a_hash(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
 
@@ -42,7 +42,7 @@ async fn a_new_token_is_shown_once_and_stored_only_as_a_hash(app: Application) -
     Ok(())
 }
 
-#[laravel::test(app = mcp_app)]
+#[laravel::test]
 async fn write_access_has_to_be_asked_for(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
 
@@ -57,7 +57,7 @@ async fn write_access_has_to_be_asked_for(app: Application) -> laravel::Result<(
     Ok(())
 }
 
-#[laravel::test(app = mcp_app)]
+#[laravel::test]
 async fn creating_a_token_needs_a_name_and_the_right_password(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
 
@@ -72,7 +72,7 @@ async fn creating_a_token_needs_a_name_and_the_right_password(app: Application) 
     Ok(())
 }
 
-#[laravel::test(app = mcp_app)]
+#[laravel::test]
 async fn a_professional_revokes_only_their_own_tokens(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let own = create!(McpToken::factory() { user: &user }).await?;
@@ -100,7 +100,7 @@ async fn a_professional_revokes_only_their_own_tokens(app: Application) -> larav
     Ok(())
 }
 
-#[laravel::test]
+#[laravel::test(app = app_without_mcp)]
 async fn no_token_is_issued_while_the_feature_is_off(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
 

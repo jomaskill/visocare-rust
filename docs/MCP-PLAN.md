@@ -41,8 +41,8 @@ Claude Code --HTTPS + bearer token--> POST /mcp --> token guard --> rmcp tools -
   restores the request's context and turns a panic into an error. Every tool
   goes through it.
 - **Host check:** `rmcp` accepts only the host in `APP_URL` and loopback ones.
-- **Off by default:** the route and the Settings section exist only where
-  `MCP_ENABLED=true`. Turn it on in production after the privacy review.
+- **On by default:** `MCP_ENABLED=false` removes the route and the Settings
+  section. Nothing reaches Claude until a professional creates a token.
 - **Shared rules:** booking, patient and procedure rules live in HTTP handlers
   that return redirects. Move them to `src/actions/` as each tool needs them,
   so the web pages and MCP follow the same rules.
@@ -55,6 +55,16 @@ Claude Code --HTTPS + bearer token--> POST /mcp --> token guard --> rmcp tools -
   `disabled_at` set on every call.
 - The user always comes from the token, never from tool input. Every query is
   limited to that user's records.
+- Settings calls a token a "chave de acesso" and shows where to paste it, so
+  connecting needs no terminal:
+  - **Claude app:** its
+    [custom connector form](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
+    takes the address and the token as an API key. It needs a public HTTPS
+    address. On a team account every member would share the token, so the steps
+    ask for a personal one.
+  - **Claude Code and Codex:** a ready-made message that asks the app to add the
+    server to its own settings. The token passes through that chat.
+  - **Other apps:** the address, the token and the header value.
 - OAuth sign-in is out of v1: it means building an authorization server.
 
 ```bash
@@ -65,7 +75,7 @@ claude mcp add --transport http visocare https://YOUR-DOMAIN/mcp --header "Autho
 
 | Tool | Kind | Does |
 | --- | --- | --- |
-| `search_patients` | read | Finds the user's active patients by name, with enough detail to tell namesakes apart |
+| `search_patients` | read | Finds the user's active patients by name, with enough detail to tell namesakes apart; without a name, lists them all |
 | `get_agenda` | read | Visits between two dates, with expected returns and unlinked Google events listed separately; marks patients with pending terms |
 | `get_patient_documents` | read | Each document as signed, pending or missing data |
 | `create_patient` | write | Creates a patient; warns first when a similar name exists |
@@ -79,7 +89,9 @@ claude mcp add --transport http visocare https://YOUR-DOMAIN/mcp --header "Autho
 
 - **Search:** names match without accents or capitals. Namesakes are told apart
   by a masked phone, the last procedure and the next visit; birth dates stay
-  out, since they help open a signing link.
+  out, since they help open a signing link. Without a name the search lists every
+  active patient, 20 to a page with the total, so Claude has no reason to guess
+  at names.
 - **Dates:** tools take explicit dates in the clinic's timezone and answer with
   the weekday, so "sexta-feira" is checked before anything is saved.
 - **Booking:** a clash or a pending term warns and never blocks. The booking
