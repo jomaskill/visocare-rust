@@ -55,6 +55,16 @@ Claude Code --HTTPS + bearer token--> POST /mcp --> token guard --> rmcp tools -
   `disabled_at` set on every call.
 - The user always comes from the token, never from tool input. Every query is
   limited to that user's records.
+- Settings calls a token a "chave de acesso" and shows where to paste it, so
+  connecting needs no terminal:
+  - **Claude app:** its
+    [custom connector form](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
+    takes the address and the token as an API key. It needs a public HTTPS
+    address. On a team account every member would share the token, so the steps
+    ask for a personal one.
+  - **Claude Code and Codex:** a ready-made message that asks the app to add the
+    server to its own settings. The token passes through that chat.
+  - **Other apps:** the address, the token and the header value.
 - OAuth sign-in is out of v1: it means building an authorization server.
 
 ```bash

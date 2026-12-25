@@ -1,4 +1,5 @@
-//! The Claude section: the tokens a professional connects Claude with.
+//! The assistants section: the tokens a professional connects Claude, or
+//! another AI app, with.
 
 use laravel::auth::Authenticated;
 use laravel::hash::Password;
@@ -16,7 +17,7 @@ use crate::support::legal_time;
 #[validate(authenticated)]
 pub struct NewMcpToken {
     #[validate(
-        required.message("Dê um nome ao token."),
+        required.message("Dê um nome à conexão."),
         max_length(100).message("O nome não deve conter mais de :max caracteres."),
     )]
     pub name: String,
@@ -95,7 +96,7 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, mut mcp_token: Mc
         .await?;
     }
 
-    inertia::flash("toast", "Token revogado. O Claude não acessa mais sua conta com ele.")?;
+    inertia::flash("toast", "Assistente desconectado. Ele não acessa mais sua conta.")?;
 
     Ok(Redirect::back())
 }
