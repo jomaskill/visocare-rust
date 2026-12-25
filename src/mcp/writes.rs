@@ -13,10 +13,12 @@ const SHORTEST_KEY: usize = 16;
 pub struct Write<'a> {
     server: &'a VisoCare,
     tool: &'a str,
-    /// Hashed, as Claude could put a patient's name in a key.
-    request_key: String,
+    /// Hashed, as Claude could put a patient's name in a key. A change that
+    /// comes to the same thing when repeated needs none.
+    request_key: Option<String>,
     record_type: &'static str,
-    patient_id: i64,
+    /// `None` while the patient is what the write creates.
+    patient_id: Option<i64>,
     earlier: Option<i64>,
 }
 
@@ -41,7 +43,7 @@ impl VisoCare {
         tool: &'a str,
         request_key: &str,
         record_type: &'static str,
-        patient_id: i64,
+        patient_id: Option<i64>,
     ) -> Result<Write<'a>, ToolError> {
         if request_key.trim().len() < SHORTEST_KEY {
             return Err(ToolError::refused(
@@ -53,15 +55,32 @@ impl VisoCare {
         let mut write = Write {
             server: self,
             tool,
-            request_key: hex::encode(Sha256::digest(request_key.trim())),
+            request_key: Some(hex::encode(Sha256::digest(request_key.trim()))),
             record_type,
             patient_id,
             earlier: None,
         };
         write.earlier = write.find_earlier().await?;
-        self.concerns(Subject::Patient(patient_id));
+
+        if let Some(id) = patient_id {
+            self.concerns(Subject::Patient(id));
+        }
 
         Ok(write)
+    }
+
+    /// A change to the patient's own record that is safe to repeat.
+    pub(super) fn change<'a>(&'a self, tool: &'a str, record_type: &'static str, patient_id: i64) -> Write<'a> {
+        self.concerns(Subject::Patient(patient_id));
+
+        Write {
+            server: self,
+            tool,
+            request_key: None,
+            record_type,
+            patient_id: Some(patient_id),
+            earlier: None,
+        }
     }
 }
 
@@ -79,6 +98,10 @@ impl Write<'_> {
             return Ok(Written::Before(id));
         }
 
+        // On the heap, as a record saved through transactions of its own would
+        // otherwise overflow the worker thread's stack and abort the server.
+        let record = Box::pin(record);
+
         let saved = db::transaction(async |_| {
             let id = record.await?;
 
@@ -90,7 +113,8 @@ impl Write<'_> {
                     record: Some(Record {
                         kind: self.record_type,
                         id,
-                        request_key: &self.request_key,
+                        patient_id: self.patient_id.unwrap_or(id),
+                        request_key: self.request_key.as_deref(),
                     }),
                 })
                 .await?;
@@ -125,9 +149,12 @@ impl Write<'_> {
     }
 
     async fn find_earlier(&self) -> Result<Option<i64>, ToolError> {
+        let Some(request_key) = &self.request_key else {
+            return Ok(None);
+        };
         let Some(call) = McpCall::query()
             .filter(McpCall::user_id.eq(self.server.caller.user.id))
-            .filter(McpCall::request_key.eq(&self.request_key))
+            .filter(McpCall::request_key.eq(request_key))
             .first()
             .await?
         else {
@@ -135,7 +162,9 @@ impl Write<'_> {
         };
 
         // The record may be gone since, or belong to another tool or patient.
-        let same = call.record_type.as_deref() == Some(self.record_type) && call.patient_id == Some(self.patient_id);
+        let same = call.record_type.as_deref() == Some(self.record_type)
+            && call.patient_id.is_some()
+            && self.patient_id.is_none_or(|id| call.patient_id == Some(id));
 
         match call.record_id.filter(|_| same) {
             Some(id) => Ok(Some(id)),

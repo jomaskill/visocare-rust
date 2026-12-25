@@ -6,6 +6,7 @@ use rmcp::schemars::{self, JsonSchema};
 use serde::{Deserialize, Serialize};
 
 use super::error::ToolError;
+use super::patients;
 use crate::http::handlers::dashboard;
 use crate::models::{Appointment, Patient, User};
 use crate::support::legal_time::TIMEZONE;
@@ -201,6 +202,22 @@ fn status(appointment: &Appointment) -> &'static str {
 pub fn date(value: &str) -> Result<civil::Date, ToolError> {
     civil::Date::strptime("%Y-%m-%d", value)
         .map_err(|_| ToolError::refused("invalid_date", "Write each date as YYYY-MM-DD."))
+}
+
+/// A date Claude worked out, provided it falls on the weekday the
+/// professional meant.
+pub fn date_on(value: &str, weekday: &str) -> Result<civil::Date, ToolError> {
+    let day = date(value)?;
+    let stem = |name: &str| patients::folded(name.trim()).trim_end_matches("-feira").to_owned();
+
+    if stem(weekday) == stem(scheduling::weekday_name(day)) {
+        return Ok(day);
+    }
+
+    Err(ToolError::refused(
+        "weekday_mismatch",
+        "This date does not fall on that day of the week. Work the date out again from today's in get_agenda.",
+    ))
 }
 
 pub fn clock(moment: Timestamp) -> laravel::Result<String> {

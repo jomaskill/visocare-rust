@@ -2,7 +2,22 @@ use laravel::db;
 use laravel::model::{create, update};
 use laravel::time::Timestamp;
 
+use crate::http::handlers::patients::PatientDetails;
 use crate::models::{Patient, PatientContact, PatientFollowUpStatus, User};
+use crate::support::address::Uf;
+
+pub async fn register(user: &User, details: PatientDetails) -> laravel::Result<Patient> {
+    let slug = Patient::unique_slug(&details.name, user, None).await?;
+    let uf = details.uf.map(Uf::code);
+
+    create!(Patient {
+        user: user,
+        slug: slug,
+        uf: uf,
+        ..details
+    })
+    .await
+}
 
 /// Logs that the clinic reached out, and moves the patient to waiting for
 /// their reply.

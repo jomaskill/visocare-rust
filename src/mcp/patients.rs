@@ -104,6 +104,21 @@ pub async fn owned(user: &User, patient_id: i64) -> Result<Patient, ToolError> {
         })
 }
 
+/// The professional's patient, provided the name Claude sends is theirs. The
+/// name is also what lets the professional read whom a write is about.
+pub async fn named(user: &User, patient_id: i64, name: &str) -> Result<Patient, ToolError> {
+    let patient = owned(user, patient_id).await?;
+
+    if folded(patient.name.trim()) != folded(name.trim()) {
+        return Err(ToolError::refused(
+            "patient_mismatch",
+            "This id belongs to a patient with another name. Find the patient again with search_patients.",
+        ));
+    }
+
+    Ok(patient)
+}
+
 async fn last_procedures(patient_ids: &[i64]) -> laravel::Result<HashMap<i64, LastProcedure>> {
     let procedures = Procedure::query()
         .filter(Procedure::patient_id.is_in(patient_ids))
@@ -142,7 +157,7 @@ async fn next_visits(user: &User, patient_ids: &[i64]) -> laravel::Result<HashMa
         .collect())
 }
 
-fn words(name: &str) -> Vec<String> {
+pub fn words(name: &str) -> Vec<String> {
     folded(name).split_whitespace().map(str::to_owned).collect()
 }
 
