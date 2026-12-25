@@ -1,8 +1,10 @@
 use laravel::prelude::*;
+use rmcp::schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// The 27 federative units, stored by their two-letter code.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum, JsonSchema)]
+#[schemars(crate = "rmcp::schemars")]
 #[serde(rename_all = "UPPERCASE")]
 pub enum Uf {
     Ac,

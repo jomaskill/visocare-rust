@@ -71,8 +71,7 @@ pub struct Clash {
 pub async fn book(server: &VisoCare, tool: &str, request: BookAppointment) -> Result<BookedVisit, ToolError> {
     let user = &server.caller.user;
 
-    let day = agenda::date(&request.date)?;
-    check_weekday(day, &request.weekday)?;
+    let day = agenda::date_on(&request.date, &request.weekday)?;
     let starts_at = starts_at(day, request.time.as_deref())?;
 
     if !Appointment::DURATIONS.contains(&request.duration_minutes) {
@@ -82,17 +81,9 @@ pub async fn book(server: &VisoCare, tool: &str, request: BookAppointment) -> Re
         ));
     }
 
-    let patient = patients::owned(user, request.patient_id).await?;
-
-    if patients::folded(patient.name.trim()) != patients::folded(request.patient_name.trim()) {
-        return Err(ToolError::refused(
-            "patient_mismatch",
-            "This id belongs to a patient with another name. Find the patient again with search_patients.",
-        ));
-    }
-
+    let patient = patients::named(user, request.patient_id, &request.patient_name).await?;
     let write = server
-        .write(tool, &request.request_key, RECORD_TYPE, patient.id)
+        .write(tool, &request.request_key, RECORD_TYPE, Some(patient.id))
         .await?;
 
     let clash = match starts_at {
@@ -144,19 +135,6 @@ pub async fn book(server: &VisoCare, tool: &str, request: BookAppointment) -> Re
         clash,
         pending_terms,
     })
-}
-
-fn check_weekday(day: civil::Date, weekday: &str) -> Result<(), ToolError> {
-    let stem = |name: &str| patients::folded(name.trim()).trim_end_matches("-feira").to_owned();
-
-    if stem(weekday) == stem(scheduling::weekday_name(day)) {
-        return Ok(());
-    }
-
-    Err(ToolError::refused(
-        "weekday_mismatch",
-        "This date does not fall on that day of the week. Work the date out again from today's in get_agenda.",
-    ))
 }
 
 fn starts_at(day: civil::Date, time: Option<&str>) -> Result<Option<Timestamp>, ToolError> {

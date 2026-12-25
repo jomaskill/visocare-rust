@@ -1,21 +1,19 @@
 use laravel::auth::Authenticated;
-use laravel::db;
 use laravel::head::{self, Head};
 use laravel::http::UploadedFile;
 use laravel::inertia::{self, Page, props};
-use laravel::model::{create, update};
+use laravel::model::update;
 use laravel::prelude::*;
 use laravel::time::civil;
 use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::actions::scheduling;
+use crate::actions::procedures::{self, Performed};
 use crate::http::handlers::patients;
 use crate::http::handlers::patients::photos;
 use crate::models::{
-    Appointment, Patient, PatientFollowUpStatus, PaymentMethod, PhotoLabel, Procedure, ProcedureCategory,
-    ProcedurePhoto, User,
+    Appointment, Patient, PaymentMethod, PhotoLabel, Procedure, ProcedureCategory, ProcedurePhoto, User,
 };
 use crate::support::returns::ReturnIntervals;
 use crate::support::{dates, face_markers, legal_time, money, procedure_agreements, storage};
@@ -129,9 +127,7 @@ async fn expected_return(user_id: i64, preview: ReturnPreview) -> laravel::Resul
         .map(dates::spelled_out))
 }
 
-/// Recording a procedure starts the patient's follow-up cycle over and puts
-/// it on the agenda, at the visit it came from or as a walk-in. Photos
-/// are stored after the procedure exists; one that fails is logged and
+/// Photos are stored after the procedure exists; one that fails is logged and
 /// skipped, as on the Livewire page.
 pub async fn store(
     Authenticated(user): Authenticated<User>,
@@ -141,37 +137,23 @@ pub async fn store(
     laravel::abort_unless(patient.is_active_for(&user), 404)?;
 
     let price = price_in_cents(input.price.as_deref())?;
-    let title = input
-        .title
-        .map(|title| title.trim().to_string())
-        .filter(|title| !title.is_empty())
-        .unwrap_or_else(|| input.category.label().to_string());
-
     let markers = input.markers.as_deref().map(|text| marking(text, None, &[]));
 
-    let procedure = db::transaction(async |_| {
-        let procedure = create!(Procedure {
-            patient: &patient,
-            title: title,
+    let (procedure, _) = procedures::record(
+        &user,
+        &mut patient,
+        Performed {
+            title: input.title,
             category: input.category,
+            performed_on: input.procedure_date,
             description: input.description,
-            price: price,
+            price,
             payment_method: input.payment_method,
-            paid_at: input.paid.then(laravel::now),
-            procedure_date: input.procedure_date,
-            markers: markers,
-        })
-        .await?;
-
-        update!(patient {
-            follow_up_status: PatientFollowUpStatus::AContatar
-        })
-        .await?;
-
-        scheduling::link_procedure(&procedure, &patient, input.appointment_id, &user).await?;
-
-        Ok(procedure)
-    })
+            paid: input.paid,
+            markers,
+            appointment_id: input.appointment_id,
+        },
+    )
     .await?;
 
     if let Some(photos) = &input.photos {

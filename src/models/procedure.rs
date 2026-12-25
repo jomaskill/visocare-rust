@@ -135,7 +135,8 @@ impl ProcedureCategory {
 }
 
 /// How the money for a procedure arrived. Display-only.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum, JsonSchema)]
+#[schemars(crate = "rmcp::schemars")]
 pub enum PaymentMethod {
     #[serde(rename = "pix")]
     Pix,

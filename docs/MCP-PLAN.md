@@ -4,7 +4,7 @@ Let a professional connect Claude Code to their VisoCare account and work in
 plain language: add patients, record procedures, send signing links, read the
 agenda and book visits.
 
-Status: v1 steps 1 to 4 are built. Everything up to [Out of v1](#out-of-v1) is
+Status: v1 steps 1 to 5 are built. Everything up to [Out of v1](#out-of-v1) is
 v1; [v2](#v2-treatment-plans) adds treatment plans with facial markings.
 
 ## Flows v1 must support
@@ -87,8 +87,16 @@ claude mcp add --transport http visocare https://YOUR-DOMAIN/mcp --header "Autho
   `book_appointment` also takes the patient's name and the weekday, and refuses
   when either disagrees with the id or the date. The name also lets the
   professional read what Claude Code asks them to approve.
+- **Adding a patient:** refused while a patient with a similar name exists, until
+  the professional says it is somebody else. The same CPF on two patients is not
+  checked, as on the patient form.
+- **Completing a patient:** only fills blank fields. A value that differs from the
+  one on file is refused and has to be changed in VisoCare. It takes no
+  `request_key`, as repeating it changes nothing.
 - **Recording a procedure:** this creates a walk-in visit unless an existing one
-  is passed. Check that day's agenda first, or the visit appears twice.
+  is passed. When the patient has a visit that day with no procedure, the call is
+  refused until Claude passes that visit or the professional says it was another
+  one. A day still to come is refused: that is a booking.
 - **Retries:** a repeated write must not create a second record. See
   `request_key` in [Tables](#tables).
 
@@ -215,7 +223,7 @@ Rules:
   Refused and failed calls leave it null, so they can be tried again. This
   catches a resent call, not Claude making a new call with a new key. The key
   is stored hashed, as Claude could put a name in one, and a key sent again
-  with a different booking is refused.
+  with a different request is refused.
 - **Rejected tokens** have no user, so they go to the application log and the
   rate limiter instead.
 - **Patient erasure** clears `patient_id`. `purge` must also clear
@@ -240,7 +248,7 @@ One PR per step, each on its own branch from `main`.
 2. [x] Access tokens, Settings screen and call log
 3. [x] `search_patients`, `get_agenda` and `get_patient_documents`
 4. [x] `book_appointment`
-5. [ ] `create_patient`, `complete_patient_identity` and `record_procedure`
+5. [x] `create_patient`, `complete_patient_identity` and `record_procedure`
 6. [ ] `create_signing_links` for patient and procedure terms
 7. [ ] `prepare_service_contract` and its link
 

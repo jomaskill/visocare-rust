@@ -7,4 +7,5 @@ pub mod google_calendar_export;
 pub mod google_calendar_import;
 pub mod google_calendar_push;
 pub mod patients;
+pub mod procedures;
 pub mod scheduling;

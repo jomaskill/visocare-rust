@@ -3,13 +3,14 @@ use std::collections::HashSet;
 use laravel::auth::Authenticated;
 use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
-use laravel::model::{create, update};
+use laravel::model::update;
 use laravel::prelude::*;
 use laravel::time::{Dates, Timestamp, Unit, ZonedDateTime, civil};
 use laravel::validation::invalid;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
+use crate::actions::patients as actions;
 use crate::http::handlers::{dashboard, procedure_returns};
 use crate::models::{
     Appointment, Patient, PatientAgreement, PatientAgreementType, PatientContact, PatientFollowUpStatus, PhotoLabel,
@@ -62,6 +63,13 @@ pub struct PatientDetails {
     pub uf: Option<Uf>,
     #[validate(max_length(2000).message("O campo :attribute não deve conter mais de :max caracteres."))]
     pub notes: Option<String>,
+}
+
+impl PatientDetails {
+    /// `before_today` catches the future; this catches typos like 1095.
+    pub fn has_plausible_birth_date(&self) -> bool {
+        self.birth_date.is_none_or(|born| born >= civil::date(1900, 1, 1))
+    }
 }
 
 #[laravel::query]
@@ -518,17 +526,7 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     check_birth_date(&input)?;
 
-    let slug = Patient::unique_slug(&input.name, &user, None).await?;
-
-    let uf = input.uf.map(Uf::code);
-
-    let patient = create!(Patient {
-        user: &user,
-        slug: slug,
-        uf: uf,
-        ..input
-    })
-    .await?;
+    let patient = actions::register(&user, input).await?;
 
     inertia::flash("toast", "Paciente cadastrado!")?;
 
@@ -555,9 +553,8 @@ pub async fn update(
     Ok(Redirect::back())
 }
 
-/// `before_today` catches the future; this catches typos like 1095.
 fn check_birth_date(input: &PatientDetails) -> laravel::Result<()> {
-    if input.birth_date.is_some_and(|born| born < civil::date(1900, 1, 1)) {
+    if !input.has_plausible_birth_date() {
         invalid!(birth_date => "Informe uma data de nascimento válida.");
     }
 
