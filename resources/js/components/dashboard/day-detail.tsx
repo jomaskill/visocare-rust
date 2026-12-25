@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, RotateCcwIcon } from 'lucide-react';
 
 import { AppointmentCard, type AppointmentCardData } from '@/components/scheduling/appointment-card';
 import type { AppointmentFormTarget } from '@/components/scheduling/appointment-form';
@@ -62,13 +62,15 @@ export function DayDetail({
                         <div key={`${item.patientId}-${item.category}`} className="flex items-stretch gap-1">
                             <Link
                                 href={`/patients/${item.patientId}`}
-                                className={cn(
-                                    'flex min-w-0 flex-1 items-center gap-2 rounded-xl px-3 py-2',
-                                    returnColor(item.category),
-                                )}
+                                className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-3 py-2 text-zinc-500 transition-colors hover:bg-zinc-100"
                             >
-                                <span className="flex-1 truncate text-sm font-semibold">{item.patientName}</span>
-                                <span className="shrink-0 text-xs opacity-75">{item.categoryLabel}</span>
+                                <RotateCcwIcon className={cn('size-4 shrink-0', returnColor(item.category))} />
+                                <span className="min-w-0 flex-1">
+                                    <span className="block truncate text-sm">{item.patientName}</span>
+                                    <span className="block truncate text-xs">
+                                        Retorno previsto · {item.categoryLabel}
+                                    </span>
+                                </span>
                             </Link>
                             <button
                                 type="button"

@@ -160,7 +160,7 @@ export default function Index({
                             </h2>
                             {totalReturns > 0 && (
                                 <p className="text-xs font-medium text-[#C18080]">
-                                    {totalReturns} {totalReturns === 1 ? 'retorno' : 'retornos'}
+                                    {totalReturns} {totalReturns === 1 ? 'retorno previsto' : 'retornos previstos'}
                                 </p>
                             )}
                         </div>
