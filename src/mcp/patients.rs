@@ -8,19 +8,26 @@ use super::error::ToolError;
 use crate::models::{Appointment, Patient, Procedure, User};
 use crate::support::{scheduling, signing_links};
 
-const MOST_RESULTS: usize = 20;
+const PER_PAGE: usize = 20;
 
 #[derive(Deserialize, JsonSchema)]
 pub struct SearchPatients {
     /// All or part of the patient's name. Accents and capitals don't matter.
-    pub name: String,
+    /// Leave it out to list every active patient.
+    pub name: Option<String>,
+    /// From 1, each with up to 20 patients in alphabetical order. The first
+    /// when omitted.
+    pub page: Option<i64>,
 }
 
 #[derive(Serialize, JsonSchema)]
 pub struct FoundPatients {
     pub patients: Vec<FoundPatient>,
-    /// Whether more patients matched than are listed: ask for a fuller name.
-    pub more_matched: bool,
+    /// How many patients there are in all pages. Only zero without a name
+    /// means the professional has no active patients.
+    pub total: i64,
+    pub page: i64,
+    pub pages: i64,
 }
 
 /// Enough to tell namesakes apart, and no more.
@@ -43,14 +50,21 @@ pub struct LastProcedure {
 }
 
 pub async fn search(user: &User, search: SearchPatients) -> Result<FoundPatients, ToolError> {
-    let words = words(&search.name);
+    let words = words(search.name.as_deref().unwrap_or_default());
 
-    if words.iter().map(String::len).sum::<usize>() < 2 {
+    if words.iter().map(String::len).sum::<usize>() == 1 {
         return Err(ToolError::refused(
             "name_too_short",
-            "Give at least two letters of the patient's name.",
+            "Give at least two letters of the patient's name, or leave the name out to list every patient.",
         ));
     }
+
+    let page = search.page.unwrap_or(1);
+    let skipped = page
+        .checked_sub(1)
+        .and_then(|before| usize::try_from(before).ok())
+        .ok_or_else(|| ToolError::refused("invalid_page", "Pages are numbered from 1."))?
+        .saturating_mul(PER_PAGE);
 
     // Compared here because the database tells "Jose" from "José".
     let mut matches: Vec<Patient> = Patient::query()
@@ -67,8 +81,8 @@ pub async fn search(user: &User, search: SearchPatients) -> Result<FoundPatients
 
     matches.sort_by_cached_key(|patient| (folded(&patient.name), patient.id));
 
-    let more_matched = matches.len() > MOST_RESULTS;
-    matches.truncate(MOST_RESULTS);
+    let total = matches.len();
+    let matches: Vec<Patient> = matches.into_iter().skip(skipped).take(PER_PAGE).collect();
 
     let ids: Vec<i64> = matches.iter().map(|patient| patient.id).collect();
     let mut last_procedures = last_procedures(&ids).await?;
@@ -85,7 +99,12 @@ pub async fn search(user: &User, search: SearchPatients) -> Result<FoundPatients
         })
         .collect();
 
-    Ok(FoundPatients { patients, more_matched })
+    Ok(FoundPatients {
+        patients,
+        total: total as i64,
+        page,
+        pages: total.div_ceil(PER_PAGE) as i64,
+    })
 }
 
 /// The professional's patient, still in daily use. Somebody else's is refused

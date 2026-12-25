@@ -42,6 +42,8 @@ Every tool acts on that professional's own records. \
 Answer in the language the professional writes in. \
 Dates are YYYY-MM-DD in the clinic's timezone; say the weekday as well when you mention one. \
 When several patients match a name, ask which one is meant and never pick for the professional. \
+To list the patients, call search_patients once without a name and say the total; read further pages only when asked. \
+Never search by guessed names, letters or syllables, and never say there are no patients unless that list's total is zero. \
 Before a tool that changes anything, show what will be saved and wait for the professional's yes. \
 A professional who says they booked a visit, as in \"marquei um botox pra Camila\", is asking you to add it. \
 Nothing is saved until the tool that saves it answers, so never say it is noted or booked before that. \
@@ -294,8 +296,9 @@ impl VisoCare {
     }
 
     #[tool(
-        description = "Finds the professional's active patients by name, with enough detail to tell namesakes apart. \
-                       Use it to get the patient_id other tools need.",
+        description = "Finds the professional's active patients by name, with enough detail to tell namesakes apart, \
+                       or lists all of them when no name is given, 20 to a page. Use it to get the patient_id other \
+                       tools need.",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn search_patients(

@@ -75,7 +75,7 @@ claude mcp add --transport http visocare https://YOUR-DOMAIN/mcp --header "Autho
 
 | Tool | Kind | Does |
 | --- | --- | --- |
-| `search_patients` | read | Finds the user's active patients by name, with enough detail to tell namesakes apart |
+| `search_patients` | read | Finds the user's active patients by name, with enough detail to tell namesakes apart; without a name, lists them all |
 | `get_agenda` | read | Visits between two dates, with expected returns and unlinked Google events listed separately; marks patients with pending terms |
 | `get_patient_documents` | read | Each document as signed, pending or missing data |
 | `create_patient` | write | Creates a patient; warns first when a similar name exists |
@@ -89,7 +89,9 @@ claude mcp add --transport http visocare https://YOUR-DOMAIN/mcp --header "Autho
 
 - **Search:** names match without accents or capitals. Namesakes are told apart
   by a masked phone, the last procedure and the next visit; birth dates stay
-  out, since they help open a signing link.
+  out, since they help open a signing link. Without a name the search lists every
+  active patient, 20 to a page with the total, so Claude has no reason to guess
+  at names.
 - **Dates:** tools take explicit dates in the clinic's timezone and answer with
   the weekday, so "sexta-feira" is checked before anything is saved.
 - **Booking:** a clash or a pending term warns and never blocks. The booking
