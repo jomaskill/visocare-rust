@@ -5,7 +5,7 @@ use laravel::testing::prelude::*;
 
 fn mcp_app() -> Application {
     app::testing::configure()
-        .with_envs([("MCP_ENABLED", "true"), ("APP_URL", "https://visocare.test")])
+        .with_env("APP_URL", "https://visocare.test")
         .create()
 }
 
@@ -176,8 +176,12 @@ async fn a_foreign_host_is_refused(app: Application) -> laravel::Result<()> {
     Ok(())
 }
 
-#[laravel::test]
-async fn the_endpoint_does_not_exist_unless_enabled(app: Application) {
+fn app_without_mcp() -> Application {
+    app::testing::configure().with_env("MCP_ENABLED", "false").create()
+}
+
+#[laravel::test(app = app_without_mcp)]
+async fn the_endpoint_does_not_exist_when_turned_off(app: Application) {
     app.post("/mcp").json(json!({})).await.assert_not_found();
 }
 

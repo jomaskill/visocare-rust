@@ -9,7 +9,7 @@ use laravel::time::{Timestamp, civil};
 
 fn mcp_app() -> Application {
     app::testing::configure()
-        .with_envs([("MCP_ENABLED", "true"), ("APP_URL", "https://visocare.test")])
+        .with_env("APP_URL", "https://visocare.test")
         .create()
 }
 

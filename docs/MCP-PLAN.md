@@ -41,8 +41,8 @@ Claude Code --HTTPS + bearer token--> POST /mcp --> token guard --> rmcp tools -
   restores the request's context and turns a panic into an error. Every tool
   goes through it.
 - **Host check:** `rmcp` accepts only the host in `APP_URL` and loopback ones.
-- **Off by default:** the route and the Settings section exist only where
-  `MCP_ENABLED=true`. Turn it on in production after the privacy review.
+- **On by default:** `MCP_ENABLED=false` removes the route and the Settings
+  section. Nothing reaches Claude until a professional creates a token.
 - **Shared rules:** booking, patient and procedure rules live in HTTP handlers
   that return redirects. Move them to `src/actions/` as each tool needs them,
   so the web pages and MCP follow the same rules.

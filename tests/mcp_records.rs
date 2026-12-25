@@ -14,7 +14,7 @@ const TUESDAY: civil::Date = civil::date(2026, 9, 15);
 
 fn mcp_app() -> Application {
     app::testing::configure()
-        .with_envs([("MCP_ENABLED", "true"), ("APP_URL", "https://visocare.test")])
+        .with_env("APP_URL", "https://visocare.test")
         .create()
 }
 
