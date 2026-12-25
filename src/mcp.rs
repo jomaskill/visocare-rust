@@ -20,6 +20,7 @@ use self::agenda::{Agenda, GetAgenda};
 use self::booking::{BookAppointment, BookedVisit};
 use self::documents::{GetPatientDocuments, PatientDocuments};
 use self::error::{refusal_code, unexpected_failure};
+use self::links::{CreateSigningLinks, SigningLinks};
 use self::patients::{FoundPatients, SearchPatients};
 use self::procedures::{RecordProcedure, RecordedProcedure};
 use self::registration::{CompletePatientIdentity, CompletedPatient, CreatePatient, CreatedPatient};
@@ -30,6 +31,7 @@ mod agenda;
 mod booking;
 mod documents;
 mod error;
+mod links;
 mod patients;
 mod procedures;
 mod registration;
@@ -45,6 +47,9 @@ When several patients match a name, ask which one is meant and never pick for th
 To list the patients, call search_patients once without a name and say the total; read further pages only when asked. \
 Never search by guessed names, letters or syllables, and never say there are no patients unless that list's total is zero. \
 Before a tool that changes anything, show what will be saved and wait for the professional's yes. \
+The exception is create_signing_links: asking for a patient's links, as in \"me envie os links do João\", is that yes once it is clear which patient is meant. \
+Give each link in full next to its document, so it can be copied, and say until when it works. \
+The links reach only the professional, who sends them to the patient, so never say they were sent to the patient. \
 A professional who says they booked a visit, as in \"marquei um botox pra Camila\", is asking you to add it. \
 Nothing is saved until the tool that saves it answers, so never say it is noted or booked before that. \
 Before booking, read that day with get_agenda and mention any visit at the same time. \
@@ -410,6 +415,25 @@ impl VisoCare {
         Parameters(request): Parameters<RecordProcedure>,
     ) -> Result<Json<RecordedProcedure>, ErrorData> {
         Ok(Json(procedures::record(self, "record_procedure", request).await?))
+    }
+
+    #[tool(
+        description = "Gives the links a patient opens to sign their pending documents: the anamnese, the image \
+                       authorization and the consent terms. A link still working is given again, and a document \
+                       without one gets a new link for 7 days. Only call it when the professional asks for the links. \
+                       Anyone holding a link can open it, so give it to nobody else.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn create_signing_links(
+        &self,
+        Parameters(request): Parameters<CreateSigningLinks>,
+    ) -> Result<Json<SigningLinks>, ErrorData> {
+        Ok(Json(links::create(self, "create_signing_links", request).await?))
     }
 }
 

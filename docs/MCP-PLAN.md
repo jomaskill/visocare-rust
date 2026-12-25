@@ -4,7 +4,7 @@ Let a professional connect Claude Code to their VisoCare account and work in
 plain language: add patients, record procedures, send signing links, read the
 agenda and book visits.
 
-Status: v1 steps 1 to 5 are built. Everything up to [Out of v1](#out-of-v1) is
+Status: v1 steps 1 to 6 are built. Everything up to [Out of v1](#out-of-v1) is
 v1; [v2](#v2-treatment-plans) adds treatment plans with facial markings.
 
 ## Flows v1 must support
@@ -121,8 +121,13 @@ claude mcp add --transport http visocare https://YOUR-DOMAIN/mcp --header "Autho
 | Patient | Contrato de Prestação de Serviços | When the user asks | CPF, birth date, address, procedures, sessions, total and payment method |
 | Procedure | Termo de consentimento | Every procedure except "Outro", which has no term | CPF and birth date for a link |
 
-- By default `create_signing_links` covers the pending patient terms and the
-  procedure's consent term. It skips signed documents and reuses live links.
+- `create_signing_links` covers the pending patient terms and every pending
+  consent term, or only one procedure's when asked. It skips signed documents,
+  reuses live links and names the contracts it left out.
+- Asking for a patient's links is the go-ahead: Claude doesn't ask again once it
+  is clear which patient is meant.
+- The links go to the professional, who sends them. No delivery is recorded, as
+  VisoCare can't see how they were sent.
 - Links last 7 days.
 - Links are refused while CPF or birth date is missing, unless
   `SIGNATURES_REQUIRE_CHALLENGE_DATA` is off. Keep that rule.
@@ -231,7 +236,8 @@ Rules:
 - **Writes:** a successful write and its log row share one transaction, so no
   change goes unlogged.
 - **Retries:** `create_patient`, `book_appointment` and `record_procedure`
-  require a `request_key`. A repeated key returns the record already created.
+  require a `request_key`; `create_signing_links` doesn't, as repeating it gives
+  the same links. A repeated key returns the record already created.
   Refused and failed calls leave it null, so they can be tried again. This
   catches a resent call, not Claude making a new call with a new key. The key
   is stored hashed, as Claude could put a name in one, and a key sent again
@@ -261,7 +267,7 @@ One PR per step, each on its own branch from `main`.
 3. [x] `search_patients`, `get_agenda` and `get_patient_documents`
 4. [x] `book_appointment`
 5. [x] `create_patient`, `complete_patient_identity` and `record_procedure`
-6. [ ] `create_signing_links` for patient and procedure terms
+6. [x] `create_signing_links` for patient and procedure terms
 7. [ ] `prepare_service_contract` and its link
 
 ## Open decisions
