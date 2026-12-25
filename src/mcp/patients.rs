@@ -146,6 +146,6 @@ fn words(name: &str) -> Vec<String> {
     folded(name).split_whitespace().map(str::to_owned).collect()
 }
 
-fn folded(name: &str) -> String {
+pub fn folded(name: &str) -> String {
     name.ascii().to_lowercase()
 }

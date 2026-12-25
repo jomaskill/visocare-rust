@@ -1,7 +1,10 @@
+use std::ops::RangeInclusive;
+
 use laravel::db::Condition;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::{SignedDuration, Timestamp, civil};
+use rmcp::schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::models::{Patient, Procedure, ProcedureCategory, User};
@@ -52,6 +55,9 @@ pub struct Appointment {
 }
 
 impl Appointment {
+    /// How long a visit may last, in minutes.
+    pub const DURATIONS: RangeInclusive<i16> = 5..=720;
+
     pub fn for_user(user: &User) -> Condition {
         Appointment::user_id.eq(user.id)
     }
@@ -84,7 +90,8 @@ impl Appointment {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum, JsonSchema)]
+#[schemars(crate = "rmcp::schemars")]
 #[serde(rename_all = "lowercase")]
 pub enum AppointmentVisitType {
     Procedimento,

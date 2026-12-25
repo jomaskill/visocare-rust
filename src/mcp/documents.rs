@@ -10,6 +10,9 @@ use crate::models::{
 use crate::support::legal_time::TIMEZONE;
 use crate::support::signing_links::{self, ActiveLinks};
 
+const BEFORE_FIRST_VISIT: [PatientAgreementType; 2] =
+    [PatientAgreementType::Anamnese, PatientAgreementType::ImageAuthorization];
+
 #[derive(Deserialize, JsonSchema)]
 pub struct GetPatientDocuments {
     /// The id search_patients or get_agenda gave.
@@ -83,7 +86,7 @@ pub async fn read(user: &User, request: GetPatientDocuments) -> Result<PatientDo
 
     let mut documents = Vec::new();
 
-    for kind in [PatientAgreementType::Anamnese, PatientAgreementType::ImageAuthorization] {
+    for kind in BEFORE_FIRST_VISIT {
         let signed_at = PatientAgreement::current(&patient, kind)
             .await?
             .and_then(|agreement| agreement.signed_at);
@@ -121,6 +124,23 @@ pub async fn read(user: &User, request: GetPatientDocuments) -> Result<PatientDo
         patient_name: patient.name,
         documents,
     })
+}
+
+/// The terms every patient signs before the first visit that this one hasn't.
+pub async fn pending_terms(patient: &Patient) -> laravel::Result<Vec<&'static str>> {
+    let mut pending = Vec::new();
+
+    for kind in BEFORE_FIRST_VISIT {
+        let signed = PatientAgreement::current(patient, kind)
+            .await?
+            .is_some_and(|agreement| agreement.is_signed());
+
+        if !signed {
+            pending.push(kind.label());
+        }
+    }
+
+    Ok(pending)
 }
 
 async fn contracts(patient: &Patient) -> laravel::Result<Vec<PatientAgreement>> {
