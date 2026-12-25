@@ -13,6 +13,8 @@ use crate::support::signing_links::{self, ActiveLinks};
 const BEFORE_FIRST_VISIT: [PatientAgreementType; 2] =
     [PatientAgreementType::Anamnese, PatientAgreementType::ImageAuthorization];
 
+pub const CONSENT_TERM: &str = "Termo de consentimento";
+
 #[derive(Deserialize, JsonSchema)]
 pub struct GetPatientDocuments {
     /// The id search_patients or get_agenda gave.
@@ -46,6 +48,16 @@ pub struct ConsentedProcedure {
     pub category: &'static str,
     /// YYYY-MM-DD.
     pub date: String,
+}
+
+impl ConsentedProcedure {
+    pub fn of(procedure: &Procedure) -> Self {
+        Self {
+            procedure_id: procedure.id,
+            category: procedure.category.label(),
+            date: procedure.procedure_date.to_string(),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Serialize, JsonSchema)]
@@ -105,12 +117,8 @@ pub async fn read(user: &User, request: GetPatientDocuments) -> Result<PatientDo
 
     for (procedure, signed_at) in consents(&patient).await? {
         documents.push(Document {
-            procedure: Some(ConsentedProcedure {
-                procedure_id: procedure.id,
-                category: procedure.category.label(),
-                date: procedure.procedure_date.to_string(),
-            }),
-            ..document("Termo de consentimento", signed_at, "procedure", procedure.id)?
+            procedure: Some(ConsentedProcedure::of(&procedure)),
+            ..document(CONSENT_TERM, signed_at, "procedure", procedure.id)?
         });
     }
 
@@ -127,7 +135,7 @@ pub async fn read(user: &User, request: GetPatientDocuments) -> Result<PatientDo
 }
 
 /// The terms every patient signs before the first visit that this one hasn't.
-pub async fn pending_terms(patient: &Patient) -> laravel::Result<Vec<&'static str>> {
+pub async fn unsigned_terms(patient: &Patient) -> laravel::Result<Vec<PatientAgreementType>> {
     let mut pending = Vec::new();
 
     for kind in BEFORE_FIRST_VISIT {
@@ -136,14 +144,23 @@ pub async fn pending_terms(patient: &Patient) -> laravel::Result<Vec<&'static st
             .is_some_and(|agreement| agreement.is_signed());
 
         if !signed {
-            pending.push(kind.label());
+            pending.push(kind);
         }
     }
 
     Ok(pending)
 }
 
-async fn contracts(patient: &Patient) -> laravel::Result<Vec<PatientAgreement>> {
+/// The names of those terms.
+pub async fn pending_terms(patient: &Patient) -> laravel::Result<Vec<&'static str>> {
+    Ok(unsigned_terms(patient)
+        .await?
+        .into_iter()
+        .map(PatientAgreementType::label)
+        .collect())
+}
+
+pub async fn contracts(patient: &Patient) -> laravel::Result<Vec<PatientAgreement>> {
     PatientAgreement::query()
         .filter(PatientAgreement::patient_id.eq(patient.id))
         .filter(PatientAgreement::superseded_at.is_null())
@@ -155,7 +172,7 @@ async fn contracts(patient: &Patient) -> laravel::Result<Vec<PatientAgreement>> 
 
 /// Each procedure that has a consent term, latest first, with when the term
 /// was signed.
-async fn consents(patient: &Patient) -> laravel::Result<Vec<(Procedure, Option<Timestamp>)>> {
+pub async fn consents(patient: &Patient) -> laravel::Result<Vec<(Procedure, Option<Timestamp>)>> {
     let procedures = Procedure::query()
         .filter(Procedure::patient_id.eq(patient.id))
         .filter(Procedure::category.ne(ProcedureCategory::Other))
